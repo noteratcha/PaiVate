@@ -35,7 +35,10 @@ import {
 } from '../utils/adBlockRules';
 import { devLog } from '../utils/devLog';
 import { getContainFullscreenJS } from '../utils/fullscreenHelper';
-import { BACKGROUND_AUDIO_INJECTED_JS } from '../utils/mediaHelper';
+import {
+  AUTO_UNMUTE_INJECTED_JS,
+  BACKGROUND_AUDIO_INJECTED_JS,
+} from '../utils/mediaHelper';
 import { isDownloadableUrl, isExternalScheme } from '../utils/urlHelper';
 import { getUserAgent } from '../utils/userAgents';
 
@@ -163,10 +166,10 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
     const initialContainRef = useRef(containFullscreen);
     const beforeContentJS = useMemo(() => {
       const fullscreenJS = getContainFullscreenJS(initialContainRef.current, __DEV__);
+      const base = `${fullscreenJS}\n${AUTO_UNMUTE_INJECTED_JS}`;
       return backgroundAudioEnabled
-        ? `${fullscreenJS}
-${BACKGROUND_AUDIO_INJECTED_JS}`
-        : fullscreenJS;
+        ? `${base}\n${BACKGROUND_AUDIO_INJECTED_JS}`
+        : base;
     }, [backgroundAudioEnabled]);
 
     // Install the helper now if the before-content injection did not run

@@ -29,3 +29,85 @@ export const BACKGROUND_AUDIO_INJECTED_JS = `
 })();
 true;
 `;
+
+/**
+ * Auto-unmute: sites such as YouTube mobile start autoplayed / next-in-
+ * playlist videos MUTED and wait for the user to tap the speaker icon —
+ * impractical while driving. Sound is ON by default: a site's own attempt
+ * to mute a video (no recent touch) is refused up front, so playback starts
+ * with sound; as a fallback, a video that still starts muted is unmuted.
+ * A mute within 1.5 s of a touch on this page is the user's choice and is
+ * respected until reload.
+ */
+export const AUTO_UNMUTE_INJECTED_JS = `
+(function() {
+  if (window.__paivateAutoUnmute) return;
+  window.__paivateAutoUnmute = true;
+
+  var lastTouchAt = 0;
+  var userMuted = false;
+
+  document.addEventListener('touchstart', function() { lastTouchAt = Date.now(); }, { capture: true, passive: true });
+  document.addEventListener('click', function() { lastTouchAt = Date.now(); }, true);
+
+  function isUserGesture() { return Date.now() - lastTouchAt < 1500; }
+
+  // Default sound ON: refuse site-initiated mutes on <video>.
+  var mutedDesc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'muted');
+  if (mutedDesc && mutedDesc.get && mutedDesc.set) {
+    Object.defineProperty(HTMLMediaElement.prototype, 'muted', {
+      configurable: true,
+      enumerable: mutedDesc.enumerable,
+      get: mutedDesc.get,
+      set: function(value) {
+        if (value && this.tagName === 'VIDEO' && !userMuted && !isUserGesture()) {
+          mutedDesc.set.call(this, false);
+          // Let the site's player UI re-sync to "unmuted".
+          var el = this;
+          setTimeout(function() {
+            try { el.dispatchEvent(new Event('volumechange')); } catch (e) {}
+          }, 0);
+          return;
+        }
+        mutedDesc.set.call(this, value);
+      }
+    });
+  }
+
+  // <video muted> in markup: clear it as soon as loading starts.
+  document.addEventListener('loadstart', function(e) {
+    var v = e.target;
+    if (!v || v.tagName !== 'VIDEO' || userMuted) return;
+    if (v.hasAttribute('muted')) v.removeAttribute('muted');
+    if (mutedDesc && mutedDesc.get.call(v)) mutedDesc.set.call(v, false);
+  }, true);
+
+  document.addEventListener('volumechange', function(e) {
+    var v = e.target;
+    if (!v || v.tagName !== 'VIDEO') return;
+    if (Date.now() - lastTouchAt < 1500) userMuted = v.muted;
+  }, true);
+
+  function tryUnmute(e) {
+    var v = e.target;
+    if (!v || v.tagName !== 'VIDEO' || !v.muted || userMuted) return;
+    setTimeout(function() {
+      if (!v.muted || userMuted || v.paused) return;
+      v.muted = false;
+      if (v.volume === 0) v.volume = 1;
+      // If the OS refuses unmuted playback it pauses the video: go back to
+      // muted playback rather than leaving it stopped.
+      setTimeout(function() {
+        if (v.paused) {
+          v.muted = true;
+          var p = v.play();
+          if (p && p.catch) p.catch(function() {});
+        }
+      }, 400);
+    }, 300);
+  }
+
+  document.addEventListener('playing', tryUnmute, true);
+})();
+true;
+`;

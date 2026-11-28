@@ -152,14 +152,12 @@ export function getContainFullscreenJS(
 
   var lastChangeAt = 0;
 
-  // iOS can leave the video layer blank after it moves/resizes (esp. right
-  // after leaving the native player): force a re-composite, then log sizes.
+  // Diagnostics only. Do NOT toggle display:none on the video to force a
+  // repaint: iOS can silence a playing video whose renderer was removed
+  // (BUG-009). The old blank-video issue is solved by playsinline instead.
   function repaintVideo(box) {
     var v = box.tagName === 'VIDEO' ? box : box.querySelector('video');
     if (!v) { dbg('no <video> inside contained element'); return; }
-    v.style.setProperty('display', 'none', 'important');
-    void v.offsetHeight;
-    v.style.removeProperty('display');
     var r = v.getBoundingClientRect();
     var b = box.getBoundingClientRect();
     dbg('box ' + Math.round(b.width) + 'x' + Math.round(b.height) + ' @' + Math.round(b.left) + ',' + Math.round(b.top) +

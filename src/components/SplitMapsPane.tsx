@@ -1,11 +1,12 @@
 import React, { useRef } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import WebView from 'react-native-webview';
+import WebView, { WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 import { ArrowLeftRight, RotateCw, X } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { ThemePalette } from '../types';
 import { devLog } from '../utils/devLog';
+import { MAPS_DISMISS_APP_PROMPT_JS } from '../utils/mapsHelper';
 import { getUserAgent } from '../utils/userAgents';
 
 /** Fixed start page of the primary (main) pane in Split Screen. */
@@ -113,6 +114,11 @@ export const SplitMapsPane: React.FC<SplitMapsPaneProps> = ({
         allowsInlineMediaPlayback
         setSupportMultipleWindows={false}
         onShouldStartLoadWithRequest={handleShouldStartLoad}
+        injectedJavaScript={MAPS_DISMISS_APP_PROMPT_JS}
+        injectedJavaScriptForMainFrameOnly={false}
+        onMessage={(event: WebViewMessageEvent) => {
+          devLog('Maps', `page message: ${event.nativeEvent.data}`);
+        }}
         style={[styles.flex, { backgroundColor: theme.background }]}
       />
 
