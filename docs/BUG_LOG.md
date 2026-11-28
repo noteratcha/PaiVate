@@ -82,12 +82,25 @@
 ### BUG-007 — กดขยายเต็มจอวิดีโอ (YouTube) ในโหมด Split Screen แล้วเด้งเต็มทั้งจอ iPhone แทนที่จะเต็มเฉพาะฝั่งวิดีโอ
 - **วันที่ / AI:** 2026-11-29 00:55 · Claude Code (Opus 5.5)
 - **ไฟล์ที่เกี่ยวข้อง:** `src/utils/fullscreenHelper.ts`, `src/components/BrowserView.tsx`, `src/screens/MainBrowserScreen.tsx`
-- **สถานะ:** `Needs Retest 🔄`
-- **อาการ & สาเหตุ:** ใน iOS WKWebView การเรียก `requestFullscreen` / `video.webkitEnterFullscreen` จะเปิด Native Fullscreen Player ทับทั้งหน้าจอ ทำให้ฝั่ง Google Maps หายไป
+- **สถานะ:** `Resolved ✅` (ผู้ใช้ทดสอบบน iPhone ผ่าน 2026-11-29 · commit `4a9d2f8`)
+- **อาการ & สาเหตุ (ยืนยันจาก log จริง ไม่ใช่การเดา):**
+  1. iOS WKWebView: `requestFullscreen` / `video.webkitEnterFullscreen` เปิด Native Player ทับทั้งเครื่อง
+  2. **สาเหตุหลักที่หาเจอทีหลัง:** YouTube เวอร์ชันเดสก์ท็อป (`?app=desktop`) ไม่ใส่ `playsinline` → iOS **เปิด native fullscreen เองตั้งแต่กด play** โดยไม่เรียก JS API ใดเลย (intercept API อย่างเดียวจึงไม่มีผล)
+  3. YouTube ตัดสินตอนโหลดหน้าว่าจะแสดงปุ่มเต็มจอหรือไม่จาก `document.fullscreenEnabled` (iPhone = false)
+  4. ปุ่มควบคุม/ปุ่มย่อจอของ YouTube มือถืออยู่ **นอก** `#movie_player` → ถ้าขยายแค่ `#movie_player` กล่องจะบังปุ่ม ย่อจอไม่ได้
 - **วิธีที่แก้ไขไปแล้ว:**
-  1. สร้าง `src/utils/fullscreenHelper.ts` (ฉีดก่อนโหลดหน้า) เพื่อ intercept `requestFullscreen` / `video.webkitEnterFullscreen` และจำลอง Fullscreen API ให้อยู่ภายในกรอบ pane เดิม พร้อมส่งข้อความ `PSEUDO_FULLSCREEN` มาซ่อนแถบบน-ล่างของฝั่งนั้นชั่วคราว
-  2. เปิด/ปิดการทำงานตามสถานะ Split View ผ่าน `injectJavaScript` ตอน runtime โดยไม่ทำให้หน้าเว็บรีโหลด
-- **ผลลัพธ์:** `tsc --noEmit` 0 errors · รอผู้ใช้ทดสอบกับ YouTube บน iPhone จริง (หากยังเด้งเป็น native fullscreen ให้ log ดูว่าเว็บเรียก API ตัวไหน)
+  1. [รอบ 1] `fullscreenHelper.ts` ฉีดก่อนโหลดหน้า intercept Fullscreen API + จำลอง API, ส่ง `PSEUDO_FULLSCREEN` · toggle ตอน runtime ด้วย `injectJavaScript` → **ไม่พอ** (ยังเต็มทั้งเครื่อง — ดูสาเหตุข้อ 2)
+  2. [รอบ 2] safety net ฟัง `webkitbeginfullscreen` / `webkitpresentationmodechanged` แล้วสั่ง `webkitSetPresentationMode('inline')` ครั้งเดียว → **ไม่ได้ผล** iOS ไม่ยอมออกระหว่าง transition · ภาพดำ/เสียงหายเพราะ iOS pause หลังออก
+  3. [รอบ 3] ตรึง CSS ภายในกล่อง player + repaint video → ภาพกลับมา
+  4. [รอบ 4] เพิ่ม dev log sink (`src/utils/devLog.ts` → `http://<metro-host>:8099/log`) เพื่ออ่าน log จากเครื่องจริง — **จุดเปลี่ยนสำคัญ** หลังจากนี้แก้ตรงสาเหตุได้
+  5. [รอบ 5] บังคับ `playsinline` ให้ทุก `<video>` (MutationObserver + patch `play()`), safety net retry ออกจาก native 4 จังหวะ + resume หลัง `webkitendfullscreen` 600ms, `fullscreenEnabled` = true เสมอ, ถ้าไม่มี contain ให้ fallback native player
+  6. [รอบ 6] contain กล่องนอกสุด (`#player-container-id` ก่อน) ให้ปุ่มของเว็บอยู่ในกรอบ, dispatch `fullscreenchange` แบบ bubbles บน element, เพิ่มปุ่ม ✕ ของ PaiVate ซ่อนเองหลัง 3 วิ แตะเพื่อแสดง
+- **ผลลัพธ์:** ใช้งานได้ — เต็มเฉพาะฝั่ง, มีเสียง, ย่อได้ทั้งปุ่ม YouTube และ ✕, แถบล่างไม่หาย
+- **ข้อควรระวังรอบถัดไป:**
+  - "เสียงหาย" หลังโหลดหน้า/วิดีโอถัดไป = YouTube autoplay แบบ **muted** เอง (log: `play muted=true`) ไม่ใช่บั๊กของเรา
+  - Fast Refresh (`r`) บางครั้งไม่อัปเดต iPhone — ตรวจด้วย log `[App] devLog ready` ถ้าไม่ขึ้นใหม่ ให้ผู้ใช้เขย่าเครื่อง → Reload
+  - สคริปต์ใน WebView มีผลหลังรีโหลดหน้าเว็บเท่านั้น
+  - ห้ามแก้ต่อโดยเดา — เปิด log sink ก่อน (`node scratchpad/logsrv/server.js` หรือเขียนใหม่: HTTP POST `/log` บนพอร์ต 8099)
 
 ### BUG-008 — เครื่องมือสะท้อนหน้าจอ iPhone ขึ้น Windows (`uxplay-windows` เด้ง / `LetsView` จำกัดเวลา)
 - **วันที่ / AI:** 2026-11-28 23:09–23:28 · Gemini (Antigravity)
