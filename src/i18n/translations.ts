@@ -79,6 +79,7 @@ export interface TranslationStrings {
   exitSplitView: string;
   swapSplitSides: string;
   mapsPaneTitle: string;
+  splitDividerLabel: string;
   blockedCount: string;
   versionLabel: string;
   // Privacy & Lock
@@ -174,6 +175,7 @@ const th: TranslationStrings = {
   exitSplitView: 'ปิดโหมด 2 จอ',
   swapSplitSides: 'สลับฝั่งจอ',
   mapsPaneTitle: 'แผนที่',
+  splitDividerLabel: 'ลากเพื่อปรับขนาดจอ',
   blockedCount: 'บล็อกแล้ว',
   versionLabel: 'เวอร์ชัน',
   appLockedTitle: 'PaiVate ถูกล็อกอยู่',
@@ -267,6 +269,7 @@ const en: TranslationStrings = {
   exitSplitView: 'Exit Split Screen',
   swapSplitSides: 'Swap sides',
   mapsPaneTitle: 'Maps',
+  splitDividerLabel: 'Drag to resize panes',
   blockedCount: 'Blocked',
   versionLabel: 'Version',
   appLockedTitle: 'PaiVate is Locked',

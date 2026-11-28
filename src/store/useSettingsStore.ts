@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { clampSplitRatio, DEFAULT_SPLIT_RATIO } from '../utils/splitRatio';
 import { AppLanguage, AppSettings, SearchEngine, ThemeMode } from '../types';
 
 interface SettingsState extends AppSettings {
@@ -15,6 +16,7 @@ interface SettingsState extends AppSettings {
   setCarModeEnabled: (enabled: boolean) => void;
   setSplitViewEnabled: (enabled: boolean) => void;
   toggleSplitSwapped: () => void;
+  setSplitRatio: (ratio: number) => void;
   incrementBlockedAds: () => void;
   resetBlockedAds: () => void;
 }
@@ -32,6 +34,7 @@ export const useSettingsStore = create<SettingsState>()(
       carModeEnabled: false,
       splitViewEnabled: false,
       splitSwapped: false,
+      splitRatio: DEFAULT_SPLIT_RATIO,
       blockedAdsCount: 0,
 
       setLanguage: (language) => set({ language }),
@@ -46,6 +49,7 @@ export const useSettingsStore = create<SettingsState>()(
       setSplitViewEnabled: (splitViewEnabled) => set({ splitViewEnabled }),
       toggleSplitSwapped: () =>
         set((state) => ({ splitSwapped: !state.splitSwapped })),
+      setSplitRatio: (ratio) => set({ splitRatio: clampSplitRatio(ratio) }),
       incrementBlockedAds: () =>
         set((state) => ({ blockedAdsCount: state.blockedAdsCount + 1 })),
       resetBlockedAds: () => set({ blockedAdsCount: 0 }),

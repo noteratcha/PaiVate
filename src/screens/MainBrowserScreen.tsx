@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  LayoutChangeEvent,
   Share,
   StyleSheet,
   useColorScheme,
@@ -15,6 +16,7 @@ import { BottomToolbar } from '../components/BottomToolbar';
 import { BrowserView, BrowserViewHandle } from '../components/BrowserView';
 import { PageMenuModal } from '../components/PageMenuModal';
 import { SpeedDial } from '../components/SpeedDial';
+import { SplitDivider } from '../components/SplitDivider';
 import { SplitMapsPane } from '../components/SplitMapsPane';
 import { TabSwitcherModal } from '../components/TabSwitcherModal';
 import { getTranslations } from '../i18n/translations';
@@ -23,6 +25,7 @@ import { useHistoryStore } from '../store/useHistoryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useTabsStore } from '../store/useTabsStore';
 import { resolveTheme } from '../theme/colors';
+import { clampSplitRatio } from '../utils/splitRatio';
 import { resolveInputToUrl } from '../utils/urlHelper';
 import { BookmarksScreen } from './BookmarksScreen';
 import { HistoryScreen } from './HistoryScreen';
@@ -59,6 +62,12 @@ export const MainBrowserScreen: React.FC = () => {
   const splitSwapped = useSettingsStore((s) => s.splitSwapped);
   const setSplitViewEnabled = useSettingsStore((s) => s.setSplitViewEnabled);
   const toggleSplitSwapped = useSettingsStore((s) => s.toggleSplitSwapped);
+  const splitRatio = useSettingsStore((s) => s.splitRatio);
+  const setSplitRatio = useSettingsStore((s) => s.setSplitRatio);
+  // Live ratio while the divider is being dragged; persisted on release.
+  const [dragSplitRatio, setDragSplitRatio] = useState<number | null>(null);
+  const [splitContainer, setSplitContainer] = useState({ width: 0, height: 0 });
+  const effectiveSplitRatio = clampSplitRatio(dragSplitRatio ?? splitRatio);
   const isLandscape = width > height;
 
   const bookmarks = useBookmarksStore((s) => s.bookmarks);
@@ -215,33 +224,43 @@ export const MainBrowserScreen: React.FC = () => {
           },
           { backgroundColor: theme.background },
         ]}
+        onLayout={(event: LayoutChangeEvent) => {
+          const { width: w, height: h } = event.nativeEvent.layout;
+          setSplitContainer({ width: w, height: h });
+        }}
       >
         {splitViewEnabled ? (
-          <View
-            style={[
-              styles.splitPrimary,
-              {
-                borderColor: theme.border,
-                [isLandscape
-                  ? splitSwapped
-                    ? 'borderLeftWidth'
-                    : 'borderRightWidth'
-                  : splitSwapped
-                    ? 'borderTopWidth'
-                    : 'borderBottomWidth']: 1,
-              },
-            ]}
-          >
-            <SplitMapsPane
+          <>
+            <View style={{ flex: effectiveSplitRatio }}>
+              <SplitMapsPane
+                isCarLayout={isCarLayout}
+                theme={theme}
+                t={t}
+                onSwapSides={toggleSplitSwapped}
+                onClose={() => setSplitViewEnabled(false)}
+              />
+            </View>
+            <SplitDivider
+              isHorizontal={isLandscape}
+              containerSize={isLandscape ? splitContainer.width : splitContainer.height}
+              ratio={effectiveSplitRatio}
+              inverted={splitSwapped}
               isCarLayout={isCarLayout}
               theme={theme}
-              t={t}
-              onSwapSides={toggleSplitSwapped}
-              onClose={() => setSplitViewEnabled(false)}
+              accessibilityLabel={t.splitDividerLabel}
+              onRatioChange={setDragSplitRatio}
+              onRatioCommit={(ratio) => {
+                setSplitRatio(ratio);
+                setDragSplitRatio(null);
+              }}
             />
-          </View>
+          </>
         ) : null}
-        <View style={splitViewEnabled ? styles.splitSecondary : styles.content}>
+        <View
+          style={
+            splitViewEnabled ? { flex: 1 - effectiveSplitRatio } : styles.content
+          }
+        >
         {activeTab.url ? (
           <BrowserView
             ref={browserRef}
@@ -356,12 +375,5 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-  },
-  // Split Screen: primary (Google Maps) 60%, secondary (active tab) 40%
-  splitPrimary: {
-    flex: 3,
-  },
-  splitSecondary: {
-    flex: 2,
   },
 });

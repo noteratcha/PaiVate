@@ -62,6 +62,8 @@ export interface AppSettings {
   carModeEnabled: boolean;
   splitViewEnabled: boolean;
   splitSwapped: boolean;
+  /** Fraction (0.25–0.75) of the split area given to the primary pane. */
+  splitRatio: number;
 }
 
 export interface ThemePalette {
