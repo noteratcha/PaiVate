@@ -121,7 +121,7 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
             isCarLayout && styles.buttonCar,
             compact && styles.buttonCompact,
           ]}
-          accessibilityLabel={t.bookmarks}
+          accessibilityLabel={t.menu}
         >
           <Menu size={isCarLayout ? 26 : 22} color={theme.text} />
         </Pressable>

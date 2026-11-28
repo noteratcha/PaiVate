@@ -60,7 +60,8 @@ export const AUTO_UNMUTE_INJECTED_JS = `
       enumerable: mutedDesc.enumerable,
       get: mutedDesc.get,
       set: function(value) {
-        if (value && this.tagName === 'VIDEO' && !userMuted && !isUserGesture()) {
+        if (value && this.tagName === 'VIDEO' && !userMuted && !isUserGesture() &&
+            !this.__pvUnmuteBlocked) {
           mutedDesc.set.call(this, false);
           // Let the site's player UI re-sync to "unmuted".
           var el = this;
@@ -78,6 +79,8 @@ export const AUTO_UNMUTE_INJECTED_JS = `
   document.addEventListener('loadstart', function(e) {
     var v = e.target;
     if (!v || v.tagName !== 'VIDEO' || userMuted) return;
+    // New media on this element: allow one fresh unmute attempt.
+    v.__pvUnmuteBlocked = false;
     if (v.hasAttribute('muted')) v.removeAttribute('muted');
     if (mutedDesc && mutedDesc.get.call(v)) mutedDesc.set.call(v, false);
   }, true);
@@ -90,16 +93,19 @@ export const AUTO_UNMUTE_INJECTED_JS = `
 
   function tryUnmute(e) {
     var v = e.target;
-    if (!v || v.tagName !== 'VIDEO' || !v.muted || userMuted) return;
+    if (!v || v.tagName !== 'VIDEO' || !v.muted || userMuted || v.__pvUnmuteBlocked) return;
     setTimeout(function() {
-      if (!v.muted || userMuted || v.paused) return;
+      if (!v.muted || userMuted || v.paused || v.__pvUnmuteBlocked) return;
       v.muted = false;
       if (v.volume === 0) v.volume = 1;
       // If the OS refuses unmuted playback it pauses the video: go back to
-      // muted playback rather than leaving it stopped.
+      // muted playback rather than leaving it stopped. Use the ORIGINAL
+      // setter (our override above would refuse this mute) and flag the
+      // element so 'playing' does not retry the unmute in a loop (BUG-015).
       setTimeout(function() {
         if (v.paused) {
-          v.muted = true;
+          v.__pvUnmuteBlocked = true;
+          if (mutedDesc && mutedDesc.set) { mutedDesc.set.call(v, true); } else { v.muted = true; }
           var p = v.play();
           if (p && p.catch) p.catch(function() {});
         }

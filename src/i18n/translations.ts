@@ -29,6 +29,7 @@ export interface TranslationStrings {
   privateModeBannerTitle: string;
   privateModeBannerDesc: string;
   // Menu
+  menu: string;
   bookmarks: string;
   history: string;
   settings: string;
@@ -78,7 +79,6 @@ export interface TranslationStrings {
   splitView: string;
   exitSplitView: string;
   swapSplitSides: string;
-  mapsPaneTitle: string;
   splitDividerLabel: string;
   splitFeatureTitle: string;
   splitFeatureDesc: string;
@@ -137,6 +137,7 @@ const th: TranslationStrings = {
   privateModeBannerTitle: 'โหมดท่องเว็บส่วนตัว',
   privateModeBannerDesc:
     'ไม่บันทึกประวัติการเข้าชม แคช หรือคุกกี้ของแท็บนี้',
+  menu: 'เมนู',
   bookmarks: 'บุ๊กมาร์ก',
   history: 'ประวัติการเข้าชม',
   settings: 'ตั้งค่า',
@@ -183,7 +184,6 @@ const th: TranslationStrings = {
   splitView: 'แบ่ง 2 จอ (Google Maps + เว็บ)',
   exitSplitView: 'ปิดโหมด 2 จอ',
   swapSplitSides: 'สลับฝั่งจอ',
-  mapsPaneTitle: 'แผนที่',
   splitDividerLabel: 'ลากเพื่อปรับขนาดจอ',
   splitFeatureTitle: 'แบ่ง 2 จอ',
   splitFeatureDesc: 'ดู Google Maps พร้อมเปิดเว็บอื่นได้ในจอเดียว ลากปรับขนาดได้',
@@ -240,6 +240,7 @@ const en: TranslationStrings = {
   privateModeBannerTitle: 'Private Browsing',
   privateModeBannerDesc:
     'History, cache, and cookies are never saved for this tab.',
+  menu: 'Menu',
   bookmarks: 'Bookmarks',
   history: 'History',
   settings: 'Settings',
@@ -286,7 +287,6 @@ const en: TranslationStrings = {
   splitView: 'Split Screen (Google Maps + Web)',
   exitSplitView: 'Exit Split Screen',
   swapSplitSides: 'Swap sides',
-  mapsPaneTitle: 'Maps',
   splitDividerLabel: 'Drag to resize panes',
   splitFeatureTitle: 'Split Screen',
   splitFeatureDesc: 'Google Maps and another site side by side on one screen. Drag to resize.',

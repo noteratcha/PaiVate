@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import WebView, { WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
@@ -57,6 +57,14 @@ export const SplitMapsPane: React.FC<SplitMapsPaneProps> = ({
 
   const lastNoticeAtRef = useRef(0);
   const resizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current);
+      resizeTimerRef.current = null;
+    },
+    []
+  );
 
   // Google Maps sizes itself from the viewport at load; when the pane is
   // resized (bars moved, divider dragged, rotation) tell it to re-layout,

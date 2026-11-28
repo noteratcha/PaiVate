@@ -14,7 +14,11 @@ import * as Haptics from 'expo-haptics';
 import type { WebViewNavigation } from 'react-native-webview';
 import { AddressBar } from '../components/AddressBar';
 import { BottomToolbar } from '../components/BottomToolbar';
-import { BrowserView, BrowserViewHandle } from '../components/BrowserView';
+import {
+  BrowserEventSource,
+  BrowserView,
+  BrowserViewHandle,
+} from '../components/BrowserView';
 import { PageMenuModal } from '../components/PageMenuModal';
 import { SpeedDial } from '../components/SpeedDial';
 import { SplitDivider } from '../components/SplitDivider';
@@ -114,7 +118,11 @@ export const MainBrowserScreen: React.FC = () => {
     setPaneFullscreen(false);
   }, [activeTab.id]);
 
-  const barsShown = (barsVisible || !activeTab.url) && !paneFullscreen;
+  // Contained fullscreen only exists while a page is shown in Split Screen;
+  // never let a stale flag hide the bars elsewhere (BUG-016).
+  const paneFullscreenActive =
+    paneFullscreen && splitViewEnabled && Boolean(activeTab.url);
+  const barsShown = (barsVisible || !activeTab.url) && !paneFullscreenActive;
 
   const isCurrentPageBookmarked = useMemo(
     () => Boolean(activeTab.url) && bookmarks.some((b) => b.url === activeTab.url),
@@ -135,32 +143,59 @@ export const MainBrowserScreen: React.FC = () => {
     [activeTab.id, searchEngine, updateTab]
   );
 
+  useEffect(() => {
+    if (!splitViewEnabled || !activeTab.url) setPaneFullscreen(false);
+  }, [splitViewEnabled, activeTab.url]);
+
+  // WebView callbacks are attributed to the tab that EMITTED them (BUG-014):
+  // the tab is looked up fresh in the store, so a late event from a tab that
+  // was switched away from, closed or burned can never overwrite another tab
+  // or leak a Private URL into history.
   const handleNavigationChange = useCallback(
-    (nav: WebViewNavigation) => {
-      updateTab(activeTab.id, {
-        title: nav.title || activeTab.title,
-        url: nav.url || activeTab.url,
+    (source: BrowserEventSource, nav: WebViewNavigation) => {
+      const target = useTabsStore
+        .getState()
+        .tabs.find((tab) => tab.id === source.tabId);
+      if (!target) return; // closed or wiped by Quick Burn
+
+      updateTab(target.id, {
+        title: nav.title || target.title,
+        url: nav.url || target.url,
         canGoBack: nav.canGoBack,
         canGoForward: nav.canGoForward,
         isLoading: nav.loading,
       });
 
-      // Strictly never record history for Private Tabs
-      if (!activeTab.isPrivate && !nav.loading && nav.url) {
+      // Strictly never record history for Private Tabs (both the emitter's
+      // identity and the stored tab must be non-private).
+      if (!source.isPrivate && !target.isPrivate && !nav.loading && nav.url) {
         addHistoryItem(nav.title, nav.url);
       }
     },
-    [activeTab.id, activeTab.isPrivate, activeTab.title, activeTab.url, addHistoryItem, updateTab]
+    [addHistoryItem, updateTab]
   );
 
   const handleLoadProgress = useCallback(
-    (progress: number) => {
-      updateTab(activeTab.id, {
+    (source: BrowserEventSource, progress: number) => {
+      const exists = useTabsStore
+        .getState()
+        .tabs.some((tab) => tab.id === source.tabId);
+      if (!exists) return;
+      updateTab(source.tabId, {
         progress,
         isLoading: progress < 1,
       });
     },
-    [activeTab.id, updateTab]
+    [updateTab]
+  );
+
+  const handlePseudoFullscreenChange = useCallback(
+    (source: BrowserEventSource, active: boolean) => {
+      // Only the tab currently on screen may hide/show the bars.
+      if (source.tabId !== activeTab.id) return;
+      setPaneFullscreen(active);
+    },
+    [activeTab.id]
   );
 
   const handleScrollDirection = useCallback((direction: 'up' | 'down') => {
@@ -256,7 +291,8 @@ export const MainBrowserScreen: React.FC = () => {
 
   return (
     <SafeAreaView
-      edges={['top', 'bottom']}
+      // left/right: keep the notch / Dynamic Island off the panes in landscape.
+      edges={['top', 'bottom', 'left', 'right']}
       style={[styles.safeArea, { backgroundColor: theme.surface }]}
     >
       <StatusBar style={theme.statusBarStyle} />
@@ -330,7 +366,7 @@ export const MainBrowserScreen: React.FC = () => {
             onScrollDirection={handleScrollDirection}
             onAdBlocked={incrementBlockedAds}
             containFullscreen={splitViewEnabled}
-            onPseudoFullscreenChange={setPaneFullscreen}
+            onPseudoFullscreenChange={handlePseudoFullscreenChange}
           />
         ) : (
           <SpeedDial

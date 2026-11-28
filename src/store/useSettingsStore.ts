@@ -6,6 +6,12 @@ import { AppLanguage, AppSettings, SearchEngine, ThemeMode } from '../types';
 
 interface SettingsState extends AppSettings {
   blockedAdsCount: number;
+  /**
+   * Runtime only (never persisted): true once the persisted settings were
+   * read from AsyncStorage (also on a read error, so the app never stays
+   * blocked). PrivacyOverlay waits for it to apply App Lock on cold launch.
+   */
+  hasHydrated: boolean;
   setLanguage: (language: AppLanguage) => void;
   setTheme: (theme: ThemeMode) => void;
   setSearchEngine: (searchEngine: SearchEngine) => void;
@@ -36,6 +42,7 @@ export const useSettingsStore = create<SettingsState>()(
       splitSwapped: false,
       splitRatio: DEFAULT_SPLIT_RATIO,
       blockedAdsCount: 0,
+      hasHydrated: false,
 
       setLanguage: (language) => set({ language }),
       setTheme: (theme) => set({ theme }),
@@ -57,6 +64,15 @@ export const useSettingsStore = create<SettingsState>()(
     {
       name: 'paivate-settings-v1',
       storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => {
+        const { hasHydrated: _runtimeOnly, ...persisted } = state;
+        return persisted;
+      },
+      // Called after rehydration (success or error); storage is async, so
+      // `useSettingsStore` is already initialised when this runs.
+      onRehydrateStorage: () => () => {
+        useSettingsStore.setState({ hasHydrated: true });
+      },
     }
   )
 );

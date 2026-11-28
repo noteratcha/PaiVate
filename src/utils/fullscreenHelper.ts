@@ -142,12 +142,23 @@ export function getContainFullscreenJS(
 
   // position:fixed is trapped by an ancestor with transform/filter/contain
   // (and capped by its stacking context), so neutralise those while active.
-  function markAncestors(el, on) {
+  // The marked ancestors are remembered so they can be cleaned up even when
+  // the contained box was already removed from the DOM (SPA navigation).
+  var markedAncestors = [];
+  function markAncestors(el) {
+    unmarkAncestors();
     var a = el.parentElement;
     while (a && a !== document.documentElement) {
-      if (on) { a.classList.add('__pv-fs-anc'); } else { a.classList.remove('__pv-fs-anc'); }
+      a.classList.add('__pv-fs-anc');
+      markedAncestors.push(a);
       a = a.parentElement;
     }
+  }
+  function unmarkAncestors() {
+    for (var i = 0; i < markedAncestors.length; i++) {
+      try { markedAncestors[i].classList.remove('__pv-fs-anc'); } catch (e) {}
+    }
+    markedAncestors = [];
   }
 
   var lastChangeAt = 0;
@@ -171,9 +182,9 @@ export function getContainFullscreenJS(
     lastChangeAt = Date.now();
     var box = current;
     hideExitButton();
-    markAncestors(box, false);
+    unmarkAncestors();
     box.classList.remove('__pv-fs');
-    document.documentElement.classList.remove('__pv-fs-lock');
+    if (document.documentElement) { document.documentElement.classList.remove('__pv-fs-lock'); }
     current = null;
     post(false);
     fire(box);
@@ -187,7 +198,7 @@ export function getContainFullscreenJS(
     lastChangeAt = Date.now();
     current = t;
     t.classList.add('__pv-fs');
-    markAncestors(t, true);
+    markAncestors(t);
     dbg('contained fullscreen ON <' + t.tagName + (t.id ? '#' + t.id : '') +
       (t.className && t.className.split ? ' .' + t.className.split(' ')[0] : '') + '>');
     setTimeout(function () { repaintVideo(t); }, 60);
@@ -248,15 +259,36 @@ export function getContainFullscreenJS(
   ['loadstart', 'loadedmetadata'].forEach(function (type) {
     document.addEventListener(type, function (e) { ensureInline(e.target); }, true);
   });
-  try {
-    new MutationObserver(function (mutations) {
-      for (var m = 0; m < mutations.length; m++) {
-        var added = mutations[m].addedNodes;
-        for (var n = 0; n < added.length; n++) { scanVideos(added[n]); }
-      }
-    }).observe(document.documentElement, { childList: true, subtree: true });
-  } catch (e) {}
-  scanVideos(document.documentElement);
+  // The contained player can be removed by SPA navigation without any exit
+  // call: release the scroll lock / bars instead of leaving them stuck.
+  function dropIfDetached() {
+    if (current && !current.isConnected) {
+      dbg('contained element detached -> exit');
+      exitFs();
+    }
+  }
+
+  // At document-start documentElement can still be null: retry briefly
+  // instead of silently never observing new <video> elements.
+  var observerTries = 0;
+  function startObserver() {
+    var root = document.documentElement;
+    if (!root) {
+      if (observerTries++ < 200) { setTimeout(startObserver, 25); }
+      return;
+    }
+    try {
+      new MutationObserver(function (mutations) {
+        for (var m = 0; m < mutations.length; m++) {
+          var added = mutations[m].addedNodes;
+          for (var n = 0; n < added.length; n++) { scanVideos(added[n]); }
+          if (current && mutations[m].removedNodes.length) { dropIfDetached(); }
+        }
+      }).observe(root, { childList: true, subtree: true });
+    } catch (e) {}
+    scanVideos(root);
+  }
+  startObserver();
 
   // Safety net: if iOS still opens its native full-device player while
   // containment is on, contain the player in this pane and keep retrying to
@@ -300,6 +332,13 @@ export function getContainFullscreenJS(
   window.__pvSetContainFs = function (v) {
     window.__pvContainFs = !!v;
     if (!v) { exitFs(); }
+  };
+
+  // Lets the app re-sync its bars with the page's real state (e.g. after
+  // onLoadEnd) instead of resetting blindly.
+  window.__pvReportFs = function () {
+    dropIfDetached();
+    post(!!current);
   };
 
   dbg('fullscreen helper installed, contain=' + window.__pvContainFs + ' url=' + location.href);

@@ -14,6 +14,7 @@ const AppContent: React.FC = () => {
   const themeMode = useSettingsStore((s) => s.theme);
   const appLockEnabled = useSettingsStore((s) => s.appLockEnabled);
   const privacyBlurEnabled = useSettingsStore((s) => s.privacyBlurEnabled);
+  const settingsHydrated = useSettingsStore((s) => s.hasHydrated);
   const activeMode = useTabsStore((s) => s.activeMode);
 
   const theme = useMemo(
@@ -29,6 +30,7 @@ const AppContent: React.FC = () => {
       <PrivacyOverlay
         appLockEnabled={appLockEnabled}
         privacyBlurEnabled={privacyBlurEnabled}
+        settingsHydrated={settingsHydrated}
         theme={theme}
         t={t}
       />

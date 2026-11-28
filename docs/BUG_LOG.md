@@ -148,3 +148,102 @@
   1. [รอบ 1] unmute ตามหลังเมื่อ `playing` (300ms) → มีเสียงแต่เงียบช่วงแรก
   2. [รอบ 2] override setter `HTMLMediaElement.prototype.muted`: ปฏิเสธการ mute บน `<video>` ที่ไม่ได้เกิดจากการแตะของผู้ใช้ (ภายใน 1.5 วิ) + ลบ attribute `muted` ตอน `loadstart` · ถ้าผู้ใช้กด mute เอง เคารพจนรีโหลดหน้า
 - **ผลลัพธ์:** มีเสียงตั้งแต่เริ่ม · ไอคอน 🔇 ของ YouTube อาจค้างแวบหนึ่ง (สถานะภายในของ YouTube)
+
+---
+
+## รายการบั๊กจากการตรวจสอบละเอียด (Audit 2026-11-29 00:57 โดย Gemini — ส่งให้ Claude แก้ไข)
+
+### BUG-012 — หน้า Error (`loadError`) ใน `BrowserView` ค้างถาวรแม้เปลี่ยนแท็บหรือพิมพ์ URL ใหม่
+- **วันที่ / AI:** 2026-11-29 00:57 · Gemini (Audit)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/components/BrowserView.tsx`
+- **สถานะ:** `Needs Retest 🔄` (แก้โดย Claude Code (Opus 5.5) 2026-11-29 · `tsc` ผ่าน)
+- **อาการ & สาเหตุ:** เมื่อแท็บหนึ่งโหลดไม่ขึ้น (`loadError !== null`) `<WebView>` จะถูก unmount เพื่อแสดงหน้า Error fallback แต่เมื่อผู้ใช้พิมพ์ URL ใหม่ใน AddressBar, สลับไปแท็บอื่น (`webViewKey` เปลี่ยน), หรือกด Quick Burn โค้ด lines 157–162 อัปเดตแค่ `source` โดยไม่รีเซ็ต `loadError` เป็น `null` ทำให้หน้า Error ค้างทับทุกแท็บจนกว่าจะกด Retry
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. [Claude 2026-11-29] ในบล็อกที่อัปเดต `source` ระหว่าง render ของ `BrowserView` — ทั้งกรณี `webViewKey` เปลี่ยน (สลับแท็บ / Desktop toggle / Quick Burn) และกรณี `tab.url` เปลี่ยนจากผู้ใช้สั่งนำทาง (ไม่ใช่ URL ที่ WebView รายงานเอง) → `setLoadError(null)` พร้อมกัน
+- **ผลลัพธ์:** `.\scripts\sync-build.ps1 -Check` 0 errors · รอทดสอบบน iPhone (เปิด URL ที่โหลดไม่ได้ → สลับแท็บ/พิมพ์ URL ใหม่ หน้า Error ต้องหาย) · ข้อจำกัด: พิมพ์ URL **เดิม** ซ้ำจะไม่รีเซ็ต (URL ไม่เปลี่ยน) — ใช้ปุ่ม Retry / Reload แทน
+
+### BUG-013 — Face ID / App Lock ไม่ล็อกตอนเปิดแอปครั้งแรก (Cold Launch)
+- **วันที่ / AI:** 2026-11-29 00:57 · Gemini (Audit)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/components/PrivacyOverlay.tsx`, `src/store/useSettingsStore.ts`, `App.tsx`
+- **สถานะ:** `Needs Retest 🔄` (แก้โดย Claude Code (Opus 5.5) 2026-11-29 · `tsc` ผ่าน)
+- **อาการ & สาเหตุ:** `useSettingsStore` โหลดค่าจาก `AsyncStorage` แบบ async ทำให้ตอน mount ครั้งแรก `appLockEnabled` เป็น `false` → `PrivacyOverlay` ตั้ง `useState(false)` ให้ `isLocked` ต่อมาเมื่อ AsyncStorage hydrate เสร็จและ `appLockEnabled` เปลี่ยนเป็น `true` แต่ `isLocked` ยังเป็น `false` ทำให้ `useEffect` ไม่สั่งล็อก/ไม่เรียก Face ID ตอนเปิดแอปครั้งแรก (จะล็อกเฉพาะหลังพับแอปลงพื้นหลังแล้วกลับมา)
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. [Claude 2026-11-29] `useSettingsStore`: เพิ่ม `hasHydrated` (runtime เท่านั้น — ตัดออกด้วย `partialize` ไม่ถูกบันทึกลง `AsyncStorage`) ตั้งเป็น `true` ใน `onRehydrateStorage` ซึ่งถูกเรียกทั้งกรณีสำเร็จและ error (แอปจึงไม่ค้าง)
+  2. `App.tsx` ส่ง `settingsHydrated` ให้ `PrivacyOverlay`
+  3. `PrivacyOverlay`: ตัดสินใจล็อกตอน cold launch **ครั้งเดียว** เมื่อ hydrate เสร็จ (`coldLaunchHandledRef`) — ถ้า `appLockEnabled === true` → `isLocked = true` → เรียก Face ID · การเปลี่ยน `appLockEnabled` ภายหลัง (ผู้ใช้เปิดสวิตช์ใน Settings หลังผ่าน Face ID แล้ว) **ไม่**ทำให้ล็อกทันที จะล็อกเมื่อแอปลง background เท่านั้น (เหมือนเดิม)
+  4. ระหว่างยังไม่ hydrate แสดงฉากทึบสี `theme.background` คลุมแอป (ไม่กี่ ms) กันหน้าเว็บโผล่ก่อนล็อก
+- **ผลลัพธ์:** `.\scripts\sync-build.ps1 -Check` 0 errors · รอทดสอบบน iPhone: (ก) เปิด App Lock → ปิดแอปจาก App Switcher → เปิดใหม่ ต้องขึ้นหน้าล็อก + Face ID (ข) เปิดสวิตช์ App Lock ใน Settings ผ่าน Face ID แล้วต้อง **ไม่**ล็อกซ้ำทันที · หมายเหตุ: Expo Go แสดง prompt Face ID ของ Expo Go เอง
+
+### BUG-014 — Event ค้างจากแท็บเก่าขณะสลับแท็บ/Quick Burn อาจเขียนทับแท็บใหม่และรั่ว URL แท็บส่วนตัวเข้าประวัติ
+- **วันที่ / AI:** 2026-11-29 00:57 · Gemini (Audit)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/components/BrowserView.tsx`, `src/screens/MainBrowserScreen.tsx`
+- **สถานะ:** `Resolved ✅` (ตรวจแบบ static — แก้โดย Claude Code (Opus 5.5) 2026-11-29 · `tsc` ผ่าน)
+- **อาการ & สาเหตุ:** `handleNavigationChange` และ `handleLoadProgress` ใน `MainBrowserScreen.tsx` อ้างอิง `activeTab.id` และ `activeTab.isPrivate` ปัจจุบันแทนที่จะรับ ID/isPrivate ของแท็บที่ส่ง event หาก WebView ของแท็บส่วนตัวส่ง `onNavigationStateChange` ล่าช้าขณะกำลังสลับไปแท็บปกติหรือกด Quick Burn อาจเขียนทับ URL แท็บปกติและบันทึก URL แท็บส่วนตัวลง `useHistoryStore` ได้
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. [Claude 2026-11-29] `BrowserView` export `BrowserEventSource { tabId, isPrivate }` (memo จาก `tab.id`/`tab.isPrivate` ของ WebView ตัวที่ render) และส่งเป็นอาร์กิวเมนต์แรกของ `onNavigationChange`, `onLoadProgress`, `onPseudoFullscreenChange` ทุกครั้ง
+  2. `MainBrowserScreen.handleNavigationChange` ไม่อ้าง `activeTab` แล้ว — หาแท็บต้นทางสด ๆ จาก `useTabsStore.getState()` ด้วย `source.tabId`; ถ้าไม่เจอ (ปิดไปแล้ว / ถูก Quick Burn) → ทิ้ง event · บันทึกประวัติเฉพาะเมื่อ `source.isPrivate === false` **และ** แท็บใน store `isPrivate === false`
+  3. `handleLoadProgress` อัปเดตเฉพาะ `source.tabId` ที่ยังมีอยู่ · `handlePseudoFullscreenChange` รับเฉพาะ event จากแท็บที่แสดงอยู่
+- **ผลลัพธ์:** `.\scripts\sync-build.ps1 -Check` 0 errors · event ช้าจากแท็บอื่นไม่สามารถเขียนทับแท็บปัจจุบันหรือรั่ว URL ส่วนตัวเข้าประวัติได้ตามโครงสร้างโค้ด
+
+### BUG-015 — `AUTO_UNMUTE_INJECTED_JS` fallback `v.muted = true` ชนกับ setter ตัวเอง ทำให้วิดีโอค้างหยุดเล่นถาวร
+- **วันที่ / AI:** 2026-11-29 00:57 · Gemini (Audit)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/utils/mediaHelper.ts`
+- **สถานะ:** `Resolved ✅` (ตรวจแบบ static + จำลอง DOM ด้วย node — แก้โดย Claude Code (Opus 5.5) 2026-11-29)
+- **อาการ & สาเหตุ:** ใน `tryUnmute` (line 102) เมื่อ iOS ปฏิเสธการเล่นแบบมีเสียงแล้วสั่ง pause วิดีโอ โค้ด fallback สั่ง `v.muted = true` เพื่อกลับไปเล่นแบบปิดเสียง แต่คำสั่งนี้วิ่งเข้า setter `HTMLMediaElement.prototype.muted` ที่เรา override ไว้เอง (line 62) ซึ่งปฏิเสธการ mute ที่ไม่มี user gesture และบังคับกลับเป็น `false` ทำให้ `v.play()` ล้มเหลวซ้ำและวิดีโอหยุดค้าง (และหาก re-mute สำเร็จก็ต้องกันไม่ให้ `playing` วนลูป `tryUnmute` ไม่รู้จบ)
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. [Claude 2026-11-29] fallback ใช้ setter ดั้งเดิม `mutedDesc.set.call(v, true)` (ไม่ผ่าน override) และตั้ง `v.__pvUnmuteBlocked = true`
+  2. `tryUnmute` ข้ามวิดีโอที่ติด flag (ทั้งตอนรับ `playing` และใน timeout) → ไม่วนลูป · setter override ยอมให้ mute ได้สำหรับวิดีโอที่ติด flag
+  3. flag ถูกล้างตอน `loadstart` (สื่อใหม่บน element เดิม เช่น YouTube เพลงถัดไป) → ลอง unmute ใหม่ได้ 1 ครั้งต่อสื่อ
+- **ผลลัพธ์:** `new Function(js)` ผ่าน · จำลอง DOM ด้วย node (OS pause เมื่อ unmute): ผลคือ `muted=true paused=false plays=1 blocked=true` = เล่นต่อแบบปิดเสียง 1 ครั้ง ไม่วนลูป · การ mute โดยเว็บบนวิดีโอปกติยังถูกปฏิเสธ (BUG-011 ยังทำงาน)
+
+### BUG-016 — ความไม่สอดคล้องของ Contained Fullscreen (`initialContainRef` ค้าง, `PV_DEBUG` รั่วใน production, `onLoadEnd` รีเซ็ตแถบผิดจังหวะ, SPA detach ค้าง `overflow:hidden`)
+- **วันที่ / AI:** 2026-11-29 00:57 · Gemini (Audit)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/components/BrowserView.tsx`, `src/utils/fullscreenHelper.ts`, `src/screens/MainBrowserScreen.tsx`
+- **สถานะ:** `Needs Retest 🔄` (แก้โดย Claude Code (Opus 5.5) 2026-11-29 · `tsc` + `new Function` ผ่าน)
+- **อาการ & สาเหตุ:**
+  1. `BrowserView.tsx`: `initialContainRef` ถูกจับค่าแค่ตอน mount ครั้งแรก เมื่อสลับแท็บหรือ remount WebView (`webViewKey` เปลี่ยน) ค่าเริ่มต้นของ `beforeContentJS` ยังใช้ค่าเก่า
+  2. `BrowserView.tsx` lines 184–190: `syncContainFullscreen` ส่ง `PV_DEBUG` postMessage แม้ใน production build (`!__DEV__`)
+  3. `BrowserView.tsx` line 363 + `MainBrowserScreen.tsx` line 117: `onLoadEnd` สั่ง `onPseudoFullscreenChange(false)` เสมอ (อาจเด้งแถบ AddressBar กลับมาทับวิดีโอระหว่างโหลด subframe) และใน `MainBrowserScreen` ถ้า `paneFullscreen` ค้าง `true` ขณะ `activeTab.url` ว่างหรือปิด Split View แถบ AddressBar จะถูกซ่อนเพราะ `&& !paneFullscreen`
+  4. `fullscreenHelper.ts`: หาก DOM ของ player ถูกลบระหว่าง SPA navigation (`current && !current.isConnected`) คลาส `html.__pv-fs-lock` (`overflow: hidden`) จะค้างทำให้เลื่อนหน้าเว็บไม่ได้ และหาก `document.documentElement` ยังเป็น null ตอน `beforeContentJS` รัน `MutationObserver` จะ fail เงียบ ๆ ไม่ได้จับ `<video>` ใหม่
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. [Claude 2026-11-29] `BrowserView`: แทน `initialContainRef` ด้วย `containRef` (อัปเดตทุก render) และ `beforeContentJS` memo ขึ้นกับ `webViewKey` → WebView ใหม่ทุกตัวได้ค่า contain ปัจจุบัน (การเปิด/ปิด Split ยังไม่รีโหลดหน้า เพราะ key ไม่เปลี่ยน)
+  2. `syncContainFullscreen`: โค้ดส่ง `PV_DEBUG` ถูกใส่เฉพาะเมื่อ `__DEV__`
+  3. `onLoadEnd` ไม่รีเซ็ตแบบตาบอดแล้ว — เรียก `window.__pvReportFs()` (ใหม่ใน helper) ให้หน้าเว็บรายงานสถานะจริง `PSEUDO_FULLSCREEN active=!!current` · `MainBrowserScreen` ใช้ `paneFullscreenActive = paneFullscreen && splitViewEnabled && !!activeTab.url` และรีเซ็ต state เมื่อปิด Split / ไม่มี URL → แถบไม่ถูกซ่อนค้าง
+  4. `fullscreenHelper.ts`: จำรายการ ancestor ที่ติดคลาส `__pv-fs-anc` ไว้ล้างได้แม้กล่องหลุดจาก DOM · MutationObserver ตรวจ `removedNodes` → ถ้า `current` หลุด (`!isConnected`) เรียก `exitFs()` (ปลด `__pv-fs-lock`, ซ่อนปุ่ม ✕, `post(false)`) · ถ้า `document.documentElement` ยังเป็น null ตอนติดตั้ง ให้ retry ทุก 25ms (สูงสุด 200 ครั้ง) แทนการ fail เงียบ
+- **ผลลัพธ์:** `.\scripts\sync-build.ps1 -Check` 0 errors · `new Function(js)` ผ่านทั้ง `getContainFullscreenJS(true/false, dev/prod)` และ wrapper ของ `syncContainFullscreen` · รอทดสอบบน iPhone ว่า contained fullscreen YouTube (BUG-007) ยังทำงานเหมือนเดิม และแถบกลับมาหลังกด ✕ / เปลี่ยนวิดีโอ
+
+### BUG-017 — ขอบ Dynamic Island ทับจอ Maps แนวนอนบน iPhone & `resizeTimerRef` ไม่ถูกเคลียร์ตอน unmount
+- **วันที่ / AI:** 2026-11-29 00:57 · Gemini (Audit)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/screens/MainBrowserScreen.tsx`, `src/components/SplitMapsPane.tsx`
+- **สถานะ:** `Needs Retest 🔄` (แก้โดย Claude Code (Opus 5.5) 2026-11-29 · `tsc` ผ่าน)
+- **อาการ & สาเหตุ:**
+  1. `MainBrowserScreen.tsx` ใช้ `<SafeAreaView edges={['top', 'bottom']}>` โดยไม่รวม `left`/`right` ทำให้บน iPhone แนวนอน แถบ Dynamic Island/Notch ทับขอบซ้ายของ `SplitMapsPane` และปุ่ม floating pill (เห็นชัดเจนจากภาพหน้าจอจริงบน iPhone)
+  2. `SplitMapsPane.tsx` สร้าง `setTimeout` ใน `resizeTimerRef` แต่ไม่มี `useEffect` cleanup เพื่อ `clearTimeout` เมื่อ component ถูก unmount
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. [Claude 2026-11-29] `MainBrowserScreen` `SafeAreaView edges={['top', 'bottom', 'left', 'right']}`
+  2. `SplitMapsPane`: `useEffect` cleanup ตอน unmount → `clearTimeout(resizeTimerRef.current)`
+- **ผลลัพธ์:** `.\scripts\sync-build.ps1 -Check` 0 errors · รอทดสอบบน iPhone แนวนอน (หมุนทั้งสองทิศ) ว่า Dynamic Island ไม่ทับแผนที่/ปุ่ม pill (ขอบซ้าย-ขวาจะมีแถบสีพื้นหลังแทน)
+
+### BUG-018 — `TabSwitcherModal` แสดง segment เก่าแวบหนึ่งก่อนสลับ & การ์ดใบสุดท้ายยืดเต็มความกว้างเมื่อจำนวนแท็บเป็นเลขคี่
+- **วันที่ / AI:** 2026-11-29 00:57 · Gemini (Audit)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/components/TabSwitcherModal.tsx`
+- **สถานะ:** `Needs Retest 🔄` (แก้โดย Claude Code (Opus 5.5) 2026-11-29 · `tsc` ผ่าน)
+- **อาการ & สาเหตุ:**
+  1. `selectedSegment` ซิงก์เฉพาะใน `Modal.onShow` ซึ่งทำงานหลังแอนิเมชันจบ ทำให้เห็น segment เก่าแวบหนึ่งตอนเปิด Modal
+  2. `FlatList` 2/3 คอลัมน์ใช้ `card: { flex: 1 }` โดยไม่จำกัด `maxWidth` เมื่อแถวสุดท้ายมีแท็บไม่เต็มแถว การ์ดจะยืดเต็มความกว้าง 100% ผิดสัดส่วน
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. [Claude 2026-11-29] ซิงก์ `selectedSegment = activeMode` **ระหว่าง render** เมื่อ `visible` เปลี่ยนเป็น `true` (pattern `prevVisible` state — เร็วกว่า `useEffect` จึงไม่มีเฟรมเก่าแวบ) และลบ `onShow` ออก
+  2. แทน `maxWidth` (เปอร์เซ็นต์ไม่หัก `gap` ทำให้กว้างไม่เท่ากัน) ด้วยการเติม filler ล่องหน (`null` → `<View style={{flex:1}} />`) ให้แถวสุดท้ายครบคอลัมน์ → การ์ดทุกใบกว้างเท่ากันเป๊ะ · แท็บว่างยังแสดง `ListEmptyComponent` ตามเดิม
+- **ผลลัพธ์:** `.\scripts\sync-build.ps1 -Check` 0 errors · รอทดสอบบน iPhone (เปิดแท็บ 1/3/5 แท็บ, สลับ Normal/Private แล้วเปิด Modal ใหม่)
+
+### BUG-019 — `devLog.ts` ยิง HTTP พอร์ต 8099 และพ่น error ซ้ำตลอดเวลาที่ไม่ได้เปิด log server & `BottomToolbar` label ผิด
+- **วันที่ / AI:** 2026-11-29 00:57 · Gemini (Audit)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/utils/devLog.ts`, `src/components/BottomToolbar.tsx`, `src/i18n/translations.ts`
+- **สถานะ:** `Resolved ✅` (ตรวจแบบ static — แก้โดย Claude Code (Opus 5.5) 2026-11-29 · `tsc` ผ่าน)
+- **อาการ & สาเหตุ:**
+  1. `devLog.ts` ยิง `fetch('http://<devHost>:8099/log')` ทุกครั้งที่เรียก `devLog` และพ่น `[PaiVate][devLog] sink unreachable` ซ้ำทุกบรรทัดใน Metro console เมื่อไม่ได้เปิด dev log server
+  2. `BottomToolbar.tsx` line 124 ใช้ `accessibilityLabel={t.bookmarks}` บนปุ่มเมนู `☰` (ควรใช้ label เมนูที่ถูกต้องใน `translations.ts` ทั้ง `th`/`en`) และลบ `mapsPaneTitle` ที่ไม่ได้ใช้แล้วออกถ้าไม่จำเป็น
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. [Claude 2026-11-29] `devLog.ts`: flag `sinkEnabled` — fetch ล้มเหลวครั้งแรกปิด forwarding และพิมพ์แจ้งเตือน**ครั้งเดียว** (`forwarding disabled until reload`) · `console.log` ยังทำงานปกติ · ต้องการใช้ sink ให้เปิด server ก่อนแล้ว Reload แอป
+  2. เพิ่ม string `menu` (`th: 'เมนู'`, `en: 'Menu'`) ใน `TranslationStrings` และใช้เป็น `accessibilityLabel` ปุ่ม ☰ ใน `BottomToolbar` · ลบ `mapsPaneTitle` ที่ไม่ได้ใช้ออกจาก interface และทั้ง 2 ภาษา
+- **ผลลัพธ์:** `.\scripts\sync-build.ps1 -Check` 0 errors · BottomToolbar ยังแสดงตลอด (ไม่แตะ logic การแสดงผล)

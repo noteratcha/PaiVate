@@ -57,13 +57,24 @@ interface BrowserViewProps {
   privateBurnCounter: number;
   theme: ThemePalette;
   t: TranslationStrings;
-  onNavigationChange: (nav: WebViewNavigation) => void;
-  onLoadProgress: (progress: number) => void;
+  /**
+   * Every WebView callback carries the EMITTING tab (id + isPrivate captured
+   * when that WebView was rendered), never "the active tab": a late event
+   * during a tab switch / Quick Burn must not touch another tab (BUG-014).
+   */
+  onNavigationChange: (source: BrowserEventSource, nav: WebViewNavigation) => void;
+  onLoadProgress: (source: BrowserEventSource, progress: number) => void;
   onScrollDirection: (direction: 'up' | 'down') => void;
   onAdBlocked: () => void;
   /** Split Screen: keep site fullscreen (e.g. YouTube) inside this pane. */
   containFullscreen: boolean;
-  onPseudoFullscreenChange: (active: boolean) => void;
+  onPseudoFullscreenChange: (source: BrowserEventSource, active: boolean) => void;
+}
+
+/** Identity of the tab whose WebView emitted an event. */
+export interface BrowserEventSource {
+  tabId: string;
+  isPrivate: boolean;
 }
 
 interface ScrollMessagePayload {
@@ -154,47 +165,66 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
       key: webViewKey,
       uri: tab.url,
     });
+    // A new WebView (tab switch / desktop toggle / Quick Burn) or a
+    // user-requested URL replaces the page, so any error view from the
+    // previous page must go too (BUG-012).
     if (source.key !== webViewKey) {
       reportedUrlRef.current = null;
       setSource({ key: webViewKey, uri: tab.url });
+      if (loadError !== null) setLoadError(null);
     } else if (tab.url !== source.uri && tab.url !== reportedUrlRef.current) {
       setSource({ key: webViewKey, uri: tab.url });
+      if (loadError !== null) setLoadError(null);
     }
+
+    // Identity of the tab this WebView belongs to (BUG-014).
+    const eventSource = useMemo<BrowserEventSource>(
+      () => ({ tabId: tab.id, isPrivate: tab.isPrivate }),
+      [tab.id, tab.isPrivate]
+    );
 
     // Fullscreen containment is installed on every page; its on/off flag is
     // pushed at runtime so toggling Split Screen never reloads the page.
-    const initialContainRef = useRef(containFullscreen);
+    // The initial flag is taken from the CURRENT value whenever a new WebView
+    // is created (webViewKey), not only from the first mount (BUG-016).
+    const containRef = useRef(containFullscreen);
+    containRef.current = containFullscreen;
     const beforeContentJS = useMemo(() => {
-      const fullscreenJS = getContainFullscreenJS(initialContainRef.current, __DEV__);
+      const fullscreenJS = getContainFullscreenJS(containRef.current, __DEV__);
       const base = `${fullscreenJS}\n${AUTO_UNMUTE_INJECTED_JS}`;
       return backgroundAudioEnabled
         ? `${base}\n${BACKGROUND_AUDIO_INJECTED_JS}`
         : base;
-    }, [backgroundAudioEnabled]);
+    }, [backgroundAudioEnabled, webViewKey]);
 
     // Install the helper now if the before-content injection did not run
-    // (it can be skipped on iOS), then apply the current on/off flag.
+    // (it can be skipped on iOS), apply the current on/off flag, and have the
+    // page report its real contained-fullscreen state.
     const syncContainFullscreen = () => {
       const flag = containFullscreen ? 'true' : 'false';
-      webViewRef.current?.injectJavaScript(
-        `(function () {
-          var preinstalled = !!window.__pvFsInstalled;
-          if (!preinstalled) { ${getContainFullscreenJS(containFullscreen, __DEV__)} }
-          window.__pvSetContainFs && window.__pvSetContainFs(${flag});
-          try {
+      const debugJS = __DEV__
+        ? `try {
             window.ReactNativeWebView.postMessage(JSON.stringify({
               type: 'PV_DEBUG',
               msg: 'sync contain=' + ${flag} + ' preinstalled=' + preinstalled +
                 ' installed=' + !!window.__pvFsInstalled + ' url=' + location.href
             }));
-          } catch (e) {}
+          } catch (e) {}`
+        : '';
+      webViewRef.current?.injectJavaScript(
+        `(function () {
+          var preinstalled = !!window.__pvFsInstalled;
+          if (!preinstalled) { ${getContainFullscreenJS(containFullscreen, __DEV__)} }
+          window.__pvSetContainFs && window.__pvSetContainFs(${flag});
+          window.__pvReportFs && window.__pvReportFs();
+          ${debugJS}
         })(); true;`
       );
     };
 
     useEffect(() => {
       syncContainFullscreen();
-      if (!containFullscreen) onPseudoFullscreenChange(false);
+      if (!containFullscreen) onPseudoFullscreenChange(eventSource, false);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [containFullscreen]);
 
@@ -257,7 +287,7 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
         if (isDebugMessage(parsed)) {
           devLog('FS', parsed.msg);
         } else if (isPseudoFullscreenMessage(parsed)) {
-          onPseudoFullscreenChange(parsed.active);
+          onPseudoFullscreenChange(eventSource, parsed.active);
         } else if (isScrollMessage(parsed)) {
           onScrollDirection(parsed.direction);
         }
@@ -291,7 +321,7 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
     };
 
     const handleProgress = (event: WebViewProgressEvent) => {
-      onLoadProgress(event.nativeEvent.progress);
+      onLoadProgress(eventSource, event.nativeEvent.progress);
     };
 
     if (loadError) {
@@ -355,12 +385,14 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
           onNavigationStateChange={(nav) => {
             if (loadError) setLoadError(null);
             if (nav.url) reportedUrlRef.current = nav.url;
-            onNavigationChange(nav);
+            onNavigationChange(eventSource, nav);
           }}
           onLoadProgress={handleProgress}
           onLoadEnd={() => {
+            // Re-apply the flag; the page itself reports whether it is still
+            // in contained fullscreen (no blind reset that pops the bars back
+            // over a playing video).
             syncContainFullscreen();
-            onPseudoFullscreenChange(false);
           }}
           onShouldStartLoadWithRequest={handleShouldStartLoad}
           onFileDownload={handleFileDownload}

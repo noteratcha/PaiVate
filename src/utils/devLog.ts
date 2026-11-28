@@ -31,14 +31,23 @@ function resolveDevHost(): string | null {
 
 const devHost = __DEV__ ? resolveDevHost() : null;
 
+// Forwarding stops after the first failed request (sink not running), so the
+// Metro console is not flooded and no HTTP request is made per log line.
+// Reload the app after starting the sink to re-enable forwarding.
+let sinkEnabled = devHost !== null;
+
 export function devLog(tag: string, message: string): void {
   if (!__DEV__) return;
   const line = `[PaiVate][${tag}] ${message}`;
   console.log(line);
-  if (!devHost) return;
+  if (!devHost || !sinkEnabled) return;
   void fetch(`http://${devHost}:8099/log`, { method: 'POST', body: line }).catch(
     (error: unknown) => {
-      console.log(`[PaiVate][devLog] sink unreachable at ${devHost}: ${String(error)}`);
+      if (!sinkEnabled) return;
+      sinkEnabled = false;
+      console.log(
+        `[PaiVate][devLog] sink unreachable at ${devHost}:8099 (${String(error)}) — forwarding disabled until reload`
+      );
     }
   );
 }

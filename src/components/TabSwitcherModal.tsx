@@ -46,6 +46,14 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
   onQuickBurn,
 }) => {
   const [selectedSegment, setSelectedSegment] = useState<TabMode>(activeMode);
+  // Sync the segment while rendering the opening frame (not in Modal.onShow,
+  // which fires after the slide-in animation and flashes the old segment).
+  const [prevVisible, setPrevVisible] = useState(visible);
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
+    if (visible) setSelectedSegment(activeMode);
+  }
+  const numColumns = isCarLayout ? 3 : 2;
 
   const normalCount = useMemo(
     () => tabs.filter((tab) => !tab.isPrivate).length,
@@ -63,6 +71,15 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
       ),
     [tabs, selectedSegment]
   );
+
+  // Pad the last row with invisible fillers so a lone card keeps the same
+  // width as the cards above it instead of stretching across the row.
+  const gridData = useMemo<Array<Tab | null>>(() => {
+    const remainder = visibleTabs.length % numColumns;
+    if (remainder === 0) return visibleTabs;
+    const fillers: null[] = new Array<null>(numColumns - remainder).fill(null);
+    return [...visibleTabs, ...fillers];
+  }, [visibleTabs, numColumns]);
 
   const handleQuickBurnPress = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -83,7 +100,10 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
     ]);
   };
 
-  const renderCard = ({ item }: { item: Tab }) => {
+  const renderCard = ({ item }: { item: Tab | null }) => {
+    if (!item) {
+      return <View style={styles.cardFiller} pointerEvents="none" />;
+    }
     const isActive = item.id === activeTabId;
     const host = item.url ? getDisplayHost(item.url) : '';
 
@@ -164,7 +184,6 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
-      onShow={() => setSelectedSegment(activeMode)}
       onRequestClose={onClose}
     >
       <SafeAreaView
@@ -241,10 +260,10 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
         </View>
 
         <FlatList
-          key={isCarLayout ? 'tabs-grid-3' : 'tabs-grid-2'}
-          data={visibleTabs}
-          keyExtractor={(item) => item.id}
-          numColumns={isCarLayout ? 3 : 2}
+          key={`tabs-grid-${numColumns}`}
+          data={gridData}
+          keyExtractor={(item, index) => (item ? item.id : `filler-${index}`)}
+          numColumns={numColumns}
           renderItem={renderCard}
           contentContainerStyle={styles.gridContent}
           columnWrapperStyle={styles.gridRow}
@@ -347,6 +366,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 12,
     justifyContent: 'space-between',
+  },
+  cardFiller: {
+    flex: 1,
   },
   cardHeader: {
     flexDirection: 'row',

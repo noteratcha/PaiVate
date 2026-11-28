@@ -15,6 +15,8 @@ import { ThemePalette } from '../types';
 interface PrivacyOverlayProps {
   appLockEnabled: boolean;
   privacyBlurEnabled: boolean;
+  /** True once persisted settings have been loaded from AsyncStorage. */
+  settingsHydrated: boolean;
   theme: ThemePalette;
   t: TranslationStrings;
 }
@@ -22,11 +24,22 @@ interface PrivacyOverlayProps {
 export const PrivacyOverlay: React.FC<PrivacyOverlayProps> = ({
   appLockEnabled,
   privacyBlurEnabled,
+  settingsHydrated,
   theme,
   t,
 }) => {
   const [isBlurred, setIsBlurred] = useState(false);
-  const [isLocked, setIsLocked] = useState(appLockEnabled);
+  const [isLocked, setIsLocked] = useState(settingsHydrated && appLockEnabled);
+  // Cold-launch lock is decided exactly ONCE, when the persisted settings
+  // arrive (BUG-013). Later changes of `appLockEnabled` (the user turning
+  // App Lock on in Settings, right after passing Face ID there) never
+  // trigger an immediate re-lock; locking then only happens on background.
+  const coldLaunchHandledRef = useRef(settingsHydrated);
+  useEffect(() => {
+    if (!settingsHydrated || coldLaunchHandledRef.current) return;
+    coldLaunchHandledRef.current = true;
+    if (appLockEnabled) setIsLocked(true);
+  }, [settingsHydrated, appLockEnabled]);
   const appStateRef = useRef<string>(AppState.currentState ?? 'active');
   const isAuthenticatingRef = useRef(false);
 
@@ -91,6 +104,17 @@ export const PrivacyOverlay: React.FC<PrivacyOverlayProps> = ({
 
     return () => subscription.remove();
   }, [appLockEnabled, privacyBlurEnabled, isLocked, authenticate]);
+
+  // Until settings are loaded we cannot know whether App Lock is on: cover
+  // the browser (a few ms on launch) so no page content flashes unlocked.
+  if (!settingsHydrated) {
+    return (
+      <View
+        style={[StyleSheet.absoluteFill, styles.overlay, { backgroundColor: theme.background }]}
+        pointerEvents="auto"
+      />
+    );
+  }
 
   if (!isBlurred && !isLocked) {
     return null;
