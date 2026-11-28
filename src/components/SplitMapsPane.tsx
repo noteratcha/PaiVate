@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import WebView from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 import { ArrowLeftRight, MapPin, RotateCw, X } from 'lucide-react-native';
@@ -9,6 +9,24 @@ import { getUserAgent } from '../utils/userAgents';
 
 /** Fixed start page of the primary (main) pane in Split Screen. */
 export const SPLIT_PRIMARY_URL = 'https://www.google.com/maps';
+
+/**
+ * https URLs that Google Maps web uses to hand navigation off to the native
+ * app ("Start" button) or the App Store. On iOS these can act as Universal
+ * Links and leave PaiVate, so they are blocked in the Maps pane.
+ */
+const MAPS_APP_HANDOFF_PATTERNS: readonly RegExp[] = [
+  /[?&]dir_action=navigate(&|$)/i,
+  /[?&](nav|navigate)=1(&|$)/i,
+  /comgooglemapsurl/i,
+  /^https?:\/\/(apps|itunes)\.apple\.com\//i,
+  /^https?:\/\/play\.google\.com\/store\//i,
+  /^https?:\/\/(www\.)?google\.[a-z.]+\/maps\/(app|download)/i,
+];
+
+function isMapsAppHandoffUrl(url: string): boolean {
+  return MAPS_APP_HANDOFF_PATTERNS.some((pattern) => pattern.test(url));
+}
 
 interface SplitMapsPaneProps {
   isCarLayout: boolean;
@@ -35,10 +53,34 @@ export const SplitMapsPane: React.FC<SplitMapsPaneProps> = ({
   const iconSize = isCarLayout ? 22 : 18;
   const hitSlop = isCarLayout ? 14 : 10;
 
-  // Keep the map inside the pane: ignore attempts to jump to the Google Maps
-  // app or other custom schemes (intent:, comgooglemaps://, etc.).
-  const handleShouldStartLoad = (request: ShouldStartLoadRequest): boolean =>
-    /^(https?:|about:|blob:|data:)/i.test(request.url);
+  const lastNoticeAtRef = useRef(0);
+
+  // Keep the user inside PaiVate (Split Screen stays usable): block every
+  // hand-off to the Google Maps app / App Store and explain why instead.
+  const handleShouldStartLoad = (request: ShouldStartLoadRequest): boolean => {
+    const { url } = request;
+    const isWebUrl = /^(https?:|about:|blob:|data:)/i.test(url);
+    const isAppHandoff = !isWebUrl || isMapsAppHandoffUrl(url);
+
+    if (__DEV__) {
+      // Diagnostics for new hand-off URL patterns (shown in the Metro log).
+      console.log(
+        `[PaiVate][Maps] ${isAppHandoff ? 'BLOCK' : 'ALLOW'} ${request.navigationType ?? ''} ${url}`
+      );
+    }
+
+    if (isAppHandoff) {
+      const now = Date.now();
+      if (now - lastNoticeAtRef.current > 3000) {
+        lastNoticeAtRef.current = now;
+        Alert.alert(t.mapsNavAppOnlyTitle, t.mapsNavAppOnlyDesc, [
+          { text: t.done },
+        ]);
+      }
+      return false;
+    }
+    return true;
+  };
 
   return (
     <View style={[styles.container, { backgroundColor: theme.background }]}>

@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   LayoutChangeEvent,
   Share,
   StyleSheet,
@@ -23,8 +24,10 @@ import { getTranslations } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import { useHistoryStore } from '../store/useHistoryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
+import { useSubscriptionStore } from '../store/useSubscriptionStore';
 import { useTabsStore } from '../store/useTabsStore';
 import { resolveTheme } from '../theme/colors';
+import { canUseFeature } from '../utils/premium';
 import { clampSplitRatio } from '../utils/splitRatio';
 import { resolveInputToUrl } from '../utils/urlHelper';
 import { BookmarksScreen } from './BookmarksScreen';
@@ -58,7 +61,11 @@ export const MainBrowserScreen: React.FC = () => {
   const carModeEnabled = useSettingsStore((s) => s.carModeEnabled);
   const incrementBlockedAds = useSettingsStore((s) => s.incrementBlockedAds);
   const isCarLayout = carModeEnabled || (width >= 720 && width > height);
-  const splitViewEnabled = useSettingsStore((s) => s.splitViewEnabled);
+  const splitViewSetting = useSettingsStore((s) => s.splitViewEnabled);
+  const isPremium = useSubscriptionStore((s) => s.isPremium);
+  const canUseSplitView = canUseFeature('splitScreen', isPremium);
+  // A saved "on" setting is ignored if the user is no longer entitled.
+  const splitViewEnabled = splitViewSetting && canUseSplitView;
   const splitSwapped = useSettingsStore((s) => s.splitSwapped);
   const setSplitViewEnabled = useSettingsStore((s) => s.setSplitViewEnabled);
   const toggleSplitSwapped = useSettingsStore((s) => s.toggleSplitSwapped);
@@ -181,6 +188,22 @@ export const MainBrowserScreen: React.FC = () => {
     removeBookmarkByUrl,
   ]);
 
+  const handleToggleSplitView = useCallback(() => {
+    if (splitViewEnabled) {
+      setSplitViewEnabled(false);
+      return;
+    }
+    if (!canUseSplitView) {
+      // Placeholder paywall until in-app purchases are integrated.
+      Alert.alert(t.premiumRequiredTitle, t.premiumRequiredDesc, [
+        { text: t.cancel, style: 'cancel' },
+      ]);
+      return;
+    }
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setSplitViewEnabled(true);
+  }, [canUseSplitView, setSplitViewEnabled, splitViewEnabled, t]);
+
   const handleQuickBurn = useCallback(() => {
     browserRef.current?.clearCache();
     quickBurnPrivateTabs();
@@ -279,9 +302,11 @@ export const MainBrowserScreen: React.FC = () => {
           <SpeedDial
             isPrivate={activeTab.isPrivate}
             isCarLayout={isCarLayout}
+            isSplitView={splitViewEnabled}
             theme={theme}
             t={t}
             onNavigate={handleNavigate}
+            onToggleSplitView={handleToggleSplitView}
           />
         )}
         </View>
@@ -291,6 +316,7 @@ export const MainBrowserScreen: React.FC = () => {
         canGoBack={activeTab.canGoBack}
         canGoForward={activeTab.canGoForward}
         canShare={Boolean(activeTab.url)}
+        isSplitView={splitViewEnabled}
         tabCount={currentModeTabCount}
         isPrivate={activeTab.isPrivate}
         isCarLayout={isCarLayout}
@@ -300,6 +326,7 @@ export const MainBrowserScreen: React.FC = () => {
         onGoBack={() => browserRef.current?.goBack()}
         onGoForward={() => browserRef.current?.goForward()}
         onShare={() => void handleShare()}
+        onToggleSplitView={handleToggleSplitView}
         onOpenTabs={() => setTabsModalVisible(true)}
         onOpenMenu={() => setMenuVisible(true)}
       />
@@ -334,7 +361,7 @@ export const MainBrowserScreen: React.FC = () => {
         theme={theme}
         t={t}
         onClose={() => setMenuVisible(false)}
-        onToggleSplitView={() => setSplitViewEnabled(!splitViewEnabled)}
+        onToggleSplitView={handleToggleSplitView}
         onToggleBookmark={handleToggleBookmark}
         onToggleDesktopMode={() => toggleDesktopMode(activeTab.id)}
         onReload={() => browserRef.current?.reload()}

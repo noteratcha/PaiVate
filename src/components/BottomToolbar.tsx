@@ -7,6 +7,7 @@ import Animated, {
 import {
   ChevronLeft,
   ChevronRight,
+  Columns2,
   Menu,
   Share2,
 } from 'lucide-react-native';
@@ -20,6 +21,7 @@ interface BottomToolbarProps {
   canGoBack: boolean;
   canGoForward: boolean;
   canShare: boolean;
+  isSplitView: boolean;
   tabCount: number;
   isPrivate: boolean;
   isCarLayout?: boolean;
@@ -29,6 +31,7 @@ interface BottomToolbarProps {
   onGoBack: () => void;
   onGoForward: () => void;
   onShare: () => void;
+  onToggleSplitView: () => void;
   onOpenTabs: () => void;
   onOpenMenu: () => void;
 }
@@ -37,6 +40,7 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
   canGoBack,
   canGoForward,
   canShare,
+  isSplitView,
   tabCount,
   isPrivate,
   isCarLayout = false,
@@ -46,6 +50,7 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
   onGoBack,
   onGoForward,
   onShare,
+  onToggleSplitView,
   onOpenTabs,
   onOpenMenu,
 }) => {
@@ -106,6 +111,22 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
             size={isCarLayout ? 24 : 20}
             color={canShare ? theme.text : theme.textSecondary}
             style={{ opacity: canShare ? 1 : 0.35 }}
+          />
+        </Pressable>
+
+        <Pressable
+          onPress={onToggleSplitView}
+          style={[
+            styles.button,
+            isCarLayout && styles.buttonCar,
+            isSplitView && { backgroundColor: theme.accentSoft },
+          ]}
+          accessibilityLabel={isSplitView ? t.exitSplitView : t.splitView}
+          accessibilityState={{ selected: isSplitView }}
+        >
+          <Columns2
+            size={isCarLayout ? 26 : 22}
+            color={isSplitView ? theme.accent : theme.text}
           />
         </Pressable>
 

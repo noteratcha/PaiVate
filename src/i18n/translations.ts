@@ -80,6 +80,15 @@ export interface TranslationStrings {
   swapSplitSides: string;
   mapsPaneTitle: string;
   splitDividerLabel: string;
+  splitFeatureTitle: string;
+  splitFeatureDesc: string;
+  splitFeatureStart: string;
+  splitFeatureActive: string;
+  proBadge: string;
+  premiumRequiredTitle: string;
+  premiumRequiredDesc: string;
+  mapsNavAppOnlyTitle: string;
+  mapsNavAppOnlyDesc: string;
   blockedCount: string;
   versionLabel: string;
   // Privacy & Lock
@@ -176,6 +185,15 @@ const th: TranslationStrings = {
   swapSplitSides: 'สลับฝั่งจอ',
   mapsPaneTitle: 'แผนที่',
   splitDividerLabel: 'ลากเพื่อปรับขนาดจอ',
+  splitFeatureTitle: 'แบ่ง 2 จอ',
+  splitFeatureDesc: 'ดู Google Maps พร้อมเปิดเว็บอื่นได้ในจอเดียว ลากปรับขนาดได้',
+  splitFeatureStart: 'เริ่มใช้งาน',
+  splitFeatureActive: 'กำลังใช้งาน · แตะเพื่อปิด',
+  proBadge: 'PRO',
+  premiumRequiredTitle: 'ฟีเจอร์สำหรับสมาชิก PaiVate Pro',
+  premiumRequiredDesc: 'สมัครสมาชิก PaiVate Pro เพื่อใช้งานแบ่ง 2 จอ',
+  mapsNavAppOnlyTitle: 'นำทางพร้อมเสียงมีเฉพาะในแอป Google Maps',
+  mapsNavAppOnlyDesc: 'PaiVate จะไม่เปิดแอปภายนอก เพื่อให้คุณใช้โหมด 2 จอต่อได้ ในจอนี้ยังดูเส้นทางและตำแหน่งปัจจุบัน (จุดสีฟ้า) ได้ แต่ไม่มีเสียงบอกเลี้ยว',
   blockedCount: 'บล็อกแล้ว',
   versionLabel: 'เวอร์ชัน',
   appLockedTitle: 'PaiVate ถูกล็อกอยู่',
@@ -270,6 +288,15 @@ const en: TranslationStrings = {
   swapSplitSides: 'Swap sides',
   mapsPaneTitle: 'Maps',
   splitDividerLabel: 'Drag to resize panes',
+  splitFeatureTitle: 'Split Screen',
+  splitFeatureDesc: 'Google Maps and another site side by side on one screen. Drag to resize.',
+  splitFeatureStart: 'Start',
+  splitFeatureActive: 'Active · tap to close',
+  proBadge: 'PRO',
+  premiumRequiredTitle: 'PaiVate Pro feature',
+  premiumRequiredDesc: 'Subscribe to PaiVate Pro to use Split Screen.',
+  mapsNavAppOnlyTitle: 'Voice navigation is only in the Google Maps app',
+  mapsNavAppOnlyDesc: 'PaiVate keeps you here so Split Screen stays on. This pane still shows the route and your location (blue dot), but without turn-by-turn voice.',
   blockedCount: 'Blocked',
   versionLabel: 'Version',
   appLockedTitle: 'PaiVate is Locked',

@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Plus, Search, ShieldCheck, X } from 'lucide-react-native';
+import { Columns2, Plus, Search, ShieldCheck, X } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import { SpeedDialItem, ThemePalette } from '../types';
@@ -18,17 +18,21 @@ import { SpeedDialItem, ThemePalette } from '../types';
 interface SpeedDialProps {
   isPrivate: boolean;
   isCarLayout?: boolean;
+  isSplitView: boolean;
   theme: ThemePalette;
   t: TranslationStrings;
   onNavigate: (input: string) => void;
+  onToggleSplitView: () => void;
 }
 
 export const SpeedDial: React.FC<SpeedDialProps> = ({
   isPrivate,
   isCarLayout = false,
+  isSplitView,
   theme,
   t,
   onNavigate,
+  onToggleSplitView,
 }) => {
   const speedDial = useBookmarksStore((s) => s.speedDial);
   const addSpeedDial = useBookmarksStore((s) => s.addSpeedDial);
@@ -106,6 +110,75 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
           {t.appName}
         </Text>
       </View>
+
+      {/* Flagship feature: Split Screen (PaiVate Pro) */}
+      <Pressable
+        onPress={onToggleSplitView}
+        accessibilityRole="button"
+        accessibilityLabel={isSplitView ? t.exitSplitView : t.splitView}
+        style={({ pressed }) => [
+          styles.featureCard,
+          isCarLayout && styles.featureCardCar,
+          {
+            backgroundColor: theme.accentSoft,
+            borderColor: theme.accent,
+            opacity: pressed ? 0.85 : 1,
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.featureIcon,
+            isCarLayout && styles.featureIconCar,
+            { backgroundColor: theme.accent },
+          ]}
+        >
+          <Columns2 size={isCarLayout ? 30 : 24} color="#FFFFFF" />
+        </View>
+        <View style={styles.featureText}>
+          <View style={styles.featureTitleRow}>
+            <Text
+              style={[
+                styles.featureTitle,
+                isCarLayout && styles.featureTitleCar,
+                { color: theme.text },
+              ]}
+            >
+              {t.splitFeatureTitle}
+            </Text>
+            <View style={[styles.proBadge, { backgroundColor: theme.accent }]}>
+              <Text style={styles.proBadgeText}>{t.proBadge}</Text>
+            </View>
+          </View>
+          <Text
+            style={[
+              styles.featureDesc,
+              isCarLayout && styles.featureDescCar,
+              { color: theme.textSecondary },
+            ]}
+          >
+            {isSplitView ? t.splitFeatureActive : t.splitFeatureDesc}
+          </Text>
+        </View>
+        {isSplitView ? null : (
+          <View
+            style={[
+              styles.featureButton,
+              isCarLayout && styles.featureButtonCar,
+              { backgroundColor: theme.accent },
+            ]}
+          >
+            <Text
+              style={[
+                styles.featureButtonText,
+                isCarLayout && styles.featureButtonTextCar,
+              ]}
+            >
+              {t.splitFeatureStart}
+            </Text>
+          </View>
+        )}
+      </Pressable>
 
       {isPrivate ? (
         <View
@@ -315,6 +388,84 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
 };
 
 const styles = StyleSheet.create({
+  featureCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    marginBottom: 18,
+  },
+  featureCardCar: {
+    padding: 18,
+    gap: 18,
+    borderRadius: 22,
+  },
+  featureIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  featureIconCar: {
+    width: 60,
+    height: 60,
+    borderRadius: 18,
+  },
+  featureText: {
+    flex: 1,
+    gap: 4,
+  },
+  featureTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  featureTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  featureTitleCar: {
+    fontSize: 21,
+  },
+  proBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  proBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  featureDesc: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  featureDescCar: {
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  featureButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 12,
+  },
+  featureButtonCar: {
+    paddingHorizontal: 20,
+    paddingVertical: 13,
+  },
+  featureButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  featureButtonTextCar: {
+    fontSize: 17,
+  },
   container: {
     flex: 1,
   },
