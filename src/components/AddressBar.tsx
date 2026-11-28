@@ -1,0 +1,285 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  withTiming,
+} from 'react-native-reanimated';
+import {
+  Lock,
+  Monitor,
+  RotateCw,
+  Search,
+  Shield,
+  Smartphone,
+  X,
+} from 'lucide-react-native';
+import { TranslationStrings } from '../i18n/translations';
+import { ThemePalette } from '../types';
+import { getDisplayHost, isSecureUrl } from '../utils/urlHelper';
+
+export const ADDRESS_BAR_HEIGHT = 56;
+export const ADDRESS_BAR_CAR_HEIGHT = 68;
+
+interface AddressBarProps {
+  url: string;
+  isLoading: boolean;
+  progress: number;
+  isPrivate: boolean;
+  isDesktopMode: boolean;
+  isCarLayout?: boolean;
+  visible: boolean;
+  theme: ThemePalette;
+  t: TranslationStrings;
+  onSubmit: (input: string) => void;
+  onReload: () => void;
+  onStopLoading: () => void;
+  onToggleDesktopMode: () => void;
+}
+
+export const AddressBar: React.FC<AddressBarProps> = ({
+  url,
+  isLoading,
+  progress,
+  isPrivate,
+  isDesktopMode,
+  isCarLayout = false,
+  visible,
+  theme,
+  t,
+  onSubmit,
+  onReload,
+  onStopLoading,
+  onToggleDesktopMode,
+}) => {
+  const [isFocused, setIsFocused] = useState(false);
+  const [inputValue, setInputValue] = useState(url);
+  const barHeight = isCarLayout ? ADDRESS_BAR_CAR_HEIGHT : ADDRESS_BAR_HEIGHT;
+
+  useEffect(() => {
+    if (!isFocused) {
+      setInputValue(url ? getDisplayHost(url) : '');
+    }
+  }, [url, isFocused]);
+
+  const containerAnimatedStyle = useAnimatedStyle(() => ({
+    height: withTiming(visible || isFocused ? barHeight : 0, {
+      duration: 220,
+    }),
+    opacity: withTiming(visible || isFocused ? 1 : 0, { duration: 180 }),
+  }));
+
+  const progressAnimatedStyle = useAnimatedStyle(() => ({
+    width: `${Math.min(100, Math.max(0, progress * 100))}%`,
+    opacity: withTiming(isLoading ? 1 : 0, { duration: 180 }),
+  }));
+
+  const handleFocus = () => {
+    setIsFocused(true);
+    setInputValue(url);
+  };
+
+  const handleBlur = () => {
+    setIsFocused(false);
+    setInputValue(url ? getDisplayHost(url) : '');
+  };
+
+  const handleSubmit = () => {
+    const trimmed = inputValue.trim();
+    if (trimmed) {
+      onSubmit(trimmed);
+    }
+    setIsFocused(false);
+  };
+
+  const secure = isSecureUrl(url);
+
+  return (
+    <Animated.View
+      style={[
+        styles.wrapper,
+        {
+          backgroundColor: theme.surface,
+          borderBottomColor: theme.border,
+        },
+        containerAnimatedStyle,
+      ]}
+    >
+      <View style={[styles.innerRow, { height: barHeight - 3 }, isCarLayout && styles.innerRowCar]}>
+        <View
+          style={[
+            styles.inputContainer,
+            isCarLayout && styles.inputContainerCar,
+            {
+              backgroundColor: theme.surfaceSecondary,
+              borderColor: isFocused ? theme.accent : 'transparent',
+            },
+          ]}
+        >
+          <View style={styles.leadingIcon}>
+            {isPrivate ? (
+              <Shield size={16} color={theme.accent} />
+            ) : url && secure ? (
+              <Lock size={15} color={theme.accent} />
+            ) : (
+              <Search size={16} color={theme.textSecondary} />
+            )}
+          </View>
+
+          <TextInput
+            value={inputValue}
+            onChangeText={setInputValue}
+            onFocus={handleFocus}
+            onBlur={handleBlur}
+            onSubmitEditing={handleSubmit}
+            placeholder={t.searchOrEnterUrl}
+            placeholderTextColor={theme.textSecondary}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            returnKeyType="go"
+            selectTextOnFocus
+            style={[
+              styles.input,
+              isCarLayout && styles.inputCar,
+              { color: theme.text },
+            ]}
+            accessibilityLabel={t.searchOrEnterUrl}
+          />
+
+          {isFocused && inputValue.length > 0 ? (
+            <Pressable
+              onPress={() => setInputValue('')}
+              hitSlop={8}
+              style={styles.iconButton}
+              accessibilityLabel={t.close}
+            >
+              <X size={16} color={theme.textSecondary} />
+            </Pressable>
+          ) : null}
+        </View>
+
+        {!isFocused && url ? (
+          <View style={styles.actionsRow}>
+            <Pressable
+              onPress={onToggleDesktopMode}
+              style={[
+                styles.actionButton,
+                isCarLayout && styles.actionButtonCar,
+                isDesktopMode && { backgroundColor: theme.accentSoft },
+              ]}
+              accessibilityLabel={isDesktopMode ? t.mobileSite : t.desktopSite}
+            >
+              {isDesktopMode ? (
+                <Monitor size={isCarLayout ? 22 : 18} color={theme.accent} />
+              ) : (
+                <Smartphone size={isCarLayout ? 22 : 18} color={theme.textSecondary} />
+              )}
+            </Pressable>
+
+            <Pressable
+              onPress={isLoading ? onStopLoading : onReload}
+              style={[
+                styles.actionButton,
+                isCarLayout && styles.actionButtonCar,
+              ]}
+              accessibilityLabel={t.reload}
+            >
+              {isLoading ? (
+                <X size={isCarLayout ? 22 : 18} color={theme.text} />
+              ) : (
+                <RotateCw size={isCarLayout ? 22 : 18} color={theme.text} />
+              )}
+            </Pressable>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={styles.progressTrack}>
+        <Animated.View
+          style={[
+            styles.progressFill,
+            { backgroundColor: theme.accent },
+            progressAnimatedStyle,
+          ]}
+        />
+      </View>
+    </Animated.View>
+  );
+};
+
+const styles = StyleSheet.create({
+  wrapper: {
+    overflow: 'hidden',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    justifyContent: 'center',
+  },
+  innerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    height: ADDRESS_BAR_HEIGHT - 3,
+    gap: 8,
+  },
+  innerRowCar: {
+    paddingHorizontal: 20,
+    gap: 12,
+  },
+  inputContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 40,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    borderWidth: 1.5,
+  },
+  inputContainerCar: {
+    height: 48,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+  },
+  leadingIcon: {
+    marginRight: 8,
+  },
+  input: {
+    flex: 1,
+    fontSize: 15,
+    paddingVertical: 0,
+  },
+  inputCar: {
+    fontSize: 17,
+  },
+  iconButton: {
+    padding: 4,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  actionButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionButtonCar: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+  },
+  progressTrack: {
+    height: 2.5,
+    width: '100%',
+    backgroundColor: 'transparent',
+  },
+  progressFill: {
+    height: '100%',
+  },
+});

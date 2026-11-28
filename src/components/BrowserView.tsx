@@ -1,0 +1,343 @@
+import React, {
+  forwardRef,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  Alert,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import WebView, {
+  WebViewMessageEvent,
+  WebViewNavigation,
+} from 'react-native-webview';
+import type {
+  FileDownloadEvent,
+  ShouldStartLoadRequest,
+  WebViewErrorEvent,
+  WebViewHttpErrorEvent,
+  WebViewProgressEvent,
+} from 'react-native-webview/lib/WebViewTypes';
+import { RotateCw, WifiOff } from 'lucide-react-native';
+import { TranslationStrings } from '../i18n/translations';
+import { Tab, ThemePalette } from '../types';
+import {
+  AD_BLOCK_INJECTED_JS,
+  SCROLL_DETECTION_INJECTED_JS,
+  shouldBlockRequest,
+} from '../utils/adBlockRules';
+import { BACKGROUND_AUDIO_INJECTED_JS } from '../utils/mediaHelper';
+import { isDownloadableUrl, isExternalScheme } from '../utils/urlHelper';
+import { getUserAgent } from '../utils/userAgents';
+
+export interface BrowserViewHandle {
+  goBack: () => void;
+  goForward: () => void;
+  reload: () => void;
+  stopLoading: () => void;
+  clearCache: () => void;
+}
+
+interface BrowserViewProps {
+  tab: Tab;
+  adBlockerEnabled: boolean;
+  backgroundAudioEnabled: boolean;
+  privateBurnCounter: number;
+  theme: ThemePalette;
+  t: TranslationStrings;
+  onNavigationChange: (nav: WebViewNavigation) => void;
+  onLoadProgress: (progress: number) => void;
+  onScrollDirection: (direction: 'up' | 'down') => void;
+  onAdBlocked: () => void;
+}
+
+interface ScrollMessagePayload {
+  type: 'SCROLL';
+  direction: 'up' | 'down';
+  y: number;
+}
+
+function isScrollMessage(data: unknown): data is ScrollMessagePayload {
+  if (typeof data !== 'object' || data === null) return false;
+  const candidate = data as Record<string, unknown>;
+  return (
+    candidate.type === 'SCROLL' &&
+    (candidate.direction === 'up' || candidate.direction === 'down')
+  );
+}
+
+export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
+  (
+    {
+      tab,
+      adBlockerEnabled,
+      backgroundAudioEnabled,
+      privateBurnCounter,
+      theme,
+      t,
+      onNavigationChange,
+      onLoadProgress,
+      onScrollDirection,
+      onAdBlocked,
+    },
+    ref
+  ) => {
+    const webViewRef = useRef<WebView<object> | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
+
+    useImperativeHandle(ref, () => ({
+      goBack: () => webViewRef.current?.goBack(),
+      goForward: () => webViewRef.current?.goForward(),
+      reload: () => {
+        if (loadError) {
+          setSource({ key: webViewKey, uri: tab.url });
+          setLoadError(null);
+          return;
+        }
+        webViewRef.current?.reload();
+      },
+      stopLoading: () => webViewRef.current?.stopLoading(),
+      clearCache: () => webViewRef.current?.clearCache?.(true),
+    }));
+
+    // The WebView `source` must only change when the user explicitly requests a
+    // URL (address bar, Speed Dial, bookmark), switches tab, or the WebView is
+    // remounted (desktop toggle / Quick Burn). URLs reported back by the WebView
+    // itself (link taps, redirects, SPA pushState) are written to `tab.url` for
+    // display — feeding them back into `source` would reload the page.
+    const webViewKey = `${tab.id}_${tab.isDesktopMode ? 'desk' : 'mob'}_${
+      tab.isPrivate ? privateBurnCounter : 0
+    }`;
+    const reportedUrlRef = useRef<string | null>(null);
+    const [source, setSource] = useState<{ key: string; uri: string }>({
+      key: webViewKey,
+      uri: tab.url,
+    });
+    if (source.key !== webViewKey) {
+      reportedUrlRef.current = null;
+      setSource({ key: webViewKey, uri: tab.url });
+    } else if (tab.url !== source.uri && tab.url !== reportedUrlRef.current) {
+      setSource({ key: webViewKey, uri: tab.url });
+    }
+
+    const injectedJS = useMemo(() => {
+      if (adBlockerEnabled) {
+        return `${SCROLL_DETECTION_INJECTED_JS}\n${AD_BLOCK_INJECTED_JS}`;
+      }
+      return SCROLL_DETECTION_INJECTED_JS;
+    }, [adBlockerEnabled]);
+
+    const handleShouldStartLoad = (
+      request: ShouldStartLoadRequest
+    ): boolean => {
+      const targetUrl = request.url;
+
+      // 1. Custom URL schemes (tel:, mailto:, line://, etc.)
+      if (isExternalScheme(targetUrl)) {
+        Alert.alert(
+          t.openExternalAppTitle,
+          `${t.openExternalAppMessage}\n\n${targetUrl}`,
+          [
+            { text: t.cancel, style: 'cancel' },
+            {
+              text: t.open,
+              onPress: () => {
+                void Linking.openURL(targetUrl).catch(() => undefined);
+              },
+            },
+          ]
+        );
+        return false;
+      }
+
+      // 2. Direct file downloads
+      if (isDownloadableUrl(targetUrl)) {
+        Alert.alert(t.downloadFileTitle, `${t.downloadFileMessage}\n\n${targetUrl}`, [
+          { text: t.cancel, style: 'cancel' },
+          {
+            text: t.openInSafari,
+            onPress: () => {
+              void Linking.openURL(targetUrl).catch(() => undefined);
+            },
+          },
+        ]);
+        return false;
+      }
+
+      // 3. Ad & Tracker domain blocker
+      if (adBlockerEnabled && shouldBlockRequest(targetUrl)) {
+        onAdBlocked();
+        return false;
+      }
+
+      return true;
+    };
+
+    const handleMessage = (event: WebViewMessageEvent) => {
+      try {
+        const parsed: unknown = JSON.parse(event.nativeEvent.data);
+        if (isScrollMessage(parsed)) {
+          onScrollDirection(parsed.direction);
+        }
+      } catch {
+        // Ignore non-JSON messages from third-party scripts
+      }
+    };
+
+    const handleFileDownload = ({ nativeEvent }: FileDownloadEvent) => {
+      const { downloadUrl } = nativeEvent;
+      if (!downloadUrl) return;
+      Alert.alert(t.downloadFileTitle, `${t.downloadFileMessage}\n\n${downloadUrl}`, [
+        { text: t.cancel, style: 'cancel' },
+        {
+          text: t.openInSafari,
+          onPress: () => {
+            void Linking.openURL(downloadUrl).catch(() => undefined);
+          },
+        },
+      ]);
+    };
+
+    const handleError = (event: WebViewErrorEvent) => {
+      setLoadError(event.nativeEvent.description || t.pageLoadErrorDesc);
+    };
+
+    const handleHttpError = (event: WebViewHttpErrorEvent) => {
+      if (event.nativeEvent.statusCode >= 500) {
+        setLoadError(`HTTP ${event.nativeEvent.statusCode}`);
+      }
+    };
+
+    const handleProgress = (event: WebViewProgressEvent) => {
+      onLoadProgress(event.nativeEvent.progress);
+    };
+
+    if (loadError) {
+      return (
+        <View
+          style={[styles.errorContainer, { backgroundColor: theme.background }]}
+        >
+          <View
+            style={[
+              styles.errorIconCircle,
+              { backgroundColor: theme.surfaceSecondary },
+            ]}
+          >
+            <WifiOff size={32} color={theme.textSecondary} />
+          </View>
+          <Text style={[styles.errorTitle, { color: theme.text }]}>
+            {t.pageLoadErrorTitle}
+          </Text>
+          <Text style={[styles.errorDesc, { color: theme.textSecondary }]}>
+            {loadError}
+          </Text>
+          <Pressable
+            onPress={() => {
+              // The WebView is unmounted while the error view shows, so
+              // remount it on the page the user was actually on.
+              setSource({ key: webViewKey, uri: tab.url });
+              setLoadError(null);
+            }}
+            style={[styles.retryButton, { backgroundColor: theme.accent }]}
+          >
+            <RotateCw size={16} color="#FFFFFF" />
+            <Text style={styles.retryButtonText}>{t.retry}</Text>
+          </Pressable>
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.flex}>
+        <WebView<object>
+          key={webViewKey}
+          ref={webViewRef}
+          source={{ uri: source.uri }}
+          userAgent={getUserAgent(tab.isDesktopMode)}
+          incognito={tab.isPrivate}
+          cacheEnabled={!tab.isPrivate}
+          thirdPartyCookiesEnabled={!tab.isPrivate}
+          sharedCookiesEnabled={!tab.isPrivate}
+          pullToRefreshEnabled
+          allowsBackForwardNavigationGestures
+          allowsInlineMediaPlayback
+          allowsAirPlayForMediaPlayback={backgroundAudioEnabled}
+          allowsPictureInPictureMediaPlayback={backgroundAudioEnabled}
+          mediaPlaybackRequiresUserAction={!backgroundAudioEnabled}
+          javaScriptEnabled
+          domStorageEnabled={!tab.isPrivate}
+          setSupportMultipleWindows={false}
+          injectedJavaScriptBeforeContentLoaded={
+            backgroundAudioEnabled ? BACKGROUND_AUDIO_INJECTED_JS : undefined
+          }
+          injectedJavaScript={injectedJS}
+          onMessage={handleMessage}
+          onNavigationStateChange={(nav) => {
+            if (loadError) setLoadError(null);
+            if (nav.url) reportedUrlRef.current = nav.url;
+            onNavigationChange(nav);
+          }}
+          onLoadProgress={handleProgress}
+          onShouldStartLoadWithRequest={handleShouldStartLoad}
+          onFileDownload={handleFileDownload}
+          onError={handleError}
+          onHttpError={handleHttpError}
+          style={[styles.flex, { backgroundColor: theme.background }]}
+        />
+      </View>
+    );
+  }
+);
+
+BrowserView.displayName = 'BrowserView';
+
+const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  errorContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+  },
+  errorIconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  errorTitle: {
+    fontSize: 19,
+    fontWeight: '700',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  errorDesc: {
+    fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 24,
+  },
+  retryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  retryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+});

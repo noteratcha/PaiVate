@@ -1,0 +1,136 @@
+# PaiVate (ไปเวท) — Shared AI Engineering Guide
+
+This file is the **single source of truth** for all AI coding assistants (**Claude**, **Gemini**, Antigravity, Claude Code, Gemini CLI, etc.) working on **PaiVate**.
+
+> **Brand identity:** **PaiVate (ไปเวท)** — Thai-English wordplay combining **ไป** (go/explore) + **Private** (privacy), phonetically echoing **ไปเว็บ** (go to the web).
+
+---
+
+## 1. Project Overview & Tech Stack
+
+Minimalist, privacy-first mobile web browser inspired by "C Browser" (iOS primary, Android compatible).
+
+- **Framework:** React Native `0.88.1` + Expo SDK `~58.1.0` + React `19.3.0` + TypeScript `~6.0.3` (`strict: true`)
+- **Web Engine:** `react-native-webview` (`14.0.1`)
+- **State Management:** `zustand` (`^5.1.0`) + `@react-native-async-storage/async-storage` (`2.2.0`)
+- **Hardware & Security:** `expo-local-authentication` (Face ID / Passcode), `expo-haptics`, `expo-blur`, `expo-constants`
+- **UI & Animation:** `lucide-react-native`, `react-native-safe-area-context`, `react-native-reanimated` (`4.7.1`), `react-native-svg`
+- **Build Target:** iOS primary (configured with `eas.json` for `development`, `preview`, `production`)
+
+---
+
+## 2. CRITICAL: Windows + Google Drive Build Architecture
+
+This workspace lives on Google Drive (`E:\My Drive\ส่วน ทข.ปข.10\เว็บ\PaiVate`). Running `npm install` directly inside Google Drive fails with `TAR_ENTRY_ERROR` due to virtual filesystem locking.
+
+- **Source of Truth (EDIT HERE ONLY):** `e:\My Drive\ส่วน ทข.ปข.10\เว็บ\PaiVate`
+- **Local Build & `node_modules` Cache (DO NOT EDIT CODE HERE):** `%LOCALAPPDATA%\PaiVate\build`
+
+### Mandatory Commands (run from project root in PowerShell)
+```powershell
+# Sync source + assets to local build cache and run TypeScript check (tsc --noEmit)
+.\scripts\sync-build.ps1 -Check
+
+# Sync and start Expo dev server (preview on Expo Go / Simulator)
+.\scripts\sync-build.ps1 -Start
+
+# Sync and start Expo with clean cache or tunnel (for testing on physical iPhone on different Wi-Fi)
+.\scripts\sync-build.ps1 -Start -Clear
+.\scripts\sync-build.ps1 -Start -Tunnel
+
+# Sync and run Expo Doctor health check
+.\scripts\sync-build.ps1 -Doctor
+
+# Safely install a new Expo/npm package (installs in local cache and syncs package.json back)
+.\scripts\install-pkg.ps1 <package-name>
+```
+
+**NEVER** run `npm install`, `npx expo install`, or create `node_modules/` directly inside `E:\My Drive\...`.
+
+---
+
+## 3. Repository Structure
+
+```text
+PaiVate/
+├── AGENTS.md                         # Single source of truth for all AIs
+├── CLAUDE.md                         # Claude Code entry instructions
+├── GEMINI.md                         # Gemini CLI / Antigravity entry instructions
+├── docs/
+│   └── PROGRESS.md                   # Shared status, backlog & AI session handoff log
+├── scripts/
+│   ├── sync-build.ps1                # Sync workspace -> %LOCALAPPDATA%\PaiVate\build (+ Check/Doctor/Start)
+│   └── install-pkg.ps1               # Safe dependency installer syncing package.json back
+├── App.tsx                           # Root SafeAreaProvider + MainBrowserScreen + PrivacyOverlay
+├── index.ts                          # Expo entry point
+├── app.json                          # Expo app config, iOS Face ID permission, scheme "paivate"
+├── eas.json                          # EAS Build profiles (development / preview / production)
+├── package.json
+├── tsconfig.json                     # extends expo/tsconfig.base, strict: true
+├── assets/                           # App icons & splash screen
+└── src/
+    ├── types/index.ts                # Core interfaces (Tab, Bookmark, HistoryItem, AppSettings, ThemePalette)
+    ├── theme/colors.ts               # 60-30-10 color system (Light, Dark, Private)
+    ├── i18n/translations.ts          # Thai (default) & English UI strings
+    ├── utils/
+    │   ├── urlHelper.ts              # URL vs search detection, display host, favicon, external schemes, downloads
+    │   ├── adBlockRules.ts           # Ad/tracker domain blocklist + cosmetic CSS & scroll-direction injected JS
+    │   └── userAgents.ts             # iOS Safari Mobile & macOS Safari Desktop UAs
+    ├── store/
+    │   ├── useTabsStore.ts           # Normal tabs persisted; Private tabs strictly memory-only
+    │   ├── useBookmarksStore.ts      # Bookmarks, folders, and Speed Dial shortcuts
+    │   ├── useHistoryStore.ts        # Browsing history (capped at 500 items, never records private tabs)
+    │   └── useSettingsStore.ts       # Language, theme, search engine, ad-block, app lock, privacy blur
+    ├── components/
+    │   ├── BrowserView.tsx           # WebView wrapper (Normal/Private isolation, ad-block, schemes, downloads, errors)
+    │   ├── AddressBar.tsx            # Smart URL/search input, security/private icon, progress bar, auto-hide
+    │   ├── BottomToolbar.tsx         # Back, Forward, Share, Tab Count badge, Menu, auto-hide
+    │   ├── TabSwitcherModal.tsx      # 2-column grid, Normal/Private segmented switch, Quick Burn button
+    │   ├── SpeedDial.tsx             # New tab page with PV logo, search box, editable shortcuts grid
+    │   ├── PageMenuModal.tsx         # Bottom sheet quick actions (bookmark, desktop site, reload, screens)
+    │   └── PrivacyOverlay.tsx        # AppState privacy blur + Face ID / Passcode unlock overlay
+    └── screens/
+        ├── MainBrowserScreen.tsx     # Orchestrates browser UI, WebView, modals, and stores
+        ├── BookmarksScreen.tsx       # Bookmarks & folder management
+        ├── HistoryScreen.tsx         # Searchable history with individual & clear-all delete
+        └── SettingsScreen.tsx        # General, Appearance, Privacy settings + dynamic app version footer
+```
+
+---
+
+## 4. Non-Negotiable Coding & Privacy Rules
+
+1. **Strict TypeScript (`zero any`):** Never introduce `any`, `@ts-ignore`, or unsafe casts. Always verify with `.\scripts\sync-build.ps1 -Check` (`tsc --noEmit`).
+2. **Strict Private Mode Isolation:**
+   - Private tabs (`isPrivate: true`) MUST NEVER be persisted to `AsyncStorage` (keep `partialize` in `useTabsStore.ts` filtering them out).
+   - Private tabs MUST NEVER record entries in `useHistoryStore.ts`.
+   - WebView for private tabs MUST keep `incognito={true}`, `cacheEnabled={false}`, `thirdPartyCookiesEnabled={false}`, `sharedCookiesEnabled={false}`, and `domStorageEnabled={false}`.
+   - Quick Burn MUST wipe all private tabs, clear WebView cache, increment `privateBurnCounter`, and trigger haptic feedback.
+3. **Design System (60-30-10 Rule):**
+   - **Normal Light/Dark:** Clean neutral backgrounds, elevated surfaces, vibrant green accent `#22C55E`.
+   - **Private Mode:** Deep slate `#0F172A` / `#1E293B` surfaces with violet accent `#8B5CF6`.
+   - Preserve full-screen scroll auto-hide behavior on `AddressBar` and `BottomToolbar`.
+4. **Bilingual i18n (Thai Default + English):**
+   - Every user-facing string MUST be added to `TranslationStrings` and both `th` and `en` dictionaries in `src/i18n/translations.ts`. Do not hardcode UI labels in components.
+5. **Storage & Branding Consistency:**
+   - All `AsyncStorage` persist keys must use the `paivate-*-v1` naming pattern.
+   - `SettingsScreen` footer must always display the version dynamically from `Constants.expoConfig?.version`.
+6. **WebView Edge Cases:**
+   - Keep custom URL scheme prompts (`tel:`, `mailto:`, `line://`, etc.), download confirmation prompts, and offline/HTTP 5xx error fallback views working cleanly.
+
+---
+
+## 5. Multi-AI Collaboration Protocol (Claude <-> Gemini)
+
+Follow this checklist every session so Claude and Gemini can hand off work cleanly without conflicts or lost context:
+
+1. **Before coding:**
+   - Read `docs/PROGRESS.md` to see the exact latest status, known issues, and next priority.
+   - Run `git status` and `git log -n 5 --oneline` to inspect recent commits from the other AI.
+2. **During work:**
+   - Edit files ONLY in the workspace (`PaiVate`), never inside `%LOCALAPPDATA%\PaiVate\build`.
+   - Keep diffs focused and modular; avoid unrelated formatting churn across untouched files.
+3. **Before finishing / handing off:**
+   - Run `.\scripts\sync-build.ps1 -Check` and confirm **0 TypeScript errors**.
+   - Update `docs/PROGRESS.md` (status checkboxes + a new row in the **AI Session Handoff Log** with date, AI tool/model, summary, verification status, and next step).
+   - Commit cohesive changes in Git using conventional commit prefixes (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`) when appropriate, or clearly state uncommitted changes in the handoff note.

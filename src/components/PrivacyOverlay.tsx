@@ -1,0 +1,178 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AppState,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { BlurView } from 'expo-blur';
+import * as LocalAuthentication from 'expo-local-authentication';
+import { Lock, Shield } from 'lucide-react-native';
+import { TranslationStrings } from '../i18n/translations';
+import { ThemePalette } from '../types';
+
+interface PrivacyOverlayProps {
+  appLockEnabled: boolean;
+  privacyBlurEnabled: boolean;
+  theme: ThemePalette;
+  t: TranslationStrings;
+}
+
+export const PrivacyOverlay: React.FC<PrivacyOverlayProps> = ({
+  appLockEnabled,
+  privacyBlurEnabled,
+  theme,
+  t,
+}) => {
+  const [isBlurred, setIsBlurred] = useState(false);
+  const [isLocked, setIsLocked] = useState(appLockEnabled);
+  const appStateRef = useRef<string>(AppState.currentState ?? 'active');
+  const isAuthenticatingRef = useRef(false);
+
+  const authenticate = useCallback(async () => {
+    if (isAuthenticatingRef.current) return;
+    isAuthenticatingRef.current = true;
+    try {
+      const hasHardware = await LocalAuthentication.hasHardwareAsync();
+      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+      if (!hasHardware || !isEnrolled) {
+        setIsLocked(false);
+        return;
+      }
+
+      const result = await LocalAuthentication.authenticateAsync({
+        promptMessage: t.authPrompt,
+        fallbackLabel: t.unlockWithBiometrics,
+        cancelLabel: t.cancel,
+        disableDeviceFallback: false,
+      });
+
+      if (result.success) {
+        setIsLocked(false);
+      }
+    } finally {
+      isAuthenticatingRef.current = false;
+    }
+  }, [t.authPrompt, t.cancel, t.unlockWithBiometrics]);
+
+  useEffect(() => {
+    if (appLockEnabled && isLocked) {
+      void authenticate();
+    } else if (!appLockEnabled) {
+      setIsLocked(false);
+    }
+  }, [appLockEnabled, isLocked, authenticate]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      const prevState = appStateRef.current;
+      appStateRef.current = nextState;
+
+      if (nextState === 'inactive' || nextState === 'background') {
+        if (privacyBlurEnabled) {
+          setIsBlurred(true);
+        }
+        if (appLockEnabled && nextState === 'background') {
+          setIsLocked(true);
+        }
+      } else if (nextState === 'active') {
+        setIsBlurred(false);
+        if (
+          appLockEnabled &&
+          (prevState === 'background' || prevState === 'inactive')
+        ) {
+          if (isLocked) {
+            void authenticate();
+          }
+        }
+      }
+    });
+
+    return () => subscription.remove();
+  }, [appLockEnabled, privacyBlurEnabled, isLocked, authenticate]);
+
+  if (!isBlurred && !isLocked) {
+    return null;
+  }
+
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.overlay]} pointerEvents="auto">
+      <BlurView intensity={95} tint="dark" style={StyleSheet.absoluteFill} />
+      <View style={styles.centerContent}>
+        <View
+          style={[
+            styles.iconCircle,
+            { backgroundColor: theme.accentSoft, borderColor: theme.accent },
+          ]}
+        >
+          {isLocked ? (
+            <Lock size={34} color={theme.accent} />
+          ) : (
+            <Shield size={34} color={theme.accent} />
+          )}
+        </View>
+
+        <Text style={styles.title}>
+          {isLocked ? t.appLockedTitle : t.appName}
+        </Text>
+
+        {isLocked ? (
+          <>
+            <Text style={styles.subtitle}>{t.appLockedSubtitle}</Text>
+            <Pressable
+              onPress={() => void authenticate()}
+              style={[styles.unlockButton, { backgroundColor: theme.accent }]}
+            >
+              <Text style={styles.unlockText}>{t.unlockWithBiometrics}</Text>
+            </Pressable>
+          </>
+        ) : null}
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  overlay: {
+    zIndex: 9999,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  centerContent: {
+    alignItems: 'center',
+    paddingHorizontal: 32,
+  },
+  iconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 26,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  title: {
+    color: '#F8FAFC',
+    fontSize: 22,
+    fontWeight: '700',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  subtitle: {
+    color: '#CBD5E1',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 28,
+  },
+  unlockButton: {
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: 14,
+  },
+  unlockText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+});
