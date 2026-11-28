@@ -1,10 +1,11 @@
 import React, { useRef } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import WebView from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
-import { ArrowLeftRight, MapPin, RotateCw, X } from 'lucide-react-native';
+import { ArrowLeftRight, RotateCw, X } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { ThemePalette } from '../types';
+import { devLog } from '../utils/devLog';
 import { getUserAgent } from '../utils/userAgents';
 
 /** Fixed start page of the primary (main) pane in Split Screen. */
@@ -50,10 +51,23 @@ export const SplitMapsPane: React.FC<SplitMapsPaneProps> = ({
   onClose,
 }) => {
   const webViewRef = useRef<WebView<object> | null>(null);
-  const iconSize = isCarLayout ? 22 : 18;
+  const iconSize = isCarLayout ? 24 : 18;
   const hitSlop = isCarLayout ? 14 : 10;
 
   const lastNoticeAtRef = useRef(0);
+  const resizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Google Maps sizes itself from the viewport at load; when the pane is
+  // resized (bars moved, divider dragged, rotation) tell it to re-layout,
+  // otherwise part of the pane stays blank.
+  const handleLayout = () => {
+    if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current);
+    resizeTimerRef.current = setTimeout(() => {
+      webViewRef.current?.injectJavaScript(
+        "window.dispatchEvent(new Event('resize')); true;"
+      );
+    }, 150);
+  };
 
   // Keep the user inside PaiVate (Split Screen stays usable): block every
   // hand-off to the Google Maps app / App Store and explain why instead.
@@ -62,12 +76,7 @@ export const SplitMapsPane: React.FC<SplitMapsPaneProps> = ({
     const isWebUrl = /^(https?:|about:|blob:|data:)/i.test(url);
     const isAppHandoff = !isWebUrl || isMapsAppHandoffUrl(url);
 
-    if (__DEV__) {
-      // Diagnostics for new hand-off URL patterns (shown in the Metro log).
-      console.log(
-        `[PaiVate][Maps] ${isAppHandoff ? 'BLOCK' : 'ALLOW'} ${request.navigationType ?? ''} ${url}`
-      );
-    }
+    devLog('Maps', `${isAppHandoff ? 'BLOCK' : 'ALLOW'} ${request.navigationType ?? ''} ${url}`);
 
     if (isAppHandoff) {
       const now = Date.now();
@@ -82,48 +91,17 @@ export const SplitMapsPane: React.FC<SplitMapsPaneProps> = ({
     return true;
   };
 
-  return (
-    <View style={[styles.container, { backgroundColor: theme.background }]}>
-      <View
-        style={[
-          styles.header,
-          isCarLayout && styles.headerCar,
-          { backgroundColor: theme.surface, borderBottomColor: theme.border },
-        ]}
-      >
-        <MapPin size={iconSize} color={theme.accent} />
-        <Text
-          numberOfLines={1}
-          style={[styles.title, isCarLayout && styles.titleCar, { color: theme.text }]}
-        >
-          {t.mapsPaneTitle}
-        </Text>
-        <Pressable
-          onPress={() => webViewRef.current?.reload()}
-          hitSlop={hitSlop}
-          accessibilityLabel={t.reload}
-          style={styles.iconButton}
-        >
-          <RotateCw size={iconSize} color={theme.textSecondary} />
-        </Pressable>
-        <Pressable
-          onPress={onSwapSides}
-          hitSlop={hitSlop}
-          accessibilityLabel={t.swapSplitSides}
-          style={styles.iconButton}
-        >
-          <ArrowLeftRight size={iconSize} color={theme.textSecondary} />
-        </Pressable>
-        <Pressable
-          onPress={onClose}
-          hitSlop={hitSlop}
-          accessibilityLabel={t.exitSplitView}
-          style={styles.iconButton}
-        >
-          <X size={iconSize} color={theme.textSecondary} />
-        </Pressable>
-      </View>
+  const buttonSize = isCarLayout ? 48 : 36;
+  const buttonStyle = [
+    styles.floatButton,
+    { width: buttonSize, height: buttonSize },
+  ];
 
+  return (
+    <View
+      style={[styles.container, { backgroundColor: theme.background }]}
+      onLayout={handleLayout}
+    >
       <WebView<object>
         ref={webViewRef}
         source={{ uri: SPLIT_PRIMARY_URL }}
@@ -137,6 +115,46 @@ export const SplitMapsPane: React.FC<SplitMapsPaneProps> = ({
         onShouldStartLoadWithRequest={handleShouldStartLoad}
         style={[styles.flex, { backgroundColor: theme.background }]}
       />
+
+      {/* Compact floating controls (no header bar) so the map gets the
+          whole pane. Left edge, vertically centred: Google Maps keeps its
+          own controls at the top, right and bottom. */}
+      <View
+        pointerEvents="box-none"
+        style={[styles.floatLayer, isCarLayout && styles.floatLayerCar]}
+      >
+        <View
+          style={[
+            styles.floatPill,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
+          <Pressable
+            onPress={() => webViewRef.current?.reload()}
+            hitSlop={hitSlop}
+            accessibilityLabel={t.reload}
+            style={buttonStyle}
+          >
+            <RotateCw size={iconSize} color={theme.text} />
+          </Pressable>
+          <Pressable
+            onPress={onSwapSides}
+            hitSlop={hitSlop}
+            accessibilityLabel={t.swapSplitSides}
+            style={buttonStyle}
+          >
+            <ArrowLeftRight size={iconSize} color={theme.text} />
+          </Pressable>
+          <Pressable
+            onPress={onClose}
+            hitSlop={hitSlop}
+            accessibilityLabel={t.exitSplitView}
+            style={buttonStyle}
+          >
+            <X size={iconSize} color={theme.text} />
+          </Pressable>
+        </View>
+      </View>
     </View>
   );
 };
@@ -148,28 +166,29 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
+  floatLayer: {
+    position: 'absolute',
+    left: 8,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
+  },
+  floatLayerCar: {
+    left: 12,
+  },
+  floatPill: {
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingVertical: 2,
+    opacity: 0.92,
+    shadowColor: '#000000',
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 4,
+  },
+  floatButton: {
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 12,
-    height: 40,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  headerCar: {
-    height: 52,
-    paddingHorizontal: 16,
-    gap: 14,
-  },
-  title: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  titleCar: {
-    fontSize: 17,
-  },
-  iconButton: {
-    padding: 4,
+    justifyContent: 'center',
   },
 });

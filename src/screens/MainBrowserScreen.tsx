@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   LayoutChangeEvent,
@@ -90,6 +90,8 @@ export const MainBrowserScreen: React.FC = () => {
   const [bookmarksVisible, setBookmarksVisible] = useState(false);
   const [historyVisible, setHistoryVisible] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
+  // Site video "fullscreen" contained to the secondary pane (Split Screen).
+  const [paneFullscreen, setPaneFullscreen] = useState(false);
 
   const activeTab = useMemo(
     () => tabs.find((tab) => tab.id === activeTabId) ?? tabs[0],
@@ -107,6 +109,12 @@ export const MainBrowserScreen: React.FC = () => {
   );
 
   const t = useMemo(() => getTranslations(language), [language]);
+
+  useEffect(() => {
+    setPaneFullscreen(false);
+  }, [activeTab.id]);
+
+  const barsShown = (barsVisible || !activeTab.url) && !paneFullscreen;
 
   const isCurrentPageBookmarked = useMemo(
     () => Boolean(activeTab.url) && bookmarks.some((b) => b.url === activeTab.url),
@@ -210,6 +218,42 @@ export const MainBrowserScreen: React.FC = () => {
     setBarsVisible(true);
   }, [quickBurnPrivateTabs]);
 
+  // In Split Screen the bars live inside the secondary column so the map
+  // pane gets the full screen height.
+  const addressBar = (
+    <AddressBar
+      url={activeTab.url}
+      isLoading={activeTab.isLoading}
+      progress={activeTab.progress}
+      isPrivate={activeTab.isPrivate}
+      isDesktopMode={activeTab.isDesktopMode}
+      isCarLayout={isCarLayout}
+      visible={barsShown}
+      theme={theme}
+      t={t}
+      onSubmit={handleNavigate}
+      onReload={() => browserRef.current?.reload()}
+      onStopLoading={() => browserRef.current?.stopLoading()}
+      onToggleDesktopMode={() => toggleDesktopMode(activeTab.id)}
+    />
+  );
+
+  const bottomToolbar = (
+    <BottomToolbar
+      isSplitView={splitViewEnabled}
+      tabCount={currentModeTabCount}
+      isPrivate={activeTab.isPrivate}
+      isCarLayout={isCarLayout}
+      compact={splitViewEnabled}
+      visible
+      theme={theme}
+      t={t}
+      onToggleSplitView={handleToggleSplitView}
+      onOpenTabs={() => setTabsModalVisible(true)}
+      onOpenMenu={() => setMenuVisible(true)}
+    />
+  );
+
   return (
     <SafeAreaView
       edges={['top', 'bottom']}
@@ -217,21 +261,7 @@ export const MainBrowserScreen: React.FC = () => {
     >
       <StatusBar style={theme.statusBarStyle} />
 
-      <AddressBar
-        url={activeTab.url}
-        isLoading={activeTab.isLoading}
-        progress={activeTab.progress}
-        isPrivate={activeTab.isPrivate}
-        isDesktopMode={activeTab.isDesktopMode}
-        isCarLayout={isCarLayout}
-        visible={barsVisible || !activeTab.url}
-        theme={theme}
-        t={t}
-        onSubmit={handleNavigate}
-        onReload={() => browserRef.current?.reload()}
-        onStopLoading={() => browserRef.current?.stopLoading()}
-        onToggleDesktopMode={() => toggleDesktopMode(activeTab.id)}
-      />
+      {splitViewEnabled ? null : addressBar}
 
       <View
         style={[
@@ -284,6 +314,8 @@ export const MainBrowserScreen: React.FC = () => {
             splitViewEnabled ? { flex: 1 - effectiveSplitRatio } : styles.content
           }
         >
+          {splitViewEnabled ? addressBar : null}
+          <View style={styles.content}>
         {activeTab.url ? (
           <BrowserView
             ref={browserRef}
@@ -297,6 +329,8 @@ export const MainBrowserScreen: React.FC = () => {
             onLoadProgress={handleLoadProgress}
             onScrollDirection={handleScrollDirection}
             onAdBlocked={incrementBlockedAds}
+            containFullscreen={splitViewEnabled}
+            onPseudoFullscreenChange={setPaneFullscreen}
           />
         ) : (
           <SpeedDial
@@ -309,27 +343,12 @@ export const MainBrowserScreen: React.FC = () => {
             onToggleSplitView={handleToggleSplitView}
           />
         )}
+          </View>
+          {splitViewEnabled ? bottomToolbar : null}
         </View>
       </View>
 
-      <BottomToolbar
-        canGoBack={activeTab.canGoBack}
-        canGoForward={activeTab.canGoForward}
-        canShare={Boolean(activeTab.url)}
-        isSplitView={splitViewEnabled}
-        tabCount={currentModeTabCount}
-        isPrivate={activeTab.isPrivate}
-        isCarLayout={isCarLayout}
-        visible={barsVisible || !activeTab.url}
-        theme={theme}
-        t={t}
-        onGoBack={() => browserRef.current?.goBack()}
-        onGoForward={() => browserRef.current?.goForward()}
-        onShare={() => void handleShare()}
-        onToggleSplitView={handleToggleSplitView}
-        onOpenTabs={() => setTabsModalVisible(true)}
-        onOpenMenu={() => setMenuVisible(true)}
-      />
+      {splitViewEnabled ? null : bottomToolbar}
 
       <TabSwitcherModal
         visible={tabsModalVisible}
@@ -362,6 +381,7 @@ export const MainBrowserScreen: React.FC = () => {
         t={t}
         onClose={() => setMenuVisible(false)}
         onToggleSplitView={handleToggleSplitView}
+        onShare={() => void handleShare()}
         onToggleBookmark={handleToggleBookmark}
         onToggleDesktopMode={() => toggleDesktopMode(activeTab.id)}
         onReload={() => browserRef.current?.reload()}

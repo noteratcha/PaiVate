@@ -8,6 +8,7 @@ import {
   Monitor,
   RotateCw,
   Settings,
+  Share2,
   Smartphone,
   X,
 } from 'lucide-react-native';
@@ -24,6 +25,7 @@ interface PageMenuModalProps {
   t: TranslationStrings;
   onClose: () => void;
   onToggleSplitView: () => void;
+  onShare: () => void;
   onToggleBookmark: () => void;
   onToggleDesktopMode: () => void;
   onReload: () => void;
@@ -42,6 +44,7 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
   t,
   onClose,
   onToggleSplitView,
+  onShare,
   onToggleBookmark,
   onToggleDesktopMode,
   onReload,
@@ -116,6 +119,23 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
                 )}
                 <Text style={[styles.rowText, { color: theme.text }]}>
                   {isDesktopMode ? t.mobileSite : t.desktopSite}
+                </Text>
+              </Pressable>
+
+              <View
+                style={[styles.divider, { backgroundColor: theme.border }]}
+              />
+
+              <Pressable
+                onPress={() => {
+                  onClose();
+                  onShare();
+                }}
+                style={styles.row}
+              >
+                <Share2 size={20} color={theme.text} />
+                <Text style={[styles.rowText, { color: theme.text }]}>
+                  {t.share}
                 </Text>
               </Pressable>
 

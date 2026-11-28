@@ -2,9 +2,11 @@
 
 @AGENTS.md
 @docs/PROGRESS.md
+@docs/BUG_LOG.md
 
 ## Claude-Specific Workflow Notes
-- **Startup check:** Always review `docs/PROGRESS.md`, `git status`, and `git log -n 5 --oneline` before making edits so you pick up cleanly from Gemini or a previous Claude session.
+- **Startup check:** Always review `docs/PROGRESS.md`, `docs/BUG_LOG.md`, `git status`, and `git log -n 5 --oneline` before making edits so you pick up cleanly from Gemini or a previous Claude session.
 - **Google Drive constraint:** Never run `npm install` inside `E:\My Drive\...`. Use `.\scripts\sync-build.ps1 -Check` to sync & type-check, and `.\scripts\install-pkg.ps1 <pkg>` to add dependencies.
+- **Bug logging (Mandatory):** Whenever you encounter or fix a bug, record it in `docs/BUG_LOG.md` (symptom/root cause, fix attempted/applied, and outcome) so both AIs know what was tried and what worked.
 - **Handoff discipline:** Before ending a task, verify `.\scripts\sync-build.ps1 -Check` exits `0` and append your summary to the **AI Session Handoff Log** in `docs/PROGRESS.md`.
 - **Language:** Respond to the user in Thai unless they write in English. Keep all app UI strings bilingual (`th` + `en`) in `src/i18n/translations.ts`.

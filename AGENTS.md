@@ -57,7 +57,10 @@ PaiVate/
 ├── CLAUDE.md                         # Claude Code entry instructions
 ├── GEMINI.md                         # Gemini CLI / Antigravity entry instructions
 ├── docs/
-│   └── PROGRESS.md                   # Shared status, backlog & AI session handoff log
+│   ├── PROGRESS.md                   # Shared status, backlog & AI session handoff log
+│   ├── BUG_LOG.md                    # Shared bug tracker: root cause, fixes tried & outcomes
+│   ├── PROJECT_SUMMARY.md            # High-level project reference & command cheat sheet
+│   └── CARPLAY_SETUP.md              # Native iOS CarPlay Audio build & entitlement guide
 ├── scripts/
 │   ├── sync-build.ps1                # Sync workspace -> %LOCALAPPDATA%\PaiVate\build (+ Check/Doctor/Start)
 │   └── install-pkg.ps1               # Safe dependency installer syncing package.json back
@@ -109,7 +112,7 @@ PaiVate/
 3. **Design System (60-30-10 Rule):**
    - **Normal Light/Dark:** Clean neutral backgrounds, elevated surfaces, vibrant green accent `#22C55E`.
    - **Private Mode:** Deep slate `#0F172A` / `#1E293B` surfaces with violet accent `#8B5CF6`.
-   - Preserve full-screen scroll auto-hide behavior on `AddressBar` and `BottomToolbar`.
+   - Preserve scroll auto-hide behavior on `AddressBar`. `BottomToolbar` is **always visible** (owner request 2026-11-29) — do not re-add auto-hide.
 4. **Bilingual i18n (Thai Default + English):**
    - Every user-facing string MUST be added to `TranslationStrings` and both `th` and `en` dictionaries in `src/i18n/translations.ts`. Do not hardcode UI labels in components.
 5. **Storage & Branding Consistency:**
@@ -126,11 +129,13 @@ Follow this checklist every session so Claude and Gemini can hand off work clean
 
 1. **Before coding:**
    - Read `docs/PROGRESS.md` to see the exact latest status, known issues, and next priority.
+   - Read `docs/BUG_LOG.md` before investigating or fixing any bug so you never repeat a previously failed fix.
    - Run `git status` and `git log -n 5 --oneline` to inspect recent commits from the other AI.
 2. **During work:**
    - Edit files ONLY in the workspace (`PaiVate`), never inside `%LOCALAPPDATA%\PaiVate\build`.
    - Keep diffs focused and modular; avoid unrelated formatting churn across untouched files.
+   - **Bug & Fix Logging (Mandatory):** Whenever you discover, troubleshoot, or fix a bug (code, WebView, build, or tooling), log it in `docs/BUG_LOG.md` with: **Bug ID, Date/AI, Files, Status, Symptom & Root Cause, Fix Attempted/Applied, and Outcome** (including failed attempts so the next AI knows what didn't work).
 3. **Before finishing / handing off:**
    - Run `.\scripts\sync-build.ps1 -Check` and confirm **0 TypeScript errors**.
-   - Update `docs/PROGRESS.md` (status checkboxes + a new row in the **AI Session Handoff Log** with date, AI tool/model, summary, verification status, and next step).
+   - Update `docs/PROGRESS.md` (status checkboxes + a new row in the **AI Session Handoff Log** with date, AI tool/model, summary, verification status, and next step) and update `docs/BUG_LOG.md` if any bug was found or fixed.
    - Commit cohesive changes in Git using conventional commit prefixes (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`) when appropriate, or clearly state uncommitted changes in the handoff note.

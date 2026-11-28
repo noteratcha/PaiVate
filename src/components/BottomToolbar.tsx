@@ -4,13 +4,7 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
 } from 'react-native-reanimated';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Columns2,
-  Menu,
-  Share2,
-} from 'lucide-react-native';
+import { Columns2, Menu } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { ThemePalette } from '../types';
 
@@ -18,38 +12,29 @@ export const BOTTOM_TOOLBAR_HEIGHT = 54;
 export const BOTTOM_TOOLBAR_CAR_HEIGHT = 66;
 
 interface BottomToolbarProps {
-  canGoBack: boolean;
-  canGoForward: boolean;
-  canShare: boolean;
   isSplitView: boolean;
   tabCount: number;
   isPrivate: boolean;
   isCarLayout?: boolean;
+  /** Narrow column (Split Screen): buttons share the width evenly. */
+  compact?: boolean;
   visible: boolean;
   theme: ThemePalette;
   t: TranslationStrings;
-  onGoBack: () => void;
-  onGoForward: () => void;
-  onShare: () => void;
   onToggleSplitView: () => void;
   onOpenTabs: () => void;
   onOpenMenu: () => void;
 }
 
 export const BottomToolbar: React.FC<BottomToolbarProps> = ({
-  canGoBack,
-  canGoForward,
-  canShare,
   isSplitView,
   tabCount,
   isPrivate,
   isCarLayout = false,
+  compact = false,
   visible,
   theme,
   t,
-  onGoBack,
-  onGoForward,
-  onShare,
   onToggleSplitView,
   onOpenTabs,
   onOpenMenu,
@@ -74,51 +59,19 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
         animatedStyle,
       ]}
     >
-      <View style={[styles.row, { height: toolbarHeight }]}>
-        <Pressable
-          onPress={onGoBack}
-          disabled={!canGoBack}
-          style={[styles.button, isCarLayout && styles.buttonCar]}
-          accessibilityLabel="Back"
-        >
-          <ChevronLeft
-            size={isCarLayout ? 30 : 24}
-            color={canGoBack ? theme.text : theme.textSecondary}
-            style={{ opacity: canGoBack ? 1 : 0.35 }}
-          />
-        </Pressable>
-
-        <Pressable
-          onPress={onGoForward}
-          disabled={!canGoForward}
-          style={[styles.button, isCarLayout && styles.buttonCar]}
-          accessibilityLabel="Forward"
-        >
-          <ChevronRight
-            size={isCarLayout ? 30 : 24}
-            color={canGoForward ? theme.text : theme.textSecondary}
-            style={{ opacity: canGoForward ? 1 : 0.35 }}
-          />
-        </Pressable>
-
-        <Pressable
-          onPress={onShare}
-          disabled={!canShare}
-          style={[styles.button, isCarLayout && styles.buttonCar]}
-          accessibilityLabel={t.share}
-        >
-          <Share2
-            size={isCarLayout ? 24 : 20}
-            color={canShare ? theme.text : theme.textSecondary}
-            style={{ opacity: canShare ? 1 : 0.35 }}
-          />
-        </Pressable>
-
+      <View
+        style={[
+          styles.row,
+          compact && styles.rowCompact,
+          { height: toolbarHeight },
+        ]}
+      >
         <Pressable
           onPress={onToggleSplitView}
           style={[
             styles.button,
             isCarLayout && styles.buttonCar,
+            compact && styles.buttonCompact,
             isSplitView && { backgroundColor: theme.accentSoft },
           ]}
           accessibilityLabel={isSplitView ? t.exitSplitView : t.splitView}
@@ -132,7 +85,11 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
 
         <Pressable
           onPress={onOpenTabs}
-          style={[styles.button, isCarLayout && styles.buttonCar]}
+          style={[
+            styles.button,
+            isCarLayout && styles.buttonCar,
+            compact && styles.buttonCompact,
+          ]}
           accessibilityLabel={isPrivate ? t.privateTabs : t.normalTabs}
         >
           <View
@@ -159,7 +116,11 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
 
         <Pressable
           onPress={onOpenMenu}
-          style={[styles.button, isCarLayout && styles.buttonCar]}
+          style={[
+            styles.button,
+            isCarLayout && styles.buttonCar,
+            compact && styles.buttonCompact,
+          ]}
           accessibilityLabel={t.bookmarks}
         >
           <Menu size={isCarLayout ? 26 : 22} color={theme.text} />
@@ -182,6 +143,10 @@ const styles = StyleSheet.create({
     height: BOTTOM_TOOLBAR_HEIGHT,
     paddingHorizontal: 8,
   },
+  rowCompact: {
+    paddingHorizontal: 4,
+    gap: 2,
+  },
   button: {
     width: 48,
     height: 44,
@@ -193,6 +158,11 @@ const styles = StyleSheet.create({
     width: 68,
     height: 54,
     borderRadius: 14,
+  },
+  buttonCompact: {
+    width: undefined,
+    flex: 1,
+    minWidth: 0,
   },
   tabBadge: {
     minWidth: 24,

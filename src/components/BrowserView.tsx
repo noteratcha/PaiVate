@@ -1,5 +1,6 @@
 import React, {
   forwardRef,
+  useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -32,6 +33,8 @@ import {
   SCROLL_DETECTION_INJECTED_JS,
   shouldBlockRequest,
 } from '../utils/adBlockRules';
+import { devLog } from '../utils/devLog';
+import { getContainFullscreenJS } from '../utils/fullscreenHelper';
 import { BACKGROUND_AUDIO_INJECTED_JS } from '../utils/mediaHelper';
 import { isDownloadableUrl, isExternalScheme } from '../utils/urlHelper';
 import { getUserAgent } from '../utils/userAgents';
@@ -55,12 +58,39 @@ interface BrowserViewProps {
   onLoadProgress: (progress: number) => void;
   onScrollDirection: (direction: 'up' | 'down') => void;
   onAdBlocked: () => void;
+  /** Split Screen: keep site fullscreen (e.g. YouTube) inside this pane. */
+  containFullscreen: boolean;
+  onPseudoFullscreenChange: (active: boolean) => void;
 }
 
 interface ScrollMessagePayload {
   type: 'SCROLL';
   direction: 'up' | 'down';
   y: number;
+}
+
+interface PseudoFullscreenPayload {
+  type: 'PSEUDO_FULLSCREEN';
+  active: boolean;
+}
+
+function isPseudoFullscreenMessage(
+  data: unknown
+): data is PseudoFullscreenPayload {
+  if (typeof data !== 'object' || data === null) return false;
+  const candidate = data as Record<string, unknown>;
+  return (
+    candidate.type === 'PSEUDO_FULLSCREEN' &&
+    typeof candidate.active === 'boolean'
+  );
+}
+
+function isDebugMessage(
+  data: unknown
+): data is { type: 'PV_DEBUG'; msg: string } {
+  if (typeof data !== 'object' || data === null) return false;
+  const candidate = data as Record<string, unknown>;
+  return candidate.type === 'PV_DEBUG' && typeof candidate.msg === 'string';
 }
 
 function isScrollMessage(data: unknown): data is ScrollMessagePayload {
@@ -85,6 +115,8 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
       onLoadProgress,
       onScrollDirection,
       onAdBlocked,
+      containFullscreen,
+      onPseudoFullscreenChange,
     },
     ref
   ) => {
@@ -125,6 +157,43 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
     } else if (tab.url !== source.uri && tab.url !== reportedUrlRef.current) {
       setSource({ key: webViewKey, uri: tab.url });
     }
+
+    // Fullscreen containment is installed on every page; its on/off flag is
+    // pushed at runtime so toggling Split Screen never reloads the page.
+    const initialContainRef = useRef(containFullscreen);
+    const beforeContentJS = useMemo(() => {
+      const fullscreenJS = getContainFullscreenJS(initialContainRef.current, __DEV__);
+      return backgroundAudioEnabled
+        ? `${fullscreenJS}
+${BACKGROUND_AUDIO_INJECTED_JS}`
+        : fullscreenJS;
+    }, [backgroundAudioEnabled]);
+
+    // Install the helper now if the before-content injection did not run
+    // (it can be skipped on iOS), then apply the current on/off flag.
+    const syncContainFullscreen = () => {
+      const flag = containFullscreen ? 'true' : 'false';
+      webViewRef.current?.injectJavaScript(
+        `(function () {
+          var preinstalled = !!window.__pvFsInstalled;
+          if (!preinstalled) { ${getContainFullscreenJS(containFullscreen, __DEV__)} }
+          window.__pvSetContainFs && window.__pvSetContainFs(${flag});
+          try {
+            window.ReactNativeWebView.postMessage(JSON.stringify({
+              type: 'PV_DEBUG',
+              msg: 'sync contain=' + ${flag} + ' preinstalled=' + preinstalled +
+                ' installed=' + !!window.__pvFsInstalled + ' url=' + location.href
+            }));
+          } catch (e) {}
+        })(); true;`
+      );
+    };
+
+    useEffect(() => {
+      syncContainFullscreen();
+      if (!containFullscreen) onPseudoFullscreenChange(false);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [containFullscreen]);
 
     const injectedJS = useMemo(() => {
       if (adBlockerEnabled) {
@@ -182,7 +251,11 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
     const handleMessage = (event: WebViewMessageEvent) => {
       try {
         const parsed: unknown = JSON.parse(event.nativeEvent.data);
-        if (isScrollMessage(parsed)) {
+        if (isDebugMessage(parsed)) {
+          devLog('FS', parsed.msg);
+        } else if (isPseudoFullscreenMessage(parsed)) {
+          onPseudoFullscreenChange(parsed.active);
+        } else if (isScrollMessage(parsed)) {
           onScrollDirection(parsed.direction);
         }
       } catch {
@@ -273,9 +346,7 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
           javaScriptEnabled
           domStorageEnabled={!tab.isPrivate}
           setSupportMultipleWindows={false}
-          injectedJavaScriptBeforeContentLoaded={
-            backgroundAudioEnabled ? BACKGROUND_AUDIO_INJECTED_JS : undefined
-          }
+          injectedJavaScriptBeforeContentLoaded={beforeContentJS}
           injectedJavaScript={injectedJS}
           onMessage={handleMessage}
           onNavigationStateChange={(nav) => {
@@ -284,6 +355,10 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
             onNavigationChange(nav);
           }}
           onLoadProgress={handleProgress}
+          onLoadEnd={() => {
+            syncContainFullscreen();
+            onPseudoFullscreenChange(false);
+          }}
           onShouldStartLoadWithRequest={handleShouldStartLoad}
           onFileDownload={handleFileDownload}
           onError={handleError}
