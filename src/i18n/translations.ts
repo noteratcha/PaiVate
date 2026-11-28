@@ -75,6 +75,10 @@ export interface TranslationStrings {
   backgroundAudioDesc: string;
   carMode: string;
   carModeDesc: string;
+  splitView: string;
+  exitSplitView: string;
+  swapSplitSides: string;
+  mapsPaneTitle: string;
   blockedCount: string;
   versionLabel: string;
   // Privacy & Lock
@@ -166,6 +170,10 @@ const th: TranslationStrings = {
   backgroundAudioDesc: 'เล่นเสียงจากเว็บต่อเมื่อล็อกจอ และรองรับส่งภาพ/เสียงผ่าน AirPlay (CarPlay)',
   carMode: 'โหมดหน้าจอรถ (Landscape / ปุ่มใหญ่)',
   carModeDesc: 'ขยายปุ่มกดและแถบควบคุมให้แตะง่ายบนจอรถขนาดใหญ่ (เปิดอัตโนมัติเมื่อจอแนวนอนกว้าง)',
+  splitView: 'แบ่ง 2 จอ (Google Maps + เว็บ)',
+  exitSplitView: 'ปิดโหมด 2 จอ',
+  swapSplitSides: 'สลับฝั่งจอ',
+  mapsPaneTitle: 'แผนที่',
   blockedCount: 'บล็อกแล้ว',
   versionLabel: 'เวอร์ชัน',
   appLockedTitle: 'PaiVate ถูกล็อกอยู่',
@@ -255,6 +263,10 @@ const en: TranslationStrings = {
   backgroundAudioDesc: 'Keep web audio playing when locked and enable AirPlay media (CarPlay)',
   carMode: 'Car Screen Mode (Large Touch UI)',
   carModeDesc: 'Larger buttons and widescreen layout for car displays (auto-enabled on wide landscape)',
+  splitView: 'Split Screen (Google Maps + Web)',
+  exitSplitView: 'Exit Split Screen',
+  swapSplitSides: 'Swap sides',
+  mapsPaneTitle: 'Maps',
   blockedCount: 'Blocked',
   versionLabel: 'Version',
   appLockedTitle: 'PaiVate is Locked',

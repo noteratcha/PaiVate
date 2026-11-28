@@ -60,6 +60,8 @@ export interface AppSettings {
   privacyBlurEnabled: boolean;
   backgroundAudioEnabled: boolean;
   carModeEnabled: boolean;
+  splitViewEnabled: boolean;
+  splitSwapped: boolean;
 }
 
 export interface ThemePalette {

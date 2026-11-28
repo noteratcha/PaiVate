@@ -15,6 +15,7 @@ import { BottomToolbar } from '../components/BottomToolbar';
 import { BrowserView, BrowserViewHandle } from '../components/BrowserView';
 import { PageMenuModal } from '../components/PageMenuModal';
 import { SpeedDial } from '../components/SpeedDial';
+import { SplitMapsPane } from '../components/SplitMapsPane';
 import { TabSwitcherModal } from '../components/TabSwitcherModal';
 import { getTranslations } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
@@ -54,6 +55,11 @@ export const MainBrowserScreen: React.FC = () => {
   const carModeEnabled = useSettingsStore((s) => s.carModeEnabled);
   const incrementBlockedAds = useSettingsStore((s) => s.incrementBlockedAds);
   const isCarLayout = carModeEnabled || (width >= 720 && width > height);
+  const splitViewEnabled = useSettingsStore((s) => s.splitViewEnabled);
+  const splitSwapped = useSettingsStore((s) => s.splitSwapped);
+  const setSplitViewEnabled = useSettingsStore((s) => s.setSplitViewEnabled);
+  const toggleSplitSwapped = useSettingsStore((s) => s.toggleSplitSwapped);
+  const isLandscape = width > height;
 
   const bookmarks = useBookmarksStore((s) => s.bookmarks);
   const addBookmark = useBookmarksStore((s) => s.addBookmark);
@@ -195,7 +201,47 @@ export const MainBrowserScreen: React.FC = () => {
         onToggleDesktopMode={() => toggleDesktopMode(activeTab.id)}
       />
 
-      <View style={[styles.content, { backgroundColor: theme.background }]}>
+      <View
+        style={[
+          styles.content,
+          splitViewEnabled && {
+            flexDirection: isLandscape
+              ? splitSwapped
+                ? 'row-reverse'
+                : 'row'
+              : splitSwapped
+                ? 'column-reverse'
+                : 'column',
+          },
+          { backgroundColor: theme.background },
+        ]}
+      >
+        {splitViewEnabled ? (
+          <View
+            style={[
+              styles.splitPrimary,
+              {
+                borderColor: theme.border,
+                [isLandscape
+                  ? splitSwapped
+                    ? 'borderLeftWidth'
+                    : 'borderRightWidth'
+                  : splitSwapped
+                    ? 'borderTopWidth'
+                    : 'borderBottomWidth']: 1,
+              },
+            ]}
+          >
+            <SplitMapsPane
+              isCarLayout={isCarLayout}
+              theme={theme}
+              t={t}
+              onSwapSides={toggleSplitSwapped}
+              onClose={() => setSplitViewEnabled(false)}
+            />
+          </View>
+        ) : null}
+        <View style={splitViewEnabled ? styles.splitSecondary : styles.content}>
         {activeTab.url ? (
           <BrowserView
             ref={browserRef}
@@ -219,6 +265,7 @@ export const MainBrowserScreen: React.FC = () => {
             onNavigate={handleNavigate}
           />
         )}
+        </View>
       </View>
 
       <BottomToolbar
@@ -264,9 +311,11 @@ export const MainBrowserScreen: React.FC = () => {
         hasUrl={Boolean(activeTab.url)}
         isBookmarked={isCurrentPageBookmarked}
         isDesktopMode={activeTab.isDesktopMode}
+        isSplitView={splitViewEnabled}
         theme={theme}
         t={t}
         onClose={() => setMenuVisible(false)}
+        onToggleSplitView={() => setSplitViewEnabled(!splitViewEnabled)}
         onToggleBookmark={handleToggleBookmark}
         onToggleDesktopMode={() => toggleDesktopMode(activeTab.id)}
         onReload={() => browserRef.current?.reload()}
@@ -307,5 +356,12 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+  },
+  // Split Screen: primary (Google Maps) 60%, secondary (active tab) 40%
+  splitPrimary: {
+    flex: 3,
+  },
+  splitSecondary: {
+    flex: 2,
   },
 });

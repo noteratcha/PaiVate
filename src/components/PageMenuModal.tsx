@@ -4,6 +4,7 @@ import {
   Bookmark,
   BookmarkCheck,
   Clock,
+  Columns2,
   Monitor,
   RotateCw,
   Settings,
@@ -18,9 +19,11 @@ interface PageMenuModalProps {
   hasUrl: boolean;
   isBookmarked: boolean;
   isDesktopMode: boolean;
+  isSplitView: boolean;
   theme: ThemePalette;
   t: TranslationStrings;
   onClose: () => void;
+  onToggleSplitView: () => void;
   onToggleBookmark: () => void;
   onToggleDesktopMode: () => void;
   onReload: () => void;
@@ -34,9 +37,11 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
   hasUrl,
   isBookmarked,
   isDesktopMode,
+  isSplitView,
   theme,
   t,
   onClose,
+  onToggleSplitView,
   onToggleBookmark,
   onToggleDesktopMode,
   onReload,
@@ -132,6 +137,26 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
               </Pressable>
             </View>
           ) : null}
+
+          <View
+            style={[styles.group, { backgroundColor: theme.surfaceSecondary }]}
+          >
+            <Pressable
+              onPress={() => {
+                onToggleSplitView();
+                onClose();
+              }}
+              style={styles.row}
+            >
+              <Columns2
+                size={20}
+                color={isSplitView ? theme.accent : theme.text}
+              />
+              <Text style={[styles.rowText, { color: theme.text }]}>
+                {isSplitView ? t.exitSplitView : t.splitView}
+              </Text>
+            </Pressable>
+          </View>
 
           <View
             style={[styles.group, { backgroundColor: theme.surfaceSecondary }]}

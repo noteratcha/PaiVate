@@ -13,6 +13,8 @@ interface SettingsState extends AppSettings {
   setPrivacyBlurEnabled: (enabled: boolean) => void;
   setBackgroundAudioEnabled: (enabled: boolean) => void;
   setCarModeEnabled: (enabled: boolean) => void;
+  setSplitViewEnabled: (enabled: boolean) => void;
+  toggleSplitSwapped: () => void;
   incrementBlockedAds: () => void;
   resetBlockedAds: () => void;
 }
@@ -28,6 +30,8 @@ export const useSettingsStore = create<SettingsState>()(
       privacyBlurEnabled: true,
       backgroundAudioEnabled: true,
       carModeEnabled: false,
+      splitViewEnabled: false,
+      splitSwapped: false,
       blockedAdsCount: 0,
 
       setLanguage: (language) => set({ language }),
@@ -39,6 +43,9 @@ export const useSettingsStore = create<SettingsState>()(
       setBackgroundAudioEnabled: (backgroundAudioEnabled) =>
         set({ backgroundAudioEnabled }),
       setCarModeEnabled: (carModeEnabled) => set({ carModeEnabled }),
+      setSplitViewEnabled: (splitViewEnabled) => set({ splitViewEnabled }),
+      toggleSplitSwapped: () =>
+        set((state) => ({ splitSwapped: !state.splitSwapped })),
       incrementBlockedAds: () =>
         set((state) => ({ blockedAdsCount: state.blockedAdsCount + 1 })),
       resetBlockedAds: () => set({ blockedAdsCount: 0 }),
