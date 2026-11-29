@@ -8,11 +8,13 @@
 - **Workspace:** `e:\My Drive\ส่วน ทข.ปข.10\เว็บ\PaiVate`
 - **Local Build Cache:** `%LOCALAPPDATA%\PaiVate\build`
 - **Last Updated:** 2026-11-29
-- **Last AI:** Claude Code (Opus 5.5)
+- **Last AI:** Gemini (Antigravity)
 - **TypeScript Status:** `tsc --noEmit` passing (`0 errors`)
+- **Unit Test Status:** `npm test` passing (`9/9 tests` via Node 24 native test runner)
 - **Expo Doctor Status:** `20/20 checks passed` (after adding `react-native-worklets`)
-- **Git Status:** Initialized on branch `main` (uncommitted initial baseline — set `git config user.name` & `user.email` to make first commit)
-- **Runtime Preview Status:** Ready to run via `.\scripts\sync-build.ps1 -Start` (pending first live device/simulator test)
+- **Git Status:** Synced on `origin/main` (`https://github.com/noteratcha/PaiVate`)
+- **iOS Sideload & Download Portal:** Live at `https://paivate.vercel.app` (`PaiVate-v1.0.0-unsigned.ipa` + SideStore `source.json`, built free on GitHub Actions `macos-26`)
+- **Runtime Preview Status:** Tested live on iPhone via Expo Go (`.\scripts\sync-build.ps1 -Start`); unsigned `.ipa` ready for SideStore install
 
 ---
 
@@ -46,27 +48,36 @@
 - [x] Verify `expo-doctor` passes with zero critical warnings (`20/20 checks passed`)
 
 ### P1 — Branding & Release Readiness
-- [ ] Design & replace custom **PaiVate** app icons (`assets/icon.png`, `splash-icon.png`, `android-icon-*.png`, `favicon.png`)
-- [ ] Replace placeholder `com.yourcompany.paivate` in `app.json` (`ios.bundleIdentifier` & `android.package`) with real identifier
-- [ ] Configure EAS (`eas login` + `eas build:configure`) and test iOS `preview` build for TestFlight
+- [x] Design & replace custom **PaiVate** app icons (`assets/icon.png`, `splash-icon.png`, `android-icon-*.png`, `favicon.png`, `scripts/generate-brand-assets.ps1`)
+- [ ] Replace placeholder `com.yourcompany.paivate` in `app.json` (`ios.bundleIdentifier` & `android.package`) with real identifier *(confirm preferred ID before rebuilding `.ipa`)*
+- [x] Free unsigned iOS `.ipa` CI pipeline (`.github/workflows/build-ios-ipa.yml` on `macos-26`) + Vercel download portal (`https://paivate.vercel.app`) & SideStore `source.json`
+- [ ] Configure EAS (`eas login` + `eas build:configure`) and test iOS `preview` build for TestFlight *(optional — requires paid Apple Developer account)*
 
 ### P1 — PaiVate Pro (Split Screen = flagship, paid in future)
 - [x] Gating layer ready: `src/utils/premium.ts` (`PAYWALL_ENABLED = false`, `canUseFeature`) + `src/store/useSubscriptionStore.ts` (`isPremium`, persist key `paivate-subscription-v1`); Split Screen marked **PRO** in UI
 - [ ] Choose pricing & IAP provider (RevenueCat recommended) — needs Apple Developer account + EAS Development Build (IAP does not work in Expo Go)
 - [ ] Real paywall screen (replace placeholder `Alert` in `MainBrowserScreen.handleToggleSplitView`), restore purchases, set `isPremium` only from verified receipts, then flip `PAYWALL_ENABLED`
 
+### P1 — Android readiness (ON HOLD — owner said wait, 2026-11-29; owner has an Android phone for testing)
+Plan for AION V AI Box (option A). Nothing Android-specific exists yet — app has only been tested on iPhone.
+- [ ] Android hardware back button (`BackHandler`) → WebView `goBack()` (today it closes the app; Back/Forward buttons were removed from the toolbar)
+- [ ] Android location permission (`ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` in `app.json`) so the Split Screen Maps pane can show the user's position
+- [ ] Replace placeholder `android.package` `com.yourcompany.paivate` BEFORE the first real install (changing it later = different app, data lost)
+- [ ] Test on Android phone via Expo Go: contained fullscreen (Android WebView differs; may need `allowsFullscreenVideo`), auto-unmute, Maps prompt dismiss, Split Screen + divider
+- [ ] Then `.\scripts\build-apk.ps1` → install on AI Box
+
 ### P2 — Browser Experience Enhancements
-- [ ] Keep recently used tab WebViews mounted (or save scroll position) so switching tabs doesn't reload the active page
-- [ ] Add Find-in-Page (`ค้นหาในหน้าเว็บ`) via injected JS in `PageMenuModal`
-- [ ] Add Pull-to-refresh polish, SSL certificate / site info sheet, and enhanced download handling
-- [ ] Add unit tests (Vitest/Jest) for `urlHelper.ts`, `adBlockRules.ts`, and Zustand stores
+- [x] Keep recently used tab WebViews mounted (MRU pool of up to 4 tabs via `src/utils/tabPool.ts` in `MainBrowserScreen.tsx`; closed & Quick-Burned private tabs unmount immediately)
+- [x] Add Find-in-Page (`ค้นหาในหน้าเว็บ`) via `src/utils/findInPageHelper.ts`, `src/components/FindInPageBar.tsx`, and `PageMenuModal`
+- [x] Add Pull-to-refresh polish + SSL / Site Info sheet (`src/components/SiteInfoModal.tsx`, tappable security icon in `AddressBar.tsx`)
+- [x] Add unit tests (`npm test` → `tests/core.test.mjs`, Node 24 native test runner covering `urlHelper`, `adBlockRules`, `splitRatio`, `tabPool`, injected JS syntax, and `th`/`en` i18n parity)
 
 ---
 
 ## Known Notes & Technical Constraints
 
 1. **Google Drive `node_modules` limitation:** Never run `npm install` in `E:\My Drive\...`. Always use `.\scripts\sync-build.ps1` and `.\scripts\install-pkg.ps1` targeting `%LOCALAPPDATA%\PaiVate\build`.
-2. **Tab switching behavior (MVP):** `MainBrowserScreen.tsx` currently renders a single `<BrowserView>` keyed by `tab.id`, so switching between open tabs remounts the WebView and reloads the URL. Tracked under P2.
+2. **Tab switching behavior:** `MainBrowserScreen.tsx` keeps up to `MAX_MOUNTED_TABS` (4) recently used tab WebViews mounted via `src/utils/tabPool.ts` so switching recent tabs preserves scroll position and avoids reloads; closing a tab or triggering Quick Burn immediately drops it from the pool and unmounts its WebView.
 3. **Ad-block counter scope:** `shouldBlockRequest` intercepts navigation/frame loads in `onShouldStartLoadWithRequest`; cosmetic ad hiding runs in-page via `AD_BLOCK_INJECTED_JS` without incrementing `blockedAdsCount`.
 4. **Native modules in Expo Go vs Dev Build:** `expo-local-authentication` (Face ID) requires a real iOS device / EAS Development Build to fully test Face ID prompt with custom `NSFaceIDUsageDescription` (Expo Go shows Expo Go's default prompt).
 
@@ -95,3 +106,5 @@
 | 2026-11-29 (after Gemini audit) | Claude Code (Opus 5.5) | Fixed all 8 audit bugs BUG-012..019 (details in `docs/BUG_LOG.md`): error view cleared on tab switch / new URL; App Lock cold-launch lock via runtime-only `hasHydrated` in `useSettingsStore` (one-shot, enabling in Settings does not re-lock; opaque cover until hydrated); WebView callbacks carry emitting `BrowserEventSource {tabId,isPrivate}`, handlers look the tab up in the store and drop events from closed/burned tabs, history requires both non-private; auto-unmute fallback uses original `muted` setter + per-element `__pvUnmuteBlocked` flag (no loop); contained fullscreen: contain flag per WebView, `PV_DEBUG` dev-only, `onLoadEnd` asks page for real state (`__pvReportFs`), bars never hidden outside Split, SPA-detached player releases scroll lock, observer waits for `documentElement`; SafeArea left/right edges; Maps resize timer cleanup; TabSwitcher segment synced during render + filler cells for uneven last row; devLog sink disables after first failure; ☰ uses new `menu` string (th/en), removed unused `mapsPaneTitle`. | `.\scripts\sync-build.ps1 -Check` passed (0 errors) · injected JS (`mediaHelper`, `fullscreenHelper`, sync wrapper) checked with `new Function` · BUG-015 fallback simulated with mock DOM in node | Gemini: final verification. On iPhone retest BUG-012/013/016/017/018 (cold-launch Face ID, landscape notch, YouTube contained fullscreen still OK) |
 | 2026-11-29 (scroll-to-top) | Claude Code (Opus 5.5) | Owner request: on open the YouTube pane must start at the top (player ready). New `src/utils/pageHelper.ts` `SCROLL_TO_TOP_ON_OPEN_JS` (sets `history.scrollRestoration=manual`, `scrollTo(0,0)` at 0/300/900/1800/3000 ms for late SPA renders, stops on first user touch). `BrowserView` injects it once per `webViewKey` on the first `onLoadEnd` (app launch, tab switch, desktop toggle) — not on later in-page navigations. Uncommitted. | `.\scripts\sync-build.ps1 -Check` passed (0 errors) · injected JS checked with `new Function` · awaiting user test on iPhone | — |
 | 2026-11-29 10:55 | Gemini (Antigravity) | Added free unsigned iOS `.ipa` GitHub Actions workflow (`.github/workflows/build-ios-ipa.yml`, manual `workflow_dispatch` on `macos-15`), added `PAIVATE_SIDELOAD=1` mode to `plugins/withCarPlay.js` (keeps `UIBackgroundModes: ["audio"]` while omitting restricted CarPlay entitlement for free Apple ID signing via SideStore/AltStore), and created `docs/IPA_SIDELOAD_GUIDE.md`. | `tsc --noEmit`: 0 errors · `expo config --type introspect` verified both Normal (CarPlay ON) and `PAIVATE_SIDELOAD=1` (entitlements `{}`) modes | Push repo to GitHub and click Actions → `Build iOS Unsigned IPA` → Run workflow to download `.ipa` |
+| 2026-11-29 11:45 | Gemini (Antigravity) | Fixed GitHub Actions iOS `.ipa` build (`BUG-020`: switched `macos-15` → `macos-26` for Expo SDK 58 / Swift 6.2 `ExpoModulesJSI` requirement); Build #2 succeeded and produced `PaiVate-v1.0.0-unsigned.ipa` (11.2 MB). Built and deployed bilingual Vercel download portal (`download-site/` + SideStore `source.json` + `scripts/deploy-download-site.ps1`) live at `https://paivate.vercel.app`. | GitHub Actions Run #2 green · Live HTTP 200 verified on `/`, `/downloads/PaiVate-v1.0.0-unsigned.ipa` (11,757,450 bytes), `/source.json`, and `/.env.local` (404) | Complete P1 branding assets and P2 browser polish before building next `.ipa` |
+| 2026-11-29 12:00 | Gemini (Antigravity) | Committed Claude's pending `scroll-to-top` (`58dc1f9`). Completed P1 custom **PaiVate** icons & splash assets (`scripts/generate-brand-assets.ps1`, all 6 `assets/*.png`, `download-site/icon.png`) and P2 browser upgrades: MRU mounted tab pool (`src/utils/tabPool.ts`, up to 4 tabs, instant unmount on close/Quick Burn), Find-in-Page (`src/utils/findInPageHelper.ts` + `src/components/FindInPageBar.tsx` + `PageMenuModal`), SSL/Site Info sheet (`src/components/SiteInfoModal.tsx` + tappable `AddressBar` security icon), bilingual `th`/`en` strings, and Node 24 unit tests (`tests/core.test.mjs`, wired in `package.json` & CI). | `npm test`: 9/9 passed · `tsc --noEmit`: 0 errors · `expo-doctor`: 20/20 passed | Optionally replace `com.yourcompany.paivate` with real Bundle ID, then trigger GitHub Actions to rebuild `.ipa` with custom icon + new features & update `https://paivate.vercel.app` |

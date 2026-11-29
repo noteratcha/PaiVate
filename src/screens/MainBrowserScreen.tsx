@@ -19,7 +19,9 @@ import {
   BrowserView,
   BrowserViewHandle,
 } from '../components/BrowserView';
+import { FindInPageBar } from '../components/FindInPageBar';
 import { PageMenuModal } from '../components/PageMenuModal';
+import { SiteInfoModal } from '../components/SiteInfoModal';
 import { SpeedDial } from '../components/SpeedDial';
 import { SplitDivider } from '../components/SplitDivider';
 import { SplitMapsPane } from '../components/SplitMapsPane';
@@ -33,6 +35,7 @@ import { useTabsStore } from '../store/useTabsStore';
 import { resolveTheme } from '../theme/colors';
 import { canUseFeature } from '../utils/premium';
 import { clampSplitRatio } from '../utils/splitRatio';
+import { updateMountedTabPool } from '../utils/tabPool';
 import { resolveInputToUrl } from '../utils/urlHelper';
 import { BookmarksScreen } from './BookmarksScreen';
 import { HistoryScreen } from './HistoryScreen';
@@ -41,7 +44,7 @@ import { SettingsScreen } from './SettingsScreen';
 export const MainBrowserScreen: React.FC = () => {
   const systemScheme = useColorScheme();
   const { width, height } = useWindowDimensions();
-  const browserRef = useRef<BrowserViewHandle | null>(null);
+  const browserRefs = useRef<Map<string, BrowserViewHandle>>(new Map());
 
   // Stores
   const tabs = useTabsStore((s) => s.tabs);
@@ -63,6 +66,7 @@ export const MainBrowserScreen: React.FC = () => {
     (s) => s.backgroundAudioEnabled
   );
   const carModeEnabled = useSettingsStore((s) => s.carModeEnabled);
+  const blockedAdsCount = useSettingsStore((s) => s.blockedAdsCount);
   const incrementBlockedAds = useSettingsStore((s) => s.incrementBlockedAds);
   const isCarLayout = carModeEnabled || (width >= 720 && width > height);
   const splitViewSetting = useSettingsStore((s) => s.splitViewEnabled);
@@ -91,9 +95,16 @@ export const MainBrowserScreen: React.FC = () => {
   const [barsVisible, setBarsVisible] = useState(true);
   const [tabsModalVisible, setTabsModalVisible] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
+  const [siteInfoVisible, setSiteInfoVisible] = useState(false);
   const [bookmarksVisible, setBookmarksVisible] = useState(false);
   const [historyVisible, setHistoryVisible] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
+  // Find-in-Page state
+  const [findVisible, setFindVisible] = useState(false);
+  const [findQuery, setFindQuery] = useState('');
+  const [findMatch, setFindMatch] = useState({ current: 0, total: 0 });
+  // Recently used tabs kept mounted so switching back preserves scroll & state.
+  const [mountedTabIds, setMountedTabIds] = useState<string[]>([]);
   // Site video "fullscreen" contained to the secondary pane (Split Screen).
   const [paneFullscreen, setPaneFullscreen] = useState(false);
 
@@ -101,6 +112,51 @@ export const MainBrowserScreen: React.FC = () => {
     () => tabs.find((tab) => tab.id === activeTabId) ?? tabs[0],
     [tabs, activeTabId]
   );
+
+  // Derived synchronously so closed or Quick-Burned tabs unmount immediately.
+  const effectiveMountedTabIds = useMemo(
+    () => updateMountedTabPool(mountedTabIds, activeTab.id, tabs),
+    [mountedTabIds, activeTab.id, tabs]
+  );
+
+  useEffect(() => {
+    const unchanged =
+      mountedTabIds.length === effectiveMountedTabIds.length &&
+      mountedTabIds.every((id, idx) => id === effectiveMountedTabIds[idx]);
+    if (!unchanged) {
+      setMountedTabIds(effectiveMountedTabIds);
+    }
+  }, [mountedTabIds, effectiveMountedTabIds]);
+
+  const mountedTabs = useMemo(() => {
+    const tabById = new Map(tabs.map((tab) => [tab.id, tab]));
+    return effectiveMountedTabIds
+      .map((id) => tabById.get(id))
+      .filter((tab): tab is NonNullable<typeof tab> => Boolean(tab && tab.url));
+  }, [effectiveMountedTabIds, tabs]);
+
+  const getActiveBrowser = useCallback(
+    () => browserRefs.current.get(activeTab.id),
+    [activeTab.id]
+  );
+
+  const setBrowserRef = useCallback(
+    (tabId: string, handle: BrowserViewHandle | null) => {
+      if (handle) {
+        browserRefs.current.set(tabId, handle);
+      } else {
+        browserRefs.current.delete(tabId);
+      }
+    },
+    []
+  );
+
+  const closeFindInPage = useCallback(() => {
+    browserRefs.current.get(activeTab.id)?.clearFindInPage();
+    setFindVisible(false);
+    setFindQuery('');
+    setFindMatch({ current: 0, total: 0 });
+  }, [activeTab.id]);
 
   const currentModeTabCount = useMemo(
     () => tabs.filter((tab) => tab.isPrivate === activeTab.isPrivate).length,
@@ -116,13 +172,18 @@ export const MainBrowserScreen: React.FC = () => {
 
   useEffect(() => {
     setPaneFullscreen(false);
+    setFindVisible(false);
+    setFindQuery('');
+    setFindMatch({ current: 0, total: 0 });
+    setSiteInfoVisible(false);
   }, [activeTab.id]);
 
   // Contained fullscreen only exists while a page is shown in Split Screen;
   // never let a stale flag hide the bars elsewhere (BUG-016).
   const paneFullscreenActive =
     paneFullscreen && splitViewEnabled && Boolean(activeTab.url);
-  const barsShown = (barsVisible || !activeTab.url) && !paneFullscreenActive;
+  const barsShown =
+    (barsVisible || !activeTab.url || findVisible) && !paneFullscreenActive;
 
   const isCurrentPageBookmarked = useMemo(
     () => Boolean(activeTab.url) && bookmarks.some((b) => b.url === activeTab.url),
@@ -133,6 +194,9 @@ export const MainBrowserScreen: React.FC = () => {
     (rawInput: string) => {
       const resolvedUrl = resolveInputToUrl(rawInput, searchEngine);
       if (!resolvedUrl) return;
+      if (findVisible) {
+        closeFindInPage();
+      }
       setBarsVisible(true);
       updateTab(activeTab.id, {
         url: resolvedUrl,
@@ -140,7 +204,28 @@ export const MainBrowserScreen: React.FC = () => {
         progress: 0.1,
       });
     },
-    [activeTab.id, searchEngine, updateTab]
+    [activeTab.id, closeFindInPage, findVisible, searchEngine, updateTab]
+  );
+
+  const handleFindQueryChange = useCallback(
+    (value: string) => {
+      setFindQuery(value);
+      if (!value.trim()) {
+        setFindMatch({ current: 0, total: 0 });
+        getActiveBrowser()?.clearFindInPage();
+        return;
+      }
+      getActiveBrowser()?.findInPage(value);
+    },
+    [getActiveBrowser]
+  );
+
+  const handleFindInPageResult = useCallback(
+    (source: BrowserEventSource, current: number, total: number) => {
+      if (source.tabId !== activeTab.id) return;
+      setFindMatch({ current, total });
+    },
+    [activeTab.id]
   );
 
   useEffect(() => {
@@ -248,29 +333,56 @@ export const MainBrowserScreen: React.FC = () => {
   }, [canUseSplitView, setSplitViewEnabled, splitViewEnabled, t]);
 
   const handleQuickBurn = useCallback(() => {
-    browserRef.current?.clearCache();
+    const currentTabs = useTabsStore.getState().tabs;
+    for (const tab of currentTabs) {
+      if (tab.isPrivate) {
+        browserRefs.current.get(tab.id)?.clearCache();
+      }
+    }
     quickBurnPrivateTabs();
+    setFindVisible(false);
+    setFindQuery('');
+    setFindMatch({ current: 0, total: 0 });
+    setSiteInfoVisible(false);
     setBarsVisible(true);
   }, [quickBurnPrivateTabs]);
 
   // In Split Screen the bars live inside the secondary column so the map
   // pane gets the full screen height.
   const addressBar = (
-    <AddressBar
-      url={activeTab.url}
-      isLoading={activeTab.isLoading}
-      progress={activeTab.progress}
-      isPrivate={activeTab.isPrivate}
-      isDesktopMode={activeTab.isDesktopMode}
-      isCarLayout={isCarLayout}
-      visible={barsShown}
-      theme={theme}
-      t={t}
-      onSubmit={handleNavigate}
-      onReload={() => browserRef.current?.reload()}
-      onStopLoading={() => browserRef.current?.stopLoading()}
-      onToggleDesktopMode={() => toggleDesktopMode(activeTab.id)}
-    />
+    <>
+      <AddressBar
+        url={activeTab.url}
+        isLoading={activeTab.isLoading}
+        progress={activeTab.progress}
+        isPrivate={activeTab.isPrivate}
+        isDesktopMode={activeTab.isDesktopMode}
+        isCarLayout={isCarLayout}
+        visible={barsShown}
+        theme={theme}
+        t={t}
+        onSubmit={handleNavigate}
+        onReload={() => getActiveBrowser()?.reload()}
+        onStopLoading={() => getActiveBrowser()?.stopLoading()}
+        onToggleDesktopMode={() => toggleDesktopMode(activeTab.id)}
+        onPressSiteInfo={() => {
+          if (activeTab.url) setSiteInfoVisible(true);
+        }}
+      />
+      <FindInPageBar
+        visible={findVisible && Boolean(activeTab.url) && !paneFullscreenActive}
+        query={findQuery}
+        currentMatch={findMatch.current}
+        totalMatches={findMatch.total}
+        isCarLayout={isCarLayout}
+        theme={theme}
+        t={t}
+        onChangeQuery={handleFindQueryChange}
+        onNext={() => getActiveBrowser()?.findNext()}
+        onPrevious={() => getActiveBrowser()?.findPrevious()}
+        onClose={closeFindInPage}
+      />
+    </>
   );
 
   const bottomToolbar = (
@@ -352,33 +464,52 @@ export const MainBrowserScreen: React.FC = () => {
         >
           {splitViewEnabled ? addressBar : null}
           <View style={styles.content}>
-        {activeTab.url ? (
-          <BrowserView
-            ref={browserRef}
-            tab={activeTab}
-            adBlockerEnabled={adBlockerEnabled}
-            backgroundAudioEnabled={backgroundAudioEnabled}
-            privateBurnCounter={privateBurnCounter}
-            theme={theme}
-            t={t}
-            onNavigationChange={handleNavigationChange}
-            onLoadProgress={handleLoadProgress}
-            onScrollDirection={handleScrollDirection}
-            onAdBlocked={incrementBlockedAds}
-            containFullscreen={splitViewEnabled}
-            onPseudoFullscreenChange={handlePseudoFullscreenChange}
-          />
-        ) : (
-          <SpeedDial
-            isPrivate={activeTab.isPrivate}
-            isCarLayout={isCarLayout}
-            isSplitView={splitViewEnabled}
-            theme={theme}
-            t={t}
-            onNavigate={handleNavigate}
-            onToggleSplitView={handleToggleSplitView}
-          />
-        )}
+            {mountedTabs.map((tab) => {
+              const isActive = tab.id === activeTab.id && Boolean(activeTab.url);
+              return (
+                <View
+                  key={tab.id}
+                  pointerEvents={isActive ? 'auto' : 'none'}
+                  style={
+                    isActive
+                      ? styles.mountedPaneActive
+                      : styles.mountedPaneHidden
+                  }
+                >
+                  <BrowserView
+                    ref={(handle) => setBrowserRef(tab.id, handle)}
+                    tab={tab}
+                    adBlockerEnabled={adBlockerEnabled}
+                    backgroundAudioEnabled={backgroundAudioEnabled}
+                    privateBurnCounter={privateBurnCounter}
+                    theme={theme}
+                    t={t}
+                    onNavigationChange={handleNavigationChange}
+                    onLoadProgress={handleLoadProgress}
+                    onScrollDirection={
+                      isActive ? handleScrollDirection : NOOP_SCROLL
+                    }
+                    onAdBlocked={incrementBlockedAds}
+                    containFullscreen={isActive && splitViewEnabled}
+                    onPseudoFullscreenChange={handlePseudoFullscreenChange}
+                    onFindInPageResult={handleFindInPageResult}
+                  />
+                </View>
+              );
+            })}
+            {activeTab.url ? null : (
+              <View style={styles.mountedPaneActive}>
+                <SpeedDial
+                  isPrivate={activeTab.isPrivate}
+                  isCarLayout={isCarLayout}
+                  isSplitView={splitViewEnabled}
+                  theme={theme}
+                  t={t}
+                  onNavigate={handleNavigate}
+                  onToggleSplitView={handleToggleSplitView}
+                />
+              </View>
+            )}
           </View>
           {splitViewEnabled ? bottomToolbar : null}
         </View>
@@ -420,10 +551,30 @@ export const MainBrowserScreen: React.FC = () => {
         onShare={() => void handleShare()}
         onToggleBookmark={handleToggleBookmark}
         onToggleDesktopMode={() => toggleDesktopMode(activeTab.id)}
-        onReload={() => browserRef.current?.reload()}
+        onFindInPage={() => {
+          setBarsVisible(true);
+          setFindVisible(true);
+        }}
+        onReload={() => getActiveBrowser()?.reload()}
         onOpenBookmarks={() => setBookmarksVisible(true)}
         onOpenHistory={() => setHistoryVisible(true)}
         onOpenSettings={() => setSettingsVisible(true)}
+      />
+
+      <SiteInfoModal
+        visible={siteInfoVisible && Boolean(activeTab.url)}
+        url={activeTab.url}
+        title={activeTab.title}
+        isPrivate={activeTab.isPrivate}
+        isDesktopMode={activeTab.isDesktopMode}
+        adBlockerEnabled={adBlockerEnabled}
+        blockedAdsCount={blockedAdsCount}
+        theme={theme}
+        t={t}
+        onClose={() => setSiteInfoVisible(false)}
+        onShare={() => void handleShare()}
+        onToggleDesktopMode={() => toggleDesktopMode(activeTab.id)}
+        onReload={() => getActiveBrowser()?.reload()}
       />
 
       <BookmarksScreen
@@ -452,11 +603,25 @@ export const MainBrowserScreen: React.FC = () => {
   );
 };
 
+const NOOP_SCROLL = () => undefined;
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
   content: {
     flex: 1,
+  },
+  mountedPaneActive: {
+    flex: 1,
+  },
+  mountedPaneHidden: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    opacity: 0,
+    zIndex: -1,
   },
 });

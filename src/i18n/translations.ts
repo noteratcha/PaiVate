@@ -1,4 +1,4 @@
-import { AppLanguage } from '../types';
+import type { AppLanguage } from '../types';
 
 export interface TranslationStrings {
   appName: string;
@@ -39,6 +39,19 @@ export interface TranslationStrings {
   mobileSite: string;
   reload: string;
   share: string;
+  // Find in Page
+  findInPage: string;
+  findInPagePlaceholder: string;
+  findNext: string;
+  findPrevious: string;
+  // Site Info
+  siteInfoTitle: string;
+  connectionSecure: string;
+  connectionSecureDesc: string;
+  connectionNotSecure: string;
+  connectionNotSecureDesc: string;
+  enabledLabel: string;
+  disabledLabel: string;
   // Bookmarks
   allBookmarks: string;
   folders: string;
@@ -147,6 +160,17 @@ const th: TranslationStrings = {
   mobileSite: 'ขอเว็บไซต์มือถือ',
   reload: 'โหลดซ้ำ',
   share: 'แชร์',
+  findInPage: 'ค้นหาในหน้าเว็บ',
+  findInPagePlaceholder: 'พิมพ์คำที่ต้องการค้นหา...',
+  findNext: 'ผลลัพธ์ถัดไป',
+  findPrevious: 'ผลลัพธ์ก่อนหน้า',
+  siteInfoTitle: 'ข้อมูลเว็บไซต์และความปลอดภัย',
+  connectionSecure: 'การเชื่อมต่อปลอดภัย (HTTPS)',
+  connectionSecureDesc: 'ข้อมูลระหว่างอุปกรณ์ของคุณกับเว็บไซต์นี้ถูกเข้ารหัส',
+  connectionNotSecure: 'การเชื่อมต่อไม่ปลอดภัย (HTTP)',
+  connectionNotSecureDesc: 'เว็บไซต์นี้ไม่ได้เข้ารหัสการเชื่อมต่อ หลีกเลี่ยงการกรอกรหัสผ่าน',
+  enabledLabel: 'เปิดใช้งาน',
+  disabledLabel: 'ปิดใช้งาน',
   allBookmarks: 'ทั้งหมด',
   folders: 'โฟลเดอร์',
   newFolder: 'สร้างโฟลเดอร์',
@@ -250,6 +274,17 @@ const en: TranslationStrings = {
   mobileSite: 'Request Mobile Site',
   reload: 'Reload',
   share: 'Share',
+  findInPage: 'Find in Page',
+  findInPagePlaceholder: 'Find text on this page...',
+  findNext: 'Next match',
+  findPrevious: 'Previous match',
+  siteInfoTitle: 'Site & Security Info',
+  connectionSecure: 'Connection is secure (HTTPS)',
+  connectionSecureDesc: 'Information exchanged with this website is encrypted.',
+  connectionNotSecure: 'Connection is not secure (HTTP)',
+  connectionNotSecureDesc: 'This site is not encrypted. Avoid entering sensitive passwords.',
+  enabledLabel: 'Enabled',
+  disabledLabel: 'Disabled',
   allBookmarks: 'All',
   folders: 'Folders',
   newFolder: 'New Folder',

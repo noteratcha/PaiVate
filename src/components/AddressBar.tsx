@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import {
+  AlertTriangle,
   Lock,
   Monitor,
   RotateCw,
@@ -39,6 +40,7 @@ interface AddressBarProps {
   onReload: () => void;
   onStopLoading: () => void;
   onToggleDesktopMode: () => void;
+  onPressSiteInfo?: () => void;
 }
 
 export const AddressBar: React.FC<AddressBarProps> = ({
@@ -55,6 +57,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   onReload,
   onStopLoading,
   onToggleDesktopMode,
+  onPressSiteInfo,
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [inputValue, setInputValue] = useState(url);
@@ -120,15 +123,24 @@ export const AddressBar: React.FC<AddressBarProps> = ({
             },
           ]}
         >
-          <View style={styles.leadingIcon}>
+          <Pressable
+            disabled={!url || isFocused || !onPressSiteInfo}
+            onPress={onPressSiteInfo}
+            hitSlop={8}
+            style={styles.leadingIcon}
+            accessibilityRole={url && !isFocused && onPressSiteInfo ? 'button' : 'none'}
+            accessibilityLabel={t.siteInfoTitle}
+          >
             {isPrivate ? (
               <Shield size={16} color={theme.accent} />
             ) : url && secure ? (
               <Lock size={15} color={theme.accent} />
+            ) : url ? (
+              <AlertTriangle size={15} color="#F59E0B" />
             ) : (
               <Search size={16} color={theme.textSecondary} />
             )}
-          </View>
+          </Pressable>
 
           <TextInput
             value={inputValue}

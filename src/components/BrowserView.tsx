@@ -34,6 +34,12 @@ import {
   shouldBlockRequest,
 } from '../utils/adBlockRules';
 import { devLog } from '../utils/devLog';
+import {
+  buildFindInPageJS,
+  CLEAR_FIND_JS,
+  FIND_NEXT_JS,
+  FIND_PREV_JS,
+} from '../utils/findInPageHelper';
 import { getContainFullscreenJS } from '../utils/fullscreenHelper';
 import { SCROLL_TO_TOP_ON_OPEN_JS } from '../utils/pageHelper';
 import {
@@ -49,6 +55,10 @@ export interface BrowserViewHandle {
   reload: () => void;
   stopLoading: () => void;
   clearCache: () => void;
+  findInPage: (query: string) => void;
+  findNext: () => void;
+  findPrevious: () => void;
+  clearFindInPage: () => void;
 }
 
 interface BrowserViewProps {
@@ -70,6 +80,11 @@ interface BrowserViewProps {
   /** Split Screen: keep site fullscreen (e.g. YouTube) inside this pane. */
   containFullscreen: boolean;
   onPseudoFullscreenChange: (source: BrowserEventSource, active: boolean) => void;
+  onFindInPageResult?: (
+    source: BrowserEventSource,
+    current: number,
+    total: number
+  ) => void;
 }
 
 /** Identity of the tab whose WebView emitted an event. */
@@ -87,6 +102,22 @@ interface ScrollMessagePayload {
 interface PseudoFullscreenPayload {
   type: 'PSEUDO_FULLSCREEN';
   active: boolean;
+}
+
+interface FindInPagePayload {
+  type: 'FIND_IN_PAGE_RESULT';
+  current: number;
+  total: number;
+}
+
+function isFindInPageMessage(data: unknown): data is FindInPagePayload {
+  if (typeof data !== 'object' || data === null) return false;
+  const candidate = data as Record<string, unknown>;
+  return (
+    candidate.type === 'FIND_IN_PAGE_RESULT' &&
+    typeof candidate.current === 'number' &&
+    typeof candidate.total === 'number'
+  );
 }
 
 function isPseudoFullscreenMessage(
@@ -132,6 +163,7 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
       onAdBlocked,
       containFullscreen,
       onPseudoFullscreenChange,
+      onFindInPageResult,
     },
     ref
   ) => {
@@ -151,6 +183,18 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
       },
       stopLoading: () => webViewRef.current?.stopLoading(),
       clearCache: () => webViewRef.current?.clearCache?.(true),
+      findInPage: (query: string) => {
+        webViewRef.current?.injectJavaScript(buildFindInPageJS(query));
+      },
+      findNext: () => {
+        webViewRef.current?.injectJavaScript(FIND_NEXT_JS);
+      },
+      findPrevious: () => {
+        webViewRef.current?.injectJavaScript(FIND_PREV_JS);
+      },
+      clearFindInPage: () => {
+        webViewRef.current?.injectJavaScript(CLEAR_FIND_JS);
+      },
     }));
 
     // The WebView `source` must only change when the user explicitly requests a
@@ -289,6 +333,8 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
         const parsed: unknown = JSON.parse(event.nativeEvent.data);
         if (isDebugMessage(parsed)) {
           devLog('FS', parsed.msg);
+        } else if (isFindInPageMessage(parsed)) {
+          onFindInPageResult?.(eventSource, parsed.current, parsed.total);
         } else if (isPseudoFullscreenMessage(parsed)) {
           onPseudoFullscreenChange(eventSource, parsed.active);
         } else if (isScrollMessage(parsed)) {

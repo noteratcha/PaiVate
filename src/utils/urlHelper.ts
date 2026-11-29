@@ -1,4 +1,4 @@
-import { SearchEngine } from '../types';
+import type { SearchEngine } from '../types';
 
 const PROTOCOL_REGEX = /^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//;
 const DOMAIN_LIKE_REGEX =

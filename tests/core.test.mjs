@@ -1,0 +1,204 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  buildSearchUrl,
+  getDisplayHost,
+  getFaviconUrl,
+  isDownloadableUrl,
+  isExternalScheme,
+  isSecureUrl,
+  resolveInputToUrl,
+} from '../src/utils/urlHelper.ts';
+import {
+  AD_BLOCK_INJECTED_JS,
+  SCROLL_DETECTION_INJECTED_JS,
+  shouldBlockRequest,
+} from '../src/utils/adBlockRules.ts';
+import { clampSplitRatio, DEFAULT_SPLIT_RATIO } from '../src/utils/splitRatio.ts';
+import { MAX_MOUNTED_TABS, updateMountedTabPool } from '../src/utils/tabPool.ts';
+import {
+  buildFindInPageJS,
+  CLEAR_FIND_JS,
+  FIND_NEXT_JS,
+  FIND_PREV_JS,
+} from '../src/utils/findInPageHelper.ts';
+import { SCROLL_TO_TOP_ON_OPEN_JS } from '../src/utils/pageHelper.ts';
+import {
+  AUTO_UNMUTE_INJECTED_JS,
+  BACKGROUND_AUDIO_INJECTED_JS,
+} from '../src/utils/mediaHelper.ts';
+import { getContainFullscreenJS } from '../src/utils/fullscreenHelper.ts';
+import { getTranslations } from '../src/i18n/translations.ts';
+
+describe('urlHelper', () => {
+  it('resolves full URLs, bare domains, IPs, and search queries', () => {
+    assert.equal(resolveInputToUrl('', 'google'), '');
+    assert.equal(resolveInputToUrl('   ', 'google'), '');
+    assert.equal(
+      resolveInputToUrl('https://youtube.com/watch?v=1', 'google'),
+      'https://youtube.com/watch?v=1'
+    );
+    assert.equal(
+      resolveInputToUrl('example.com/path', 'google'),
+      'https://example.com/path'
+    );
+    assert.equal(
+      resolveInputToUrl('localhost:8081', 'duckduckgo'),
+      'https://localhost:8081'
+    );
+    assert.equal(
+      resolveInputToUrl('192.168.1.1', 'google'),
+      'https://192.168.1.1'
+    );
+    assert.equal(
+      resolveInputToUrl('ก๋วยเตี๋ยว เรือ', 'google'),
+      'https://www.google.com/search?q=' + encodeURIComponent('ก๋วยเตี๋ยว เรือ')
+    );
+    assert.equal(
+      resolveInputToUrl('privacy browser', 'duckduckgo'),
+      'https://duckduckgo.com/?q=privacy%20browser'
+    );
+    assert.equal(
+      buildSearchUrl('  paivate  ', 'duckduckgo'),
+      'https://duckduckgo.com/?q=paivate'
+    );
+  });
+
+  it('detects HTTPS, display host, and favicons cleanly', () => {
+    assert.equal(isSecureUrl('https://paivate.vercel.app'), true);
+    assert.equal(isSecureUrl('HTTPS://EXAMPLE.COM'), true);
+    assert.equal(isSecureUrl('http://example.com'), false);
+    assert.equal(getDisplayHost('https://www.youtube.com/watch?v=abc'), 'youtube.com');
+    assert.equal(getDisplayHost(''), '');
+    assert.equal(
+      getFaviconUrl('https://maps.google.com/maps'),
+      'https://www.google.com/s2/favicons?sz=64&domain=maps.google.com'
+    );
+    assert.equal(getFaviconUrl('about:blank'), undefined);
+  });
+
+  it('classifies external schemes and downloadable file links', () => {
+    assert.equal(isExternalScheme('https://google.com'), false);
+    assert.equal(isExternalScheme('http://example.com'), false);
+    assert.equal(isExternalScheme('about:blank'), false);
+    assert.equal(isExternalScheme('tel:0812345678'), true);
+    assert.equal(isExternalScheme('mailto:hi@paivate.app'), true);
+    assert.equal(isExternalScheme('line://ti/p/abc'), true);
+    assert.equal(isExternalScheme('sidestore://source?url=https://paivate.vercel.app/source.json'), true);
+
+    assert.equal(isDownloadableUrl('https://paivate.vercel.app/downloads/PaiVate-v1.0.0-unsigned.ipa'), true);
+    assert.equal(isDownloadableUrl('https://example.com/report.PDF?token=123'), true);
+    assert.equal(isDownloadableUrl('https://example.com/article.html'), false);
+  });
+});
+
+describe('adBlockRules', () => {
+  it('blocks known ad/tracker domains and subdomains while allowing clean sites', () => {
+    assert.equal(shouldBlockRequest('https://doubleclick.net/pixel'), true);
+    assert.equal(shouldBlockRequest('https://stats.g.doubleclick.net/r/collect'), true);
+    assert.equal(shouldBlockRequest('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'), true);
+    assert.equal(shouldBlockRequest('https://www.google-analytics.com/g/collect'), true);
+
+    assert.equal(shouldBlockRequest('https://www.youtube.com/watch?v=123'), false);
+    assert.equal(shouldBlockRequest('https://maps.google.com/'), false);
+    assert.equal(shouldBlockRequest('https://paivate.vercel.app/'), false);
+    assert.equal(shouldBlockRequest('tel:12345'), false);
+    assert.equal(shouldBlockRequest('not a url'), false);
+  });
+});
+
+describe('splitRatio', () => {
+  it('clamps values to [0.25, 0.75] and falls back on non-finite numbers', () => {
+    assert.equal(DEFAULT_SPLIT_RATIO, 0.6);
+    assert.equal(clampSplitRatio(0.5), 0.5);
+    assert.equal(clampSplitRatio(0.1), 0.25);
+    assert.equal(clampSplitRatio(0.95), 0.75);
+    assert.equal(clampSplitRatio(Number.NaN), DEFAULT_SPLIT_RATIO);
+    assert.equal(clampSplitRatio(Number.POSITIVE_INFINITY), DEFAULT_SPLIT_RATIO);
+  });
+});
+
+describe('tabPool (MRU mounted WebViews + Private burn safety)', () => {
+  it('keeps active tab first, caps at MAX_MOUNTED_TABS, and ignores blank tabs', () => {
+    const tabs = [
+      { id: 't1', url: 'https://youtube.com' },
+      { id: 't2', url: 'https://google.com' },
+      { id: 't3', url: 'https://wikipedia.org' },
+      { id: 't4', url: 'https://github.com' },
+      { id: 't5', url: 'https://paivate.vercel.app' },
+      { id: 't6', url: '' },
+    ];
+
+    let pool = updateMountedTabPool([], 't1', tabs);
+    assert.deepEqual(pool, ['t1']);
+
+    pool = updateMountedTabPool(pool, 't2', tabs);
+    pool = updateMountedTabPool(pool, 't3', tabs);
+    pool = updateMountedTabPool(pool, 't4', tabs);
+    assert.deepEqual(pool, ['t4', 't3', 't2', 't1']);
+    assert.equal(pool.length, MAX_MOUNTED_TABS);
+
+    // Adding a 5th active tab evicts the least-recently-used tab (t1)
+    pool = updateMountedTabPool(pool, 't5', tabs);
+    assert.deepEqual(pool, ['t5', 't4', 't3', 't2']);
+
+    // Blank Speed Dial tab (t6) is never added to the WebView pool
+    pool = updateMountedTabPool(pool, 't6', tabs);
+    assert.deepEqual(pool, ['t5', 't4', 't3', 't2']);
+  });
+
+  it('immediately removes closed or Quick-Burned private tabs from the pool', () => {
+    const beforeBurn = [
+      { id: 'normal_1', url: 'https://youtube.com' },
+      { id: 'priv_1', url: 'https://duckduckgo.com' },
+      { id: 'priv_2', url: 'https://example.com' },
+    ];
+    let pool = updateMountedTabPool(['priv_1', 'normal_1'], 'priv_2', beforeBurn);
+    assert.deepEqual(pool, ['priv_2', 'priv_1', 'normal_1']);
+
+    // Simulate Quick Burn: private tabs wiped from store
+    const afterBurn = [{ id: 'normal_1', url: 'https://youtube.com' }];
+    pool = updateMountedTabPool(pool, 'normal_1', afterBurn);
+    assert.deepEqual(pool, ['normal_1']);
+  });
+});
+
+describe('injected WebView JS syntax & escaping', () => {
+  it('compiles all injected scripts without syntax errors', () => {
+    const scripts = [
+      ['AD_BLOCK_INJECTED_JS', AD_BLOCK_INJECTED_JS],
+      ['SCROLL_DETECTION_INJECTED_JS', SCROLL_DETECTION_INJECTED_JS],
+      ['SCROLL_TO_TOP_ON_OPEN_JS', SCROLL_TO_TOP_ON_OPEN_JS],
+      ['AUTO_UNMUTE_INJECTED_JS', AUTO_UNMUTE_INJECTED_JS],
+      ['BACKGROUND_AUDIO_INJECTED_JS', BACKGROUND_AUDIO_INJECTED_JS],
+      ['getContainFullscreenJS(true, false)', getContainFullscreenJS(true, false)],
+      ['getContainFullscreenJS(false, true)', getContainFullscreenJS(false, true)],
+      ['FIND_NEXT_JS', FIND_NEXT_JS],
+      ['FIND_PREV_JS', FIND_PREV_JS],
+      ['CLEAR_FIND_JS', CLEAR_FIND_JS],
+      ['buildFindInPageJS(special chars)', buildFindInPageJS('ไปเวท "quote" \'single\' \\slash\\ (regex)*')],
+    ];
+
+    for (const [label, script] of scripts) {
+      assert.doesNotThrow(() => new Function(script), `Syntax error in ${label}`);
+    }
+  });
+});
+
+describe('i18n translations parity (th & en)', () => {
+  it('has identical keys and non-empty strings in Thai and English', () => {
+    const th = getTranslations('th');
+    const en = getTranslations('en');
+    const thKeys = Object.keys(th).sort();
+    const enKeys = Object.keys(en).sort();
+    assert.deepEqual(thKeys, enKeys);
+
+    for (const key of thKeys) {
+      assert.equal(typeof th[key], 'string', `th.${key} must be string`);
+      assert.equal(typeof en[key], 'string', `en.${key} must be string`);
+      assert.ok(th[key].trim().length > 0, `th.${key} must not be empty`);
+      assert.ok(en[key].trim().length > 0, `en.${key} must not be empty`);
+    }
+  });
+});

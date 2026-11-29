@@ -7,6 +7,7 @@ import {
   Columns2,
   Monitor,
   RotateCw,
+  Search,
   Settings,
   Share2,
   Smartphone,
@@ -28,6 +29,7 @@ interface PageMenuModalProps {
   onShare: () => void;
   onToggleBookmark: () => void;
   onToggleDesktopMode: () => void;
+  onFindInPage: () => void;
   onReload: () => void;
   onOpenBookmarks: () => void;
   onOpenHistory: () => void;
@@ -47,6 +49,7 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
   onShare,
   onToggleBookmark,
   onToggleDesktopMode,
+  onFindInPage,
   onReload,
   onOpenBookmarks,
   onOpenHistory,
@@ -119,6 +122,23 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
                 )}
                 <Text style={[styles.rowText, { color: theme.text }]}>
                   {isDesktopMode ? t.mobileSite : t.desktopSite}
+                </Text>
+              </Pressable>
+
+              <View
+                style={[styles.divider, { backgroundColor: theme.border }]}
+              />
+
+              <Pressable
+                onPress={() => {
+                  onClose();
+                  onFindInPage();
+                }}
+                style={styles.row}
+              >
+                <Search size={20} color={theme.text} />
+                <Text style={[styles.rowText, { color: theme.text }]}>
+                  {t.findInPage}
                 </Text>
               </Pressable>
 
