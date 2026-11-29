@@ -35,6 +35,7 @@ import {
 } from '../utils/adBlockRules';
 import { devLog } from '../utils/devLog';
 import { getContainFullscreenJS } from '../utils/fullscreenHelper';
+import { SCROLL_TO_TOP_ON_OPEN_JS } from '../utils/pageHelper';
 import {
   AUTO_UNMUTE_INJECTED_JS,
   BACKGROUND_AUDIO_INJECTED_JS,
@@ -189,6 +190,8 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
     // is created (webViewKey), not only from the first mount (BUG-016).
     const containRef = useRef(containFullscreen);
     containRef.current = containFullscreen;
+    // webViewKey whose first load has already been scrolled to the top.
+    const scrolledTopForKeyRef = useRef<string | null>(null);
     const beforeContentJS = useMemo(() => {
       const fullscreenJS = getContainFullscreenJS(containRef.current, __DEV__);
       const base = `${fullscreenJS}\n${AUTO_UNMUTE_INJECTED_JS}`;
@@ -393,6 +396,12 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
             // in contained fullscreen (no blind reset that pops the bars back
             // over a playing video).
             syncContainFullscreen();
+            // First load of this WebView (app open / tab switch / remount):
+            // start at the top so e.g. the YouTube player is ready to play.
+            if (scrolledTopForKeyRef.current !== webViewKey) {
+              scrolledTopForKeyRef.current = webViewKey;
+              webViewRef.current?.injectJavaScript(SCROLL_TO_TOP_ON_OPEN_JS);
+            }
           }}
           onShouldStartLoadWithRequest={handleShouldStartLoad}
           onFileDownload={handleFileDownload}
