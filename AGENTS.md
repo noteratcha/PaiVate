@@ -136,6 +136,15 @@ Follow this checklist every session so Claude and Gemini can hand off work clean
    - Keep diffs focused and modular; avoid unrelated formatting churn across untouched files.
    - **Bug & Fix Logging (Mandatory):** Whenever you discover, troubleshoot, or fix a bug (code, WebView, build, or tooling), log it in `docs/BUG_LOG.md` with: **Bug ID, Date/AI, Files, Status, Symptom & Root Cause, Fix Attempted/Applied, and Outcome** (including failed attempts so the next AI knows what didn't work).
 3. **Before finishing / handing off:**
-   - Run `.\scripts\sync-build.ps1 -Check` and confirm **0 TypeScript errors**.
+   - Run `.\scripts\sync-build.ps1 -Check` and `npm test` and confirm **0 TypeScript errors** and all tests pass.
    - Update `docs/PROGRESS.md` (status checkboxes + a new row in the **AI Session Handoff Log** with date, AI tool/model, summary, verification status, and next step) and update `docs/BUG_LOG.md` if any bug was found or fixed.
    - Commit cohesive changes in Git using conventional commit prefixes (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`) when appropriate, or clearly state uncommitted changes in the handoff note.
+
+---
+
+## 6. Owner Deployment & Distribution Preferences (Permanent — Do Not Re-Ask)
+
+- **iPhone Installation Channel (Standalone App, Free \$0):** The owner installs **PaiVate** on their iPhone as a **standalone native `.ipa` app** via **SideStore** (`iLoader` on Windows + `LocalDevVPN` on iPhone) — **NOT** Expo Go for daily use and **NOT** a paid Apple Developer account. Do not re-ask which iPhone installation method the owner prefers.
+- **Unsigned `.ipa` Build Pipeline:** Built free on GitHub Actions (`.github/workflows/build-ios-ipa.yml`, `runs-on: macos-26`, `PAIVATE_SIDELOAD=1` so `plugins/withCarPlay.js` omits the restricted `com.apple.developer.carplay-audio` entitlement while keeping Background Audio).
+- **Web Download Portal & SideStore Source:** Hosted on Vercel project `paivate` (`noteratchas-projects`) at `https://paivate.vercel.app` (direct `.ipa` at `/downloads/PaiVate-v<version>-unsigned.ipa`, SideStore feed at `/source.json`). Always deploy updates via `.\scripts\deploy-download-site.ps1 -IpaPath "<path-to-ipa>"` (stages in `%LOCALAPPDATA%\PaiVate\download-site` to avoid Google Drive locks).
+- **Android Status:** ON HOLD until the owner explicitly asks to resume Android / AION V AI Box work.
