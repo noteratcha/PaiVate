@@ -247,3 +247,15 @@
   1. [Claude 2026-11-29] `devLog.ts`: flag `sinkEnabled` — fetch ล้มเหลวครั้งแรกปิด forwarding และพิมพ์แจ้งเตือน**ครั้งเดียว** (`forwarding disabled until reload`) · `console.log` ยังทำงานปกติ · ต้องการใช้ sink ให้เปิด server ก่อนแล้ว Reload แอป
   2. เพิ่ม string `menu` (`th: 'เมนู'`, `en: 'Menu'`) ใน `TranslationStrings` และใช้เป็น `accessibilityLabel` ปุ่ม ☰ ใน `BottomToolbar` · ลบ `mapsPaneTitle` ที่ไม่ได้ใช้ออกจาก interface และทั้ง 2 ภาษา
 - **ผลลัพธ์:** `.\scripts\sync-build.ps1 -Check` 0 errors · BottomToolbar ยังแสดงตลอด (ไม่แตะ logic การแสดงผล)
+
+---
+
+### BUG-020 — GitHub Actions สร้าง `.ipa` รอบที่ 1 ล้มเหลวที่ `ExpoModulesJSI` xcframework (exit code 65)
+- **วันที่ / AI:** 2026-11-29 11:20 · Gemini (Antigravity)
+- **ไฟล์ที่เกี่ยวข้อง:** `.github/workflows/build-ios-ipa.yml`
+- **สถานะ:** `Needs Retest 🔄` (รอทดสอบ Build #2 บน GitHub Actions)
+- **อาการ & สาเหตุ:** GitHub Actions Run #1 (`46223160692`) ล้มเหลวในขั้นตอน `Build unsigned Release .app (iphoneos)` ด้วย `exit code 65` ที่ `PhaseScriptExecution [CP-User] Build ExpoModulesJSI xcframework` · ตรวจสอบ `node_modules/expo-modules-jsi/apple/Package.swift` บรรทัดที่ 1 พบว่ากำหนด `// swift-tools-version: 6.2` (Expo SDK 58 ต้องใช้ **Xcode 26.4+ / Swift 6.2+**) แต่เวิร์กโฟลว์ตั้ง `runs-on: macos-15` ซึ่งค่าเริ่มต้นเป็น **Xcode 16.4 (Swift 6.1)** จึงคอมไพล์ `ExpoModulesJSI` ไม่ได้
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. เปลี่ยน runner จาก `macos-15` → **`macos-26`** (Apple Silicon arm64, ค่าเริ่มต้นเป็น Xcode 26.6 / Swift 6.2+ ฟรีสำหรับ Public repo) และอัปเดตคีย์ CocoaPods cache เป็น `pods-macos26-*` เพื่อไม่ให้ดึงแคชเก่าจาก `macos-15`
+  2. เพิ่มขั้นตอน `Verify Xcode & Swift toolchain` พิมพ์เวอร์ชัน Xcode/Swift/Node ใน log และเพิ่มสรุป error ท้าย log (`grep` จาก `/tmp/xcodebuild.log`) หาก `xcodebuild` ล้มเหลวในอนาคตจะได้เห็นสาเหตุทันที
+- **ผลลัพธ์:** อัปเดตและ push ขึ้น `origin/main` แล้ว รอผู้ใช้กดรัน GitHub Actions Build #2 เพื่อยืนยันการออกไฟล์ `.ipa`

@@ -16,7 +16,9 @@ on:
 jobs:
   build-ios-ipa:
     name: Build Unsigned .ipa (macOS)
-    runs-on: macos-15
+    # Expo SDK 58 (ExpoModulesJSI Package.swift) requires swift-tools-version 6.2 / Xcode 26.4+.
+    # macos-15 defaults to Xcode 16.4 (Swift 6.1) and fails building ExpoModulesJSI.xcframework.
+    runs-on: macos-26
     timeout-minutes: 45
 
     env:
@@ -34,6 +36,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+
+      - name: Verify Xcode & Swift toolchain
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          xcode-select -p
+          xcodebuild -version
+          xcrun swiftc --version
+          which node && node -v
 
       - name: Read app metadata
         id: meta
@@ -75,9 +85,9 @@ jobs:
           path: |
             ios/Pods
             ~/Library/Caches/CocoaPods
-          key: pods-macos15-${{ hashFiles('ios/Podfile.lock', 'ios/Podfile', 'package.json') }}
+          key: pods-macos26-${{ hashFiles('ios/Podfile.lock', 'ios/Podfile', 'package.json') }}
           restore-keys: |
-            pods-macos15-
+            pods-macos26-
 
       - name: Install CocoaPods
         working-directory: ios
@@ -94,6 +104,7 @@ jobs:
           SCHEME=$(basename "$WORKSPACE" .xcworkspace)
           echo "Workspace: $WORKSPACE | Scheme: $SCHEME"
 
+          set +e
           xcodebuild \
             -workspace "$WORKSPACE" \
             -scheme "$SCHEME" \
@@ -105,7 +116,15 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGN_ENTITLEMENTS="" \
             DEVELOPMENT_TEAM="" \
-            build
+            build 2>&1 | tee /tmp/xcodebuild.log
+          BUILD_EXIT=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$BUILD_EXIT" -ne 0 ]; then
+            echo "===== XCODEBUILD FAILURE SUMMARY (exit $BUILD_EXIT) ====="
+            grep -nE "(error:|fatal error:|BUILD FAILED|ExpoModulesJSI|Script-)" /tmp/xcodebuild.log | tail -n 80 || true
+            exit "$BUILD_EXIT"
+          fi
 
       - name: Package unsigned .ipa
         id: pack
