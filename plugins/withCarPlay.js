@@ -116,7 +116,31 @@ function withCarPlayXcodeProject(config) {
   });
 }
 
+/**
+ * Ensures UIBackgroundModes includes "audio" even in free sideload builds.
+ */
+function withBackgroundAudioPlist(config) {
+  return withInfoPlist(config, (cfg) => {
+    const plist = cfg.modResults;
+    const existingModes = Array.isArray(plist.UIBackgroundModes)
+      ? plist.UIBackgroundModes
+      : [];
+    if (!existingModes.includes('audio')) {
+      plist.UIBackgroundModes = [...existingModes, 'audio'];
+    }
+    return cfg;
+  });
+}
+
 module.exports = function withCarPlay(config) {
+  // Free sideloading (AltStore / SideStore with a free Apple ID) cannot sign
+  // the restricted `com.apple.developer.carplay-audio` entitlement. When
+  // PAIVATE_SIDELOAD=1 is set (used by the GitHub Actions unsigned IPA build),
+  // keep Background Audio in Info.plist but omit the CarPlay entitlement/scene.
+  if (process.env.PAIVATE_SIDELOAD === '1') {
+    return withBackgroundAudioPlist(config);
+  }
+
   config = withCarPlayEntitlement(config);
   config = withCarPlayInfoPlist(config);
   config = withCarPlaySourceFile(config);

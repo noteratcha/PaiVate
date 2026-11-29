@@ -1,0 +1,138 @@
+name: Build iOS Unsigned IPA (Free Sideload)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ios_bundle_id:
+        description: 'Optional override for iOS bundleIdentifier (leave blank to use app.json)'
+        required: false
+        default: ''
+      clean_cache:
+        description: 'Disable npm / CocoaPods cache for a completely fresh build'
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  build-ios-ipa:
+    name: Build Unsigned .ipa (macOS)
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    env:
+      # Omit restricted CarPlay entitlement so free Apple IDs (AltStore / SideStore) can sign cleanly.
+      PAIVATE_SIDELOAD: '1'
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+      CI: 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Read app metadata
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version || '1.0.0'")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Building PaiVate v$VERSION (unsigned iOS .ipa)"
+
+      - name: Optional bundleIdentifier override
+        if: ${{ inputs.ios_bundle_id != '' }}
+        env:
+          OVERRIDE_BUNDLE_ID: ${{ inputs.ios_bundle_id }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const cfg = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            cfg.expo.ios.bundleIdentifier = process.env.OVERRIDE_BUNDLE_ID;
+            fs.writeFileSync('app.json', JSON.stringify(cfg, null, 2) + '\n');
+          "
+
+      - name: Install JavaScript dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Verify TypeScript (tsc --noEmit)
+        run: npx tsc --noEmit
+
+      - name: Expo Prebuild (iOS)
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Cache CocoaPods
+        if: ${{ !inputs.clean_cache }}
+        uses: actions/cache@v4
+        with:
+          path: |
+            ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: pods-macos15-${{ hashFiles('ios/Podfile.lock', 'ios/Podfile', 'package.json') }}
+          restore-keys: |
+            pods-macos15-
+
+      - name: Install CocoaPods
+        working-directory: ios
+        run: pod install --repo-update
+
+      - name: Build unsigned Release .app (iphoneos)
+        run: |
+          set -euo pipefail
+          WORKSPACE=$(find ios -maxdepth 1 -name "*.xcworkspace" | head -n 1)
+          if [ -z "$WORKSPACE" ]; then
+            echo "ERROR: No .xcworkspace found in ios/"
+            exit 1
+          fi
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          echo "Workspace: $WORKSPACE | Scheme: $SCHEME"
+
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package unsigned .ipa
+        id: pack
+        run: |
+          set -euo pipefail
+          APP_PATH=$(find ios/build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: Built .app bundle not found"
+            exit 1
+          fi
+          echo "Found app bundle: $APP_PATH"
+
+          # Remove any embedded provisioning profile or old signature just in case
+          rm -rf "$APP_PATH/_CodeSignature" "$APP_PATH/embedded.mobileprovision"
+
+          rm -rf Payload dist-ipa
+          mkdir -p Payload dist-ipa
+          cp -R "$APP_PATH" Payload/
+
+          IPA_NAME="PaiVate-v${{ steps.meta.outputs.version }}-unsigned.ipa"
+          zip -r -y "dist-ipa/$IPA_NAME" Payload >/dev/null
+          ls -lh "dist-ipa/$IPA_NAME"
+          echo "ipa_name=$IPA_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Upload unsigned .ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PaiVate-iOS-v${{ steps.meta.outputs.version }}-unsigned-ipa
+          path: dist-ipa/*.ipa
+          retention-days: 30
