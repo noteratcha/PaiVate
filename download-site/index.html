@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>PaiVate (ไปเวท) — ดาวน์โหลด iOS .ipa</title>
+  <meta name="description" content="ดาวน์โหลด PaiVate (ไปเวท) v1.0.0 ไฟล์ .ipa สำหรับ iPhone ผ่าน SideStore / AltStore ฟรี" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/icon.png" />
+  <style>
+    :root {
+      --bg: #0B1120;
+      --bg-elevated: #111C33;
+      --surface: #16223A;
+      --surface-hover: #1E2E4D;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-accent: rgba(34, 197, 94, 0.42);
+      --text: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --accent: #22C55E;
+      --accent-hover: #16A34A;
+      --accent-soft: rgba(34, 197, 94, 0.14);
+      --violet: #8B5CF6;
+      --violet-soft: rgba(139, 92, 246, 0.16);
+      --shadow: 0 20px 50px rgba(2, 6, 23, 0.55);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Noto Sans Thai", "Sarabun", sans-serif;
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(34, 197, 94, 0.16), transparent 60%),
+        radial-gradient(700px 460px at 90% 5%, rgba(139, 92, 246, 0.14), transparent 58%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 20px 18px 64px;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      gap: 12px;
+    }
+
+    .topbar-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .mini-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--border-accent);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: -0.04em;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .lang-btn.active {
+      background: var(--accent);
+      color: #052E16;
+    }
+
+    /* Hero Card */
+    .hero-card {
+      background: linear-gradient(160deg, rgba(22, 34, 58, 0.92), rgba(15, 23, 42, 0.96));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 32px 24px 28px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), var(--violet), transparent);
+      opacity: 0.85;
+    }
+
+    .logo-wrap {
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 18px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #0F172A, #1E293B);
+      border: 1.5px solid var(--border-accent);
+      box-shadow: 0 12px 30px rgba(34, 197, 94, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      color: var(--accent);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.1);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .pill.green {
+      background: var(--accent-soft);
+      border-color: var(--border-accent);
+      color: #86EFAC;
+    }
+
+    .pill.violet {
+      background: var(--violet-soft);
+      border-color: rgba(139, 92, 246, 0.4);
+      color: #DDD6FE;
+    }
+
+    h1 {
+      font-size: clamp(26px, 5vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 15px;
+      max-width: 540px;
+      margin: 0 auto 26px;
+    }
+
+    /* Buttons */
+    .cta-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 440px;
+      margin: 0 auto;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #22C55E, #16A34A);
+      color: #032210;
+      box-shadow: 0 10px 26px rgba(34, 197, 94, 0.32);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #4ADE80, #22C55E);
+      box-shadow: 0 12px 30px rgba(34, 197, 94, 0.42);
+    }
+
+    .btn-secondary-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-violet {
+      background: var(--violet-soft);
+      border-color: rgba(139, 92, 246, 0.42);
+      color: #EDE9FE;
+      font-size: 14px;
+      padding: 12px 14px;
+    }
+
+    .btn-violet:hover {
+      background: rgba(139, 92, 246, 0.26);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--border);
+      color: var(--text);
+      font-size: 14px;
+      padding: 12px 14px;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(148, 163, 184, 0.34);
+    }
+
+    .file-meta {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      text-align: center;
+    }
+
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .meta-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .meta-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .sha-bar {
+      margin-top: 14px;
+      background: rgba(11, 17, 32, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .sha-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sha-text strong {
+      color: var(--text-muted);
+      margin-right: 6px;
+    }
+
+    .copy-mini {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .copy-mini:hover {
+      background: var(--surface-hover);
+    }
+
+    /* Sections */
+    .section {
+      margin-top: 24px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px 20px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: rgba(11, 17, 32, 0.55);
+      border: 1px solid var(--border);
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      border: 1px solid var(--border-accent);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .step-body h3 {
+      font-size: 14.5px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .step-body p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .step-body a {
+      color: #86EFAC;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .note-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--violet-soft);
+      border: 1px solid rgba(139, 92, 246, 0.32);
+      font-size: 13px;
+      color: #E9D5FF;
+    }
+
+    /* Features grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .feature-item {
+      background: rgba(11, 17, 32, 0.55);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .feature-icon {
+      font-size: 20px;
+      margin-bottom: 6px;
+      display: inline-block;
+    }
+
+    .feature-item h3 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .feature-item p {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    footer a {
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      color: var(--text);
+      text-decoration: underline;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #052E16;
+      border: 1px solid var(--accent);
+      color: #DCFCE7;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 999;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 560px) {
+      .hero-card {
+        padding: 26px 18px 22px;
+      }
+      .btn-secondary-row,
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+      .file-meta {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      .meta-value {
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="topbar-brand" href="/">
+        <span class="mini-badge">PV</span>
+        <span>PaiVate</span>
+      </a>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button class="lang-btn active" id="btn-th" type="button">ไทย</button>
+        <button class="lang-btn" id="btn-en" type="button">EN</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero-card">
+        <div class="logo-wrap" aria-hidden="true">PV</div>
+
+        <div class="pill-row">
+          <span class="pill green" data-i18n="pillVersion">v1.0.0 · พร้อมดาวน์โหลด</span>
+          <span class="pill" data-i18n="pillPlatform">iOS 16.4+ · Unsigned .ipa</span>
+          <span class="pill violet" data-i18n="pillFree">SideStore ฟรี 0 บาท</span>
+        </div>
+
+        <h1 data-i18n="heroTitle">PaiVate (ไปเวท)</h1>
+        <p class="subtitle" data-i18n="heroSubtitle">
+          เบราว์เซอร์มือถือมินิมอลที่เน้นความเป็นส่วนตัว มาพร้อม Split Screen (YouTube + Google Maps), Ad Blocker, Face ID และ Quick Burn
+        </p>
+
+        <div class="cta-group">
+          <a
+            class="btn btn-primary"
+            href="/downloads/PaiVate-v1.0.0-unsigned.ipa"
+            download="PaiVate-v1.0.0-unsigned.ipa"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span data-i18n="downloadBtn">ดาวน์โหลด PaiVate-v1.0.0-unsigned.ipa</span>
+          </a>
+
+          <div class="btn-secondary-row">
+            <a class="btn btn-violet" id="sidestore-btn" href="#">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="16"></line>
+                <line x1="8" y1="12" x2="16" y2="12"></line>
+              </svg>
+              <span data-i18n="addSideStore">เพิ่มเข้า SideStore</span>
+            </a>
+
+            <button class="btn btn-ghost" id="copy-source-btn" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span data-i18n="copySource">คัดลอก Source URL</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="file-meta">
+          <div class="meta-item">
+            <span class="meta-label" data-i18n="metaVersionLabel">เวอร์ชัน</span>
+            <span class="meta-value">1.0.0 (Build 1)</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label" data-i18n="metaSizeLabel">ขนาดไฟล์</span>
+            <span class="meta-value">11.2 MB</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label" data-i18n="metaDateLabel">วันที่สร้าง</span>
+            <span class="meta-value">2026-11-29</span>
+          </div>
+        </div>
+
+        <div class="sha-bar">
+          <div class="sha-text" title="SHA-256 Checksum">
+            <strong>SHA-256</strong>
+            <span id="sha-value">99fda01628c29c003c71bd8087b35d9fe7bcb7584e39235aecfe576114cd48f2</span>
+          </div>
+          <button class="copy-mini" id="copy-sha-btn" type="button" data-i18n="copyBtn">คัดลอก</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <h2 class="section-title" data-i18n="installTitle">📱 วิธีติดตั้งลง iPhone ด้วย SideStore (ฟรี 0 บาท)</h2>
+        </div>
+
+        <div class="steps">
+          <div class="step">
+            <span class="step-num">1</span>
+            <div class="step-body">
+              <h3 data-i18n="step1Title">เตรียม SideStore บน iPhone (ทำครั้งเดียว)</h3>
+              <p data-i18n="step1Desc">
+                ติดตั้ง <a href="https://sidestore.io" target="_blank" rel="noopener noreferrer">SideStore</a> ผ่าน <strong>iLoader</strong> บนคอม และลงแอป <strong>LocalDevVPN</strong> จาก App Store บน iPhone
+              </p>
+            </div>
+          </div>
+
+          <div class="step">
+            <span class="step-num">2</span>
+            <div class="step-body">
+              <h3 data-i18n="step2Title">เปิดสิทธิ์ Trust &amp; Developer Mode</h3>
+              <p data-i18n="step2Desc">
+                ไปที่ <strong>การตั้งค่า → ทั่วไป → VPN และการจัดการอุปกรณ์</strong> กด <strong>เชื่อถือ (Trust)</strong> และเปิด <strong>ความเป็นส่วนตัวและความปลอดภัย → โหมดนักพัฒนา (Developer Mode)</strong>
+              </p>
+            </div>
+          </div>
+
+          <div class="step">
+            <span class="step-num">3</span>
+            <div class="step-body">
+              <h3 data-i18n="step3Title">เปิด LocalDevVPN แล้วติดตั้ง PaiVate</h3>
+              <p data-i18n="step3Desc">
+                ต่อ Wi-Fi เปิด <strong>LocalDevVPN → Connect</strong> จากนั้นเลือกอย่างใดอย่างหนึ่ง: กดปุ่ม <strong>ดาวน์โหลด .ipa</strong> ด้านบนแล้วนำเข้าใน SideStore (แท็บ My Apps → <strong>+</strong>) หรือกด <strong>เพิ่มเข้า SideStore</strong> เพื่อติดตั้งและอัปเดตได้ใน 1 แตะ
+              </p>
+            </div>
+          </div>
+
+          <div class="step">
+            <span class="step-num">4</span>
+            <div class="step-body">
+              <h3 data-i18n="step4Title">รีเฟรชไร้สายทุก 7 วันบน iPhone เอง</h3>
+              <p data-i18n="step4Desc">
+                หลังติดตั้งเสร็จสามารถปิด LocalDevVPN ใช้งานปกติได้เลย และทุก ๆ 6–7 วันค่อยเปิด LocalDevVPN → เข้า SideStore กด <strong>Refresh All</strong> (~10 วินาที ไม่ต้องต่อคอม)
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="note-box" data-i18n="sideloadNote">
+          <strong>หมายเหตุสำหรับบัญชี Apple ID ฟรี:</strong> บิลด์นี้ตั้งค่า <code>PAIVATE_SIDELOAD=1</code> เพื่อถอดสิทธิ์ CarPlay แบบจำกัดออกให้เซ็นด้วยบัญชีฟรีได้สมบูรณ์ แต่ Background Audio, AirPlay, Split Screen, Face ID และฟีเจอร์ทั้งหมดบน iPhone ทำงานครบ 100%
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <h2 class="section-title" data-i18n="featuresTitle">✨ ความสามารถเด่นใน v1.0.0</h2>
+        </div>
+
+        <div class="features-grid">
+          <div class="feature-item">
+            <span class="feature-icon" aria-hidden="true">🪟</span>
+            <h3 data-i18n="feat1Title">Split Screen Pro</h3>
+            <p data-i18n="feat1Desc">เปิด YouTube คู่กับ Google Maps พร้อมกัน ขยายเต็มจอเฉพาะฝั่งวิดีโอได้โดยไม่ทับแผนที่</p>
+          </div>
+          <div class="feature-item">
+            <span class="feature-icon" aria-hidden="true">🛡️</span>
+            <h3 data-i18n="feat2Title">Private Mode + Quick Burn</h3>
+            <p data-i18n="feat2Desc">แยกแท็บส่วนตัวในหน่วยความจำ 100% ไม่เก็บประวัติ ล้างทุกอย่างหมดจดใน 1 แตะ</p>
+          </div>
+          <div class="feature-item">
+            <span class="feature-icon" aria-hidden="true">🚫</span>
+            <h3 data-i18n="feat3Title">Ad &amp; Tracker Blocker</h3>
+            <p data-i18n="feat3Desc">บล็อกโดเมนโฆษณาและตัวติดตามในตัว โหลดเว็บเร็ว สะอาดตา ประหยัดดาต้า</p>
+          </div>
+          <div class="feature-item">
+            <span class="feature-icon" aria-hidden="true">🎧</span>
+            <h3 data-i18n="feat4Title">Background Audio &amp; Face ID</h3>
+            <p data-i18n="feat4Desc">รองรับเสียงพื้นหลังและ AirPlay พร้อมล็อกแอปด้วย Face ID และเบลอหน้าจออัตโนมัติเมื่อสลับแอป</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-links">
+        <a href="https://github.com/noteratcha/PaiVate" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        <a href="/source.json" target="_blank" rel="noopener noreferrer">SideStore source.json</a>
+        <a href="https://sidestore.io" target="_blank" rel="noopener noreferrer">SideStore.io</a>
+      </div>
+      <div data-i18n="footerCopy">PaiVate (ไปเวท) · Built automatically via GitHub Actions (macOS-26 / Expo SDK 58)</div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const origin = window.location.origin;
+      const sourceUrl = origin + "/source.json";
+      const sideStoreBtn = document.getElementById("sidestore-btn");
+      sideStoreBtn.href = "sidestore://source?url=" + encodeURIComponent(sourceUrl);
+
+      const translations = {
+        th: {
+          pillVersion: "v1.0.0 · พร้อมดาวน์โหลด",
+          pillPlatform: "iOS 16.4+ · Unsigned .ipa",
+          pillFree: "SideStore ฟรี 0 บาท",
+          heroTitle: "PaiVate (ไปเวท)",
+          heroSubtitle: "เบราว์เซอร์มือถือมินิมอลที่เน้นความเป็นส่วนตัว มาพร้อม Split Screen (YouTube + Google Maps), Ad Blocker, Face ID และ Quick Burn",
+          downloadBtn: "ดาวน์โหลด PaiVate-v1.0.0-unsigned.ipa",
+          addSideStore: "เพิ่มเข้า SideStore",
+          copySource: "คัดลอก Source URL",
+          metaVersionLabel: "เวอร์ชัน",
+          metaSizeLabel: "ขนาดไฟล์",
+          metaDateLabel: "วันที่สร้าง",
+          copyBtn: "คัดลอก",
+          installTitle: "📱 วิธีติดตั้งลง iPhone ด้วย SideStore (ฟรี 0 บาท)",
+          step1Title: "เตรียม SideStore บน iPhone (ทำครั้งเดียว)",
+          step1Desc: 'ติดตั้ง <a href="https://sidestore.io" target="_blank" rel="noopener noreferrer">SideStore</a> ผ่าน <strong>iLoader</strong> บนคอม และลงแอป <strong>LocalDevVPN</strong> จาก App Store บน iPhone',
+          step2Title: "เปิดสิทธิ์ Trust & Developer Mode",
+          step2Desc: "ไปที่ <strong>การตั้งค่า → ทั่วไป → VPN และการจัดการอุปกรณ์</strong> กด <strong>เชื่อถือ (Trust)</strong> และเปิด <strong>ความเป็นส่วนตัวและความปลอดภัย → โหมดนักพัฒนา (Developer Mode)</strong>",
+          step3Title: "เปิด LocalDevVPN แล้วติดตั้ง PaiVate",
+          step3Desc: "ต่อ Wi-Fi เปิด <strong>LocalDevVPN → Connect</strong> จากนั้นกด <strong>ดาวน์โหลด .ipa</strong> ด้านบนแล้วนำเข้าใน SideStore (แท็บ My Apps → <strong>+</strong>) หรือกด <strong>เพิ่มเข้า SideStore</strong> เพื่อติดตั้งใน 1 แตะ",
+          step4Title: "รีเฟรชไร้สายทุก 7 วันบน iPhone เอง",
+          step4Desc: "หลังติดตั้งเสร็จสามารถปิด LocalDevVPN ใช้งานปกติได้เลย และทุก ๆ 6–7 วันค่อยเปิด LocalDevVPN → เข้า SideStore กด <strong>Refresh All</strong> (~10 วินาที ไม่ต้องต่อคอม)",
+          sideloadNote: "<strong>หมายเหตุสำหรับบัญชี Apple ID ฟรี:</strong> บิลด์นี้ตั้งค่า <code>PAIVATE_SIDELOAD=1</code> เพื่อถอดสิทธิ์ CarPlay แบบจำกัดออกให้เซ็นด้วยบัญชีฟรีได้สมบูรณ์ แต่ Background Audio, AirPlay, Split Screen, Face ID และฟีเจอร์ทั้งหมดบน iPhone ทำงานครบ 100%",
+          featuresTitle: "✨ ความสามารถเด่นใน v1.0.0",
+          feat1Title: "Split Screen Pro",
+          feat1Desc: "เปิด YouTube คู่กับ Google Maps พร้อมกัน ขยายเต็มจอเฉพาะฝั่งวิดีโอได้โดยไม่ทับแผนที่",
+          feat2Title: "Private Mode + Quick Burn",
+          feat2Desc: "แยกแท็บส่วนตัวในหน่วยความจำ 100% ไม่เก็บประวัติ ล้างทุกอย่างหมดจดใน 1 แตะ",
+          feat3Title: "Ad & Tracker Blocker",
+          feat3Desc: "บล็อกโดเมนโฆษณาและตัวติดตามในตัว โหลดเว็บเร็ว สะอาดตา ประหยัดดาต้า",
+          feat4Title: "Background Audio & Face ID",
+          feat4Desc: "รองรับเสียงพื้นหลังและ AirPlay พร้อมล็อกแอปด้วย Face ID และเบลอหน้าจออัตโนมัติเมื่อสลับแอป",
+          footerCopy: "PaiVate (ไปเวท) · สร้างอัตโนมัติผ่าน GitHub Actions (macOS-26 / Expo SDK 58)",
+          toastSourceCopied: "คัดลอกลิงก์ SideStore Source แล้ว!",
+          toastShaCopied: "คัดลอกค่า SHA-256 แล้ว!"
+        },
+        en: {
+          pillVersion: "v1.0.0 · Ready to Download",
+          pillPlatform: "iOS 16.4+ · Unsigned .ipa",
+          pillFree: "Free SideStore Sideload",
+          heroTitle: "PaiVate",
+          heroSubtitle: "Minimalist, privacy-first mobile browser featuring Split Screen (YouTube + Google Maps), Ad Blocker, Face ID lock, and Quick Burn.",
+          downloadBtn: "Download PaiVate-v1.0.0-unsigned.ipa",
+          addSideStore: "Add to SideStore",
+          copySource: "Copy Source URL",
+          metaVersionLabel: "Version",
+          metaSizeLabel: "File Size",
+          metaDateLabel: "Build Date",
+          copyBtn: "Copy",
+          installTitle: "📱 How to Install on iPhone via SideStore (Free)",
+          step1Title: "Set up SideStore once",
+          step1Desc: 'Install <a href="https://sidestore.io" target="_blank" rel="noopener noreferrer">SideStore</a> using <strong>iLoader</strong> on your computer, and install <strong>LocalDevVPN</strong> from the iOS App Store.',
+          step2Title: "Trust Profile & Enable Developer Mode",
+          step2Desc: "Go to <strong>Settings → General → VPN &amp; Device Management</strong> to <strong>Trust</strong> your Apple ID, then enable <strong>Privacy &amp; Security → Developer Mode</strong>.",
+          step3Title: "Connect LocalDevVPN & Install PaiVate",
+          step3Desc: "Connect to Wi-Fi, turn on <strong>LocalDevVPN</strong>, then either tap <strong>Download .ipa</strong> and import via SideStore (My Apps → <strong>+</strong>), or tap <strong>Add to SideStore</strong> for 1-tap install.",
+          step4Title: "Self-refresh wirelessly every 7 days",
+          step4Desc: "You can turn off LocalDevVPN after installing. Every 6–7 days, reconnect LocalDevVPN and tap <strong>Refresh All</strong> inside SideStore on your iPhone (no PC needed).",
+          sideloadNote: "<strong>Free Apple ID Note:</strong> Built with <code>PAIVATE_SIDELOAD=1</code> (omitting restricted CarPlay entitlement for free signing). Background Audio, AirPlay, Split Screen, Face ID, and all iPhone features work 100%.",
+          featuresTitle: "✨ Highlights in v1.0.0",
+          feat1Title: "Split Screen Pro",
+          feat1Desc: "Run YouTube alongside Google Maps with contained video fullscreen that never covers your map.",
+          feat2Title: "Private Mode + Quick Burn",
+          feat2Desc: "Strictly memory-only private tabs, zero history logging, and instant 1-tap burn.",
+          feat3Title: "Ad & Tracker Blocker",
+          feat3Desc: "Built-in ad and tracker blocking for faster, cleaner, distraction-free browsing.",
+          feat4Title: "Background Audio & Face ID",
+          feat4Desc: "Background audio, AirPlay support, Face ID app lock, and automatic privacy blur.",
+          footerCopy: "PaiVate · Automatically built with GitHub Actions (macOS-26 / Expo SDK 58)",
+          toastSourceCopied: "SideStore Source URL copied!",
+          toastShaCopied: "SHA-256 checksum copied!"
+        }
+      };
+
+      let currentLang = "th";
+      const htmlKeys = new Set(["step1Desc", "step2Desc", "step3Desc", "step4Desc", "sideloadNote"]);
+
+      function applyLang(lang) {
+        currentLang = lang;
+        document.documentElement.lang = lang;
+        document.getElementById("btn-th").classList.toggle("active", lang === "th");
+        document.getElementById("btn-en").classList.toggle("active", lang === "en");
+        const dict = translations[lang];
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const key = el.getAttribute("data-i18n");
+          if (!(key in dict)) return;
+          if (htmlKeys.has(key)) {
+            el.innerHTML = dict[key];
+          } else {
+            el.textContent = dict[key];
+          }
+        });
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+      }
+
+      async function copyText(text, toastKey) {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand("copy");
+          document.body.removeChild(area);
+        }
+        showToast(translations[currentLang][toastKey]);
+      }
+
+      document.getElementById("btn-th").addEventListener("click", () => applyLang("th"));
+      document.getElementById("btn-en").addEventListener("click", () => applyLang("en"));
+      document.getElementById("copy-source-btn").addEventListener("click", () =>
+        copyText(sourceUrl, "toastSourceCopied")
+      );
+      document.getElementById("copy-sha-btn").addEventListener("click", () =>
+        copyText(document.getElementById("sha-value").textContent.trim(), "toastShaCopied")
+      );
+    })();
+  </script>
+</body>
+</html>

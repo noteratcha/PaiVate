@@ -41,3 +41,7 @@ Thumbs.db
 # generated native folders
 /ios
 /android
+
+# local vercel & binary IPA artifacts
+.vercel
+download-site/downloads/*.ipa

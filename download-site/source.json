@@ -1,0 +1,55 @@
+{
+  "$schema": "https://github.com/SideStore/sidestore-source-types/raw/main/schema.json",
+  "name": "PaiVate (ไปเวท)",
+  "identifier": "com.yourcompany.paivate.source",
+  "sourceURL": "https://paivate.vercel.app/source.json",
+  "subtitle": "เบราว์เซอร์ส่วนตัวมินิมอล + Split Screen YouTube & Google Maps",
+  "description": "แหล่งดาวน์โหลดอย่างเป็นทางการของ PaiVate (ไปเวท) สำหรับติดตั้งผ่าน SideStore / AltStore บน iOS ฟรี",
+  "iconURL": "https://paivate.vercel.app/icon.png",
+  "website": "https://paivate.vercel.app",
+  "tintColor": "#22C55E",
+  "featuredApps": [
+    "com.yourcompany.paivate"
+  ],
+  "apps": [
+    {
+      "name": "PaiVate",
+      "bundleIdentifier": "com.yourcompany.paivate",
+      "developerName": "PaiVate",
+      "subtitle": "เบราว์เซอร์ส่วนตัวมินิมอล · Split Screen · Ad Block · Face ID",
+      "localizedDescription": "PaiVate (ไปเวท) เบราว์เซอร์มือถือที่เน้นความเป็นส่วนตัวและความเร็ว มาพร้อมโหมดแบ่งครึ่งจอ Split Screen (YouTube + Google Maps), โหมดส่วนตัวแยกข้อมูล 100% พร้อมปุ่ม Quick Burn, ตัวบล็อกโฆษณาและตัวติดตาม, เล่นเสียงพื้นหลัง/AirPlay และล็อกแอปด้วย Face ID\n\nหมายเหตุ: บิลด์นี้ถอดสิทธิ์ CarPlay แบบจำกัดออกเพื่อให้บัญชี Apple ID ฟรีสามารถเซ็นผ่าน SideStore / AltStore ได้อย่างสมบูรณ์",
+      "iconURL": "https://paivate.vercel.app/icon.png",
+      "tintColor": "#22C55E",
+      "category": "utilities",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "date": "2026-11-29",
+          "localizedDescription": "เวอร์ชันแรกอย่างเป็นทางการของ PaiVate (iOS Unsigned IPA สำหรับ SideStore / AltStore) — รองรับ Split Screen (YouTube + Google Maps พร้อม Contained Fullscreen), โหมดส่วนตัว + Quick Burn, Ad Blocker, Background Audio / AirPlay, Face ID App Lock และโหมดจอรถ",
+          "downloadURL": "https://paivate.vercel.app/downloads/PaiVate-v1.0.0-unsigned.ipa",
+          "size": 11757450,
+          "minOSVersion": "16.4"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSFaceIDUsageDescription": "PaiVate uses Face ID to lock and protect your browsing privacy.",
+          "NSLocationWhenInUseUsageDescription": "PaiVate uses your location so maps (e.g. Google Maps in Split Screen) can show where you are."
+        }
+      }
+    }
+  ],
+  "news": [
+    {
+      "title": "PaiVate v1.0.0 พร้อมให้ดาวน์โหลดแล้ว!",
+      "identifier": "paivate-release-1-0-0",
+      "caption": "เบราว์เซอร์ส่วนตัว + Split Screen YouTube & Google Maps สำหรับ iPhone ผ่าน SideStore",
+      "date": "2026-11-29",
+      "tintColor": "#22C55E",
+      "notify": true,
+      "appID": "com.yourcompany.paivate"
+    }
+  ]
+}
