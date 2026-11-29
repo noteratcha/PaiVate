@@ -26,6 +26,7 @@ import { SpeedDial } from '../components/SpeedDial';
 import { SplitDivider } from '../components/SplitDivider';
 import { SplitMapsPane } from '../components/SplitMapsPane';
 import { TabSwitcherModal } from '../components/TabSwitcherModal';
+import { useCarPlaySync } from '../hooks/useCarPlaySync';
 import { getTranslations } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import { useHistoryStore } from '../store/useHistoryStore';
@@ -331,6 +332,35 @@ export const MainBrowserScreen: React.FC = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setSplitViewEnabled(true);
   }, [canUseSplitView, setSplitViewEnabled, splitViewEnabled, t]);
+
+  // CarPlay taps always route into a Normal tab (never Private Mode).
+  const handleCarPlayOpenUrl = useCallback(
+    (url: string) => {
+      const store = useTabsStore.getState();
+      const current = store.tabs.find((tab) => tab.id === store.activeTabId);
+      if (current && !current.isPrivate) {
+        setBarsVisible(true);
+        updateTab(current.id, { url, isLoading: true, progress: 0.1 });
+        return;
+      }
+      const existingNormal = store.tabs.find((tab) => !tab.isPrivate);
+      if (existingNormal) {
+        setActiveTab(existingNormal.id);
+        setBarsVisible(true);
+        updateTab(existingNormal.id, { url, isLoading: true, progress: 0.1 });
+      } else {
+        const newTabId = createTab(false);
+        setBarsVisible(true);
+        updateTab(newTabId, { url, isLoading: true, progress: 0.1 });
+      }
+    },
+    [createTab, setActiveTab, updateTab]
+  );
+
+  useCarPlaySync({
+    onOpenUrl: handleCarPlayOpenUrl,
+    onToggleSplitView: handleToggleSplitView,
+  });
 
   const handleQuickBurn = useCallback(() => {
     const currentTabs = useTabsStore.getState().tabs;

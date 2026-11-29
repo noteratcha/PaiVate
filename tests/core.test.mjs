@@ -29,6 +29,10 @@ import {
   BACKGROUND_AUDIO_INJECTED_JS,
 } from '../src/utils/mediaHelper.ts';
 import { getContainFullscreenJS } from '../src/utils/fullscreenHelper.ts';
+import {
+  buildCarPlaySyncPayload,
+  parseCarPlayDeepLink,
+} from '../src/utils/carPlayBridge.ts';
 import { getTranslations } from '../src/i18n/translations.ts';
 
 describe('urlHelper', () => {
@@ -200,5 +204,62 @@ describe('i18n translations parity (th & en)', () => {
       assert.ok(th[key].trim().length > 0, `th.${key} must not be empty`);
       assert.ok(en[key].trim().length > 0, `en.${key} must not be empty`);
     }
+  });
+});
+
+describe('carPlayBridge (sync payload & deep link security)', () => {
+  it('filters non-HTTP URLs, caps items at 12, and maps Speed Dial + Bookmarks', () => {
+    const speedDial = Array.from({ length: 15 }, (_, i) => ({
+      id: `sd_${i}`,
+      title: `Site ${i}`,
+      url: `https://site${i}.example.com`,
+    }));
+    speedDial.unshift({
+      id: 'sd_bad',
+      title: 'Bad',
+      url: 'javascript:alert(1)',
+    });
+
+    const payload = buildCarPlaySyncPayload({
+      language: 'th',
+      splitViewEnabled: true,
+      adBlockerEnabled: true,
+      speedDial,
+      bookmarks: [
+        {
+          id: 'bm_1',
+          title: 'YouTube',
+          url: 'https://m.youtube.com',
+          folderId: null,
+          createdAt: 1,
+        },
+        {
+          id: 'bm_bad',
+          title: 'Local',
+          url: 'file:///etc/passwd',
+          folderId: null,
+          createdAt: 2,
+        },
+      ],
+    });
+
+    assert.equal(payload.speedDial.length, 12);
+    assert.equal(payload.speedDial[0].id, 'sd_0');
+    assert.equal(payload.bookmarks.length, 1);
+    assert.equal(payload.bookmarks[0].url, 'https://m.youtube.com');
+  });
+
+  it('parses valid paivate:// CarPlay links and rejects unsafe schemes', () => {
+    assert.deepEqual(
+      parseCarPlayDeepLink('paivate://open?url=https%3A%2F%2Fm.youtube.com%2Fwatch%3Fv%3D1'),
+      { type: 'open_url', url: 'https://m.youtube.com/watch?v=1' }
+    );
+    assert.deepEqual(
+      parseCarPlayDeepLink('paivate://action?name=toggle_split'),
+      { type: 'toggle_split' }
+    );
+    assert.equal(parseCarPlayDeepLink('paivate://open?url=javascript:alert(1)'), null);
+    assert.equal(parseCarPlayDeepLink('paivate://open?url=tel:0812345678'), null);
+    assert.equal(parseCarPlayDeepLink('https://example.com'), null);
   });
 });
