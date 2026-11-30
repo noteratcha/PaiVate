@@ -1,12 +1,12 @@
 # สรุปโปรเจกต์ PaiVate (ไปเวท) — v1.0.0
 
-> **อัปเดตล่าสุด:** 30 พฤศจิกายน 2026 (22:55 น.)  
+> **อัปเดตล่าสุด:** 30 พฤศจิกายน 2026 (23:32 น.)  
 > **GitHub Repository:** https://github.com/noteratcha/PaiVate (`main`)  
-> **หน้าเว็บดาวน์โหลด `.apk` & `.ipa` (Vercel):** https://paivate.vercel.app  
+> **หน้าเว็บดาวน์โหลด `.apk` & `.ipa` (Vercel):** https://paivate.vercel.app (`/privacy` · `/terms`)  
 > **App ID (iOS & Android):** `com.noteratcha.paivate`  
 > **ตำแหน่งโค้ดหลัก (Source of Truth):** `e:\My Drive\ส่วน ทข.ปข.10\เว็บ\PaiVate`  
 > **แคชสำหรับ Build & `node_modules` (ห้ามแก้โค้ดในนี้):** `%LOCALAPPDATA%\PaiVate\build`  
-> **สถานะการตรวจสอบ:** `npx tsc --noEmit` ผ่าน (**0 errors**) · `npm test` ผ่าน (**15/15 tests**) · `expo-doctor` ผ่าน (**20/20 checks**)
+> **สถานะการตรวจสอบ:** `npx tsc --noEmit` ผ่าน (**0 errors**) · `npm test` ผ่าน (**19/19 tests**) · `expo-doctor` ผ่าน (**20/20 checks**)
 
 ---
 
@@ -37,7 +37,10 @@
 - **Contained Fullscreen (แก้จบ BUG-007/009/016):** กดขยายเต็มจอวิดีโอ YouTube แล้วเต็มเฉพาะฝั่งวิดีโอไม่ทับอีกฝั่ง (ใช้ได้ทั้งจอ 1 และจอ 2) มีปุ่ม `✕` ซ่อนอัตโนมัติใน 3 วิ และไม่ทำให้เสียงหาย
 - **Auto-Unmute & Background Audio (`src/utils/mediaHelper.ts`):** เปิดเสียงตั้งแต่เริ่มเล่นวิดีโอ (กัน YouTube muted-autoplay) + เล่นเสียงต่อได้เมื่อพับจอ/ล็อกจอ และรองรับ AirPlay / PiP
 - **Maps Stay-in-App + Android `intent://` Smart Guard (`src/utils/mapsHelper.ts`):** ซ่อนป๊อปอัป "อัปเกรดเป็นแอป Google Maps" + ซ่อนปุ่ม "เปิดแอป" ด้านบน, แกะ `S.browser_fallback_url` ของ Android ให้ดูเส้นทางลื่นขึ้นไม่ขึ้นแจ้งเตือนถี่ และตอนกดปุ่ม Start มีปุ่มเลือก **อยู่ใน 2 จอต่อ** หรือ **เปิดแอป Google Maps** (มีเสียงนำทาง) ได้ทันที (ทำงานเหมือนกันทั้งจอ 1 และจอ 2)
-- **PaiVate Pro Gating Ready:** เตรียมเลเยอร์ `src/utils/premium.ts` + `useSubscriptionStore.ts` (`PAYWALL_ENABLED = false` ยังเปิดใช้ฟรีทั้งหมด)
+- **PaiVate VIP & โควต้าฟรี 1 ชม./วัน (เฟส 1 เสร็จแล้ว — พร้อมเชื่อม Google Play Billing + RevenueCat ในเฟส 2):**
+  - แพ็กเกจ 4 ระดับใน `src/utils/premium.ts`: **รายสัปดาห์ ฿79 · รายเดือน ฿199 · รายปี ฿299 · ตลอดชีพ ฿399** (Product IDs พร้อมสำหรับ Google Play Console)
+  - ระบบจับเวลา 1 ชม./วัน (`src/utils/dailyQuota.ts` + `useDailyQuotaTimer.ts`): นับเฉพาะเวลาเปิดหน้าจอจริง, เตือนตอนเหลือ 5 นาที, ป้องกันหมุนนาฬิกาเครื่องถอยหลัง + ซิงก์เวลาจากเซิร์ฟเวอร์, เก็บเข้ารหัสใน Keystore/Keychain (`expo-secure-store`)
+  - หน้า **`PaywallModal.tsx`** 4 แพ็กเกจพร้อมนับถอยหลังรีเซ็ตเที่ยงคืน + การ์ด VIP และปุ่ม Sandbox ทดสอบใน `SettingsScreen.tsx` + หน้า `/privacy` และ `/terms` ออนไลน์แล้วที่ https://paivate.vercel.app (`PAYWALL_ENABLED = false` จนกว่าจะเปิดขายจริง)
 
 ### ความเป็นส่วนตัว & ความปลอดภัย
 - **แยกแท็บปกติ / แท็บส่วนตัว 100%:** แท็บส่วนตัวอยู่ใน RAM เท่านั้น, ไม่บันทึกประวัติ, WebView เปิด `incognito` เต็มรูปแบบ, ป้องกัน Event ค้างรั่วข้ามแท็บ (`BUG-014`)

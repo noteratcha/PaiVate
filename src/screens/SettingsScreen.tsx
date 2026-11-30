@@ -14,24 +14,43 @@ import Constants from 'expo-constants';
 import * as LocalAuthentication from 'expo-local-authentication';
 import {
   Car,
+  Clock,
+  Crown,
+  ExternalLink,
   EyeOff,
+  FlaskConical,
   Globe,
   Headphones,
   Lock,
   Palette,
+  RotateCcw,
   Search,
   ShieldCheck,
   X,
 } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
+import {
+  openLegalDocument,
+  openManageSubscriptions,
+  restoreVipPurchases,
+} from '../services/billingService';
 import { useSettingsStore } from '../store/useSettingsStore';
+import { useSubscriptionStore } from '../store/useSubscriptionStore';
+import { useUsageQuotaStore } from '../store/useUsageQuotaStore';
 import { AppLanguage, SearchEngine, ThemeMode, ThemePalette } from '../types';
+import {
+  DAILY_FREE_LIMIT_SECONDS,
+  formatRemainingQuotaShort,
+  getRemainingSeconds,
+} from '../utils/dailyQuota';
+import { isPaywallActive, PAYWALL_ENABLED } from '../utils/premium';
 
 interface SettingsScreenProps {
   visible: boolean;
   theme: ThemePalette;
   t: TranslationStrings;
   onClose: () => void;
+  onOpenPaywall: () => void;
 }
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
@@ -39,6 +58,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   theme,
   t,
   onClose,
+  onOpenPaywall,
 }) => {
   const language = useSettingsStore((s) => s.language);
   const themeMode = useSettingsStore((s) => s.theme);
@@ -65,7 +85,41 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   );
   const setCarModeEnabled = useSettingsStore((s) => s.setCarModeEnabled);
 
+  const vipPlan = useSubscriptionStore((s) => s.plan);
+  const isPremium = useSubscriptionStore((s) => s.isPremium);
+  const vipExpiresAt = useSubscriptionStore((s) => s.expiresAt);
+  const sandboxEnforcePaywall = useSubscriptionStore(
+    (s) => s.sandboxEnforcePaywall
+  );
+  const setSandboxEnforcePaywall = useSubscriptionStore(
+    (s) => s.setSandboxEnforcePaywall
+  );
+  const resetToFree = useSubscriptionStore((s) => s.resetToFree);
+
+  const quotaState = useUsageQuotaStore();
+  const remainingSeconds = getRemainingSeconds(quotaState, isPremium);
+  const paywallActive = isPaywallActive(sandboxEnforcePaywall);
+  const quotaRatio = isPremium
+    ? 1
+    : Math.max(0, Math.min(1, remainingSeconds / DAILY_FREE_LIMIT_SECONDS));
+
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
+
+  const formattedExpiry =
+    vipExpiresAt !== null
+      ? new Date(vipExpiresAt).toLocaleDateString(
+          language === 'th' ? 'th-TH' : 'en-US',
+          { year: 'numeric', month: 'short', day: 'numeric' }
+        )
+      : null;
+
+  const handleRestore = async () => {
+    const result = await restoreVipPurchases();
+    Alert.alert(
+      t.vipRestorePurchases,
+      result.success ? t.vipRestoreSuccess : t.vipRestoreEmpty
+    );
+  };
 
   const handleToggleAppLock = async (nextValue: boolean) => {
     if (!nextValue) {
@@ -148,6 +202,225 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </View>
 
         <ScrollView contentContainerStyle={styles.scrollContent}>
+          {/* PaiVate VIP Membership & Daily Quota Section */}
+          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
+            {t.vipSection}
+          </Text>
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: theme.surface,
+                borderColor: isPremium ? theme.accent : theme.border,
+              },
+            ]}
+          >
+            <View style={styles.vipCardBody}>
+              <View style={styles.vipHeaderRow}>
+                <View
+                  style={[
+                    styles.vipIconBox,
+                    { backgroundColor: theme.accentSoft },
+                  ]}
+                >
+                  <Crown size={20} color={theme.accent} />
+                </View>
+                <View style={styles.switchTextWrap}>
+                  <Text style={[styles.rowTitle, { color: theme.text }]}>
+                    {isPremium
+                      ? vipPlan === 'lifetime'
+                        ? t.vipStatusLifetime
+                        : t.vipStatusActive
+                      : t.vipStatusFree}
+                  </Text>
+                  <Text
+                    style={[styles.rowDesc, { color: theme.textSecondary }]}
+                  >
+                    {isPremium
+                      ? formattedExpiry
+                        ? `${t.vipRenewsUntil} ${formattedExpiry}`
+                        : t.vipBenefitUnlimited
+                      : `${t.dailyQuotaLabel}: ${t.dailyQuotaRemaining} ${formatRemainingQuotaShort(remainingSeconds, language)}`}
+                  </Text>
+                </View>
+              </View>
+
+              {!isPremium && paywallActive ? (
+                <View
+                  style={[
+                    styles.quotaBarTrack,
+                    { backgroundColor: theme.surfaceSecondary },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.quotaBarFill,
+                      {
+                        backgroundColor:
+                          remainingSeconds <= 300 ? theme.danger : theme.accent,
+                        width: `${Math.round(quotaRatio * 100)}%`,
+                      },
+                    ]}
+                  />
+                </View>
+              ) : null}
+
+              <View style={styles.vipActionsRow}>
+                {isPremium ? (
+                  <Pressable
+                    onPress={() => void openManageSubscriptions()}
+                    style={[
+                      styles.vipSecondaryBtn,
+                      {
+                        backgroundColor: theme.surfaceSecondary,
+                        borderColor: theme.border,
+                      },
+                    ]}
+                  >
+                    <ExternalLink size={15} color={theme.text} />
+                    <Text style={[styles.vipBtnText, { color: theme.text }]}>
+                      {t.vipManageSubscription}
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    onPress={() => {
+                      onClose();
+                      onOpenPaywall();
+                    }}
+                    style={[
+                      styles.vipPrimaryBtn,
+                      { backgroundColor: theme.accent },
+                    ]}
+                  >
+                    <Crown size={15} color="#FFFFFF" />
+                    <Text style={styles.vipPrimaryBtnText}>
+                      {t.vipUpgradeButton}
+                    </Text>
+                  </Pressable>
+                )}
+
+                <Pressable
+                  onPress={() => void handleRestore()}
+                  style={[
+                    styles.vipSecondaryBtn,
+                    {
+                      backgroundColor: theme.surfaceSecondary,
+                      borderColor: theme.border,
+                    },
+                  ]}
+                >
+                  <RotateCcw size={14} color={theme.textSecondary} />
+                  <Text
+                    style={[styles.vipBtnText, { color: theme.textSecondary }]}
+                  >
+                    {t.vipRestorePurchases}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+
+            {/* Phase 1 Sandbox Preview Controls (automatically hidden when PAYWALL_ENABLED = true) */}
+            {!PAYWALL_ENABLED ? (
+              <>
+                <View
+                  style={[styles.divider, { backgroundColor: theme.border }]}
+                />
+                <View style={styles.sandboxBox}>
+                  <View style={styles.switchRowCompact}>
+                    <View style={styles.switchLeft}>
+                      <FlaskConical size={18} color={theme.accent} />
+                      <View style={styles.switchTextWrap}>
+                        <Text style={[styles.sandboxTitle, { color: theme.text }]}>
+                          {t.vipSandboxTitle}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.rowDesc,
+                            { color: theme.textSecondary },
+                          ]}
+                        >
+                          {t.vipSandboxEnforceToggle}
+                        </Text>
+                      </View>
+                    </View>
+                    <Switch
+                      value={sandboxEnforcePaywall}
+                      onValueChange={setSandboxEnforcePaywall}
+                      trackColor={{ false: theme.border, true: theme.accent }}
+                    />
+                  </View>
+
+                  <View style={styles.sandboxChipRow}>
+                    <Pressable
+                      onPress={() => {
+                        resetToFree();
+                        setSandboxEnforcePaywall(true);
+                        quotaState.simulateRemainingSeconds(300);
+                        onClose();
+                      }}
+                      style={[
+                        styles.sandboxChip,
+                        { backgroundColor: theme.surfaceSecondary },
+                      ]}
+                    >
+                      <Clock size={12} color={theme.accent} />
+                      <Text
+                        style={[styles.sandboxChipText, { color: theme.text }]}
+                      >
+                        {t.vipSandboxSim5Min}
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => {
+                        resetToFree();
+                        setSandboxEnforcePaywall(true);
+                        quotaState.simulateRemainingSeconds(0);
+                        onClose();
+                      }}
+                      style={[
+                        styles.sandboxChip,
+                        { backgroundColor: theme.dangerSoft },
+                      ]}
+                    >
+                      <Clock size={12} color={theme.danger} />
+                      <Text
+                        style={[
+                          styles.sandboxChipText,
+                          { color: theme.danger },
+                        ]}
+                      >
+                        {t.vipSandboxSimExpired}
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => {
+                        resetToFree();
+                        quotaState.resetQuotaForSandbox();
+                      }}
+                      style={[
+                        styles.sandboxChip,
+                        { backgroundColor: theme.surfaceSecondary },
+                      ]}
+                    >
+                      <RotateCcw size={12} color={theme.textSecondary} />
+                      <Text
+                        style={[
+                          styles.sandboxChipText,
+                          { color: theme.textSecondary },
+                        ]}
+                      >
+                        {t.vipSandboxResetFree}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              </>
+            ) : null}
+          </View>
+
           {/* General Section */}
           <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
             {t.generalSection}
@@ -380,8 +653,27 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </View>
           </View>
 
-          {/* Explicit App Version Footer */}
+          {/* Legal & Explicit App Version Footer */}
           <View style={styles.footer}>
+            <View style={styles.legalLinksRow}>
+              <Pressable onPress={() => void openLegalDocument('privacy')}>
+                <Text
+                  style={[styles.legalLink, { color: theme.textSecondary }]}
+                >
+                  {t.privacyPolicy}
+                </Text>
+              </Pressable>
+              <Text style={[styles.footerText, { color: theme.textSecondary }]}>
+                ·
+              </Text>
+              <Pressable onPress={() => void openLegalDocument('terms')}>
+                <Text
+                  style={[styles.legalLink, { color: theme.textSecondary }]}
+                >
+                  {t.termsOfService}
+                </Text>
+              </Pressable>
+            </View>
             <Text style={[styles.footerText, { color: theme.textSecondary }]}>
               {t.appName} · {t.versionLabel} v{appVersion}
             </Text>
@@ -484,10 +776,109 @@ const styles = StyleSheet.create({
   },
   footer: {
     alignItems: 'center',
-    paddingVertical: 28,
+    paddingVertical: 24,
+    gap: 10,
+  },
+  legalLinksRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  legalLink: {
+    fontSize: 12,
+    textDecorationLine: 'underline',
   },
   footerText: {
     fontSize: 13,
     fontWeight: '500',
+  },
+  vipCardBody: {
+    padding: 14,
+    gap: 12,
+  },
+  vipHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  vipIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quotaBarTrack: {
+    height: 6,
+    borderRadius: 3,
+    overflow: 'hidden',
+  },
+  quotaBarFill: {
+    height: '100%',
+    borderRadius: 3,
+  },
+  vipActionsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  vipPrimaryBtn: {
+    flex: 1,
+    height: 40,
+    borderRadius: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  vipPrimaryBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  vipSecondaryBtn: {
+    flex: 1,
+    height: 40,
+    borderRadius: 11,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 8,
+  },
+  vipBtnText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  sandboxBox: {
+    padding: 14,
+    gap: 10,
+  },
+  switchRowCompact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  sandboxTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  sandboxChipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  sandboxChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 9,
+  },
+  sandboxChipText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
 });

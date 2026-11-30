@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert,
   BackHandler,
   LayoutChangeEvent,
   Platform,
+  Pressable,
   Share,
   StyleSheet,
+  Text,
   useColorScheme,
   useWindowDimensions,
   View,
@@ -13,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
+import { Clock, X } from 'lucide-react-native';
 import type { WebViewNavigation } from 'react-native-webview';
 import { AddressBar } from '../components/AddressBar';
 import { BottomToolbar } from '../components/BottomToolbar';
@@ -23,6 +25,7 @@ import {
 } from '../components/BrowserView';
 import { FindInPageBar } from '../components/FindInPageBar';
 import { PageMenuModal } from '../components/PageMenuModal';
+import { PaywallModal } from '../components/PaywallModal';
 import { SiteInfoModal } from '../components/SiteInfoModal';
 import { SpeedDial } from '../components/SpeedDial';
 import {
@@ -33,15 +36,14 @@ import { SplitDivider } from '../components/SplitDivider';
 import { SplitMapsPane, SplitPaneHandle } from '../components/SplitMapsPane';
 import { TabSwitcherModal } from '../components/TabSwitcherModal';
 import { useCarPlaySync } from '../hooks/useCarPlaySync';
+import { useDailyQuotaTimer } from '../hooks/useDailyQuotaTimer';
 import { getTranslations } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import { useHistoryStore } from '../store/useHistoryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { useSubscriptionStore } from '../store/useSubscriptionStore';
 import { useTabsStore } from '../store/useTabsStore';
 import { resolveTheme } from '../theme/colors';
 import { DEFAULT_SPLIT_PRIMARY_URL } from '../utils/mapsHelper';
-import { canUseFeature } from '../utils/premium';
 import { clampSplitRatio } from '../utils/splitRatio';
 import { updateMountedTabPool } from '../utils/tabPool';
 import { resolveInputToUrl } from '../utils/urlHelper';
@@ -78,11 +80,7 @@ export const MainBrowserScreen: React.FC = () => {
   const blockedAdsCount = useSettingsStore((s) => s.blockedAdsCount);
   const incrementBlockedAds = useSettingsStore((s) => s.incrementBlockedAds);
   const isCarLayout = carModeEnabled || (width >= 720 && width > height);
-  const splitViewSetting = useSettingsStore((s) => s.splitViewEnabled);
-  const isPremium = useSubscriptionStore((s) => s.isPremium);
-  const canUseSplitView = canUseFeature('splitScreen', isPremium);
-  // A saved "on" setting is ignored if the user is no longer entitled.
-  const splitViewEnabled = splitViewSetting && canUseSplitView;
+  const splitViewEnabled = useSettingsStore((s) => s.splitViewEnabled);
   const splitSwapped = useSettingsStore((s) => s.splitSwapped);
   const setSplitViewEnabled = useSettingsStore((s) => s.setSplitViewEnabled);
   const toggleSplitSwapped = useSettingsStore((s) => s.toggleSplitSwapped);
@@ -121,6 +119,13 @@ export const MainBrowserScreen: React.FC = () => {
   const [bookmarksVisible, setBookmarksVisible] = useState(false);
   const [historyVisible, setHistoryVisible] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
+  const [paywallOpen, setPaywallOpen] = useState(false);
+
+  const quota = useDailyQuotaTimer({
+    paused: paywallOpen || settingsVisible,
+  });
+  const effectivePaywallVisible =
+    (paywallOpen || quota.isQuotaLocked) && !settingsVisible;
   // Find-in-Page state
   const [findVisible, setFindVisible] = useState(false);
   const [findQuery, setFindQuery] = useState('');
@@ -355,16 +360,13 @@ export const MainBrowserScreen: React.FC = () => {
       setSplitViewEnabled(false);
       return;
     }
-    if (!canUseSplitView) {
-      // Placeholder paywall until in-app purchases are integrated.
-      Alert.alert(t.premiumRequiredTitle, t.premiumRequiredDesc, [
-        { text: t.cancel, style: 'cancel' },
-      ]);
+    if (quota.isQuotaLocked) {
+      setPaywallOpen(true);
       return;
     }
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setSplitViewEnabled(true);
-  }, [canUseSplitView, setSplitViewEnabled, splitViewEnabled, t]);
+  }, [quota.isQuotaLocked, setSplitViewEnabled, splitViewEnabled]);
 
   // CarPlay taps always route into a Normal tab (never Private Mode).
   const handleCarPlayOpenUrl = useCallback(
@@ -560,6 +562,38 @@ export const MainBrowserScreen: React.FC = () => {
     >
       <StatusBar style={theme.statusBarStyle} />
 
+      {quota.showFiveMinBanner ? (
+        <View
+          style={[
+            styles.warningBanner,
+            { backgroundColor: theme.dangerSoft, borderBottomColor: theme.danger },
+          ]}
+        >
+          <Pressable
+            onPress={() => {
+              quota.dismissFiveMinBanner();
+              setPaywallOpen(true);
+            }}
+            style={styles.warningBannerMain}
+          >
+            <Clock size={15} color={theme.danger} />
+            <Text
+              numberOfLines={1}
+              style={[styles.warningBannerText, { color: theme.text }]}
+            >
+              {t.dailyQuotaFiveMinWarning}
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={quota.dismissFiveMinBanner}
+            hitSlop={10}
+            accessibilityLabel={t.close}
+          >
+            <X size={16} color={theme.textSecondary} />
+          </Pressable>
+        </View>
+      ) : null}
+
       {splitViewEnabled ? null : addressBar}
 
       <View
@@ -665,10 +699,14 @@ export const MainBrowserScreen: React.FC = () => {
                   isPrivate={activeTab.isPrivate}
                   isCarLayout={isCarLayout}
                   isSplitView={splitViewEnabled}
+                  showQuotaBanner={quota.paywallActive && !quota.isPremium}
+                  remainingQuotaSeconds={quota.remainingSeconds}
+                  language={language}
                   theme={theme}
                   t={t}
                   onNavigate={handleNavigate}
                   onToggleSplitView={handleToggleSplitView}
+                  onOpenPaywall={() => setPaywallOpen(true)}
                 />
               </View>
             )}
@@ -761,6 +799,22 @@ export const MainBrowserScreen: React.FC = () => {
         theme={theme}
         t={t}
         onClose={() => setSettingsVisible(false)}
+        onOpenPaywall={() => setPaywallOpen(true)}
+      />
+
+      <PaywallModal
+        visible={effectivePaywallVisible}
+        isQuotaLocked={quota.isQuotaLocked}
+        clockTampered={quota.clockTampered}
+        language={language}
+        isCarLayout={isCarLayout}
+        theme={theme}
+        t={t}
+        onClose={() => setPaywallOpen(false)}
+        onOpenSettings={() => {
+          setPaywallOpen(false);
+          setSettingsVisible(true);
+        }}
       />
 
       <SplitAppPickerModal
@@ -799,5 +853,25 @@ const styles = StyleSheet.create({
     bottom: 0,
     opacity: 0,
     zIndex: -1,
+  },
+  warningBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 10,
+  },
+  warningBannerMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  warningBannerText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

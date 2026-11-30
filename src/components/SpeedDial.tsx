@@ -10,29 +10,38 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Columns2, Plus, Search, ShieldCheck, X } from 'lucide-react-native';
+import { Clock, Columns2, Crown, Plus, Search, ShieldCheck, X } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
-import { SpeedDialItem, ThemePalette } from '../types';
+import { AppLanguage, SpeedDialItem, ThemePalette } from '../types';
+import { formatRemainingQuotaShort } from '../utils/dailyQuota';
 
 interface SpeedDialProps {
   isPrivate: boolean;
   isCarLayout?: boolean;
   isSplitView: boolean;
+  showQuotaBanner?: boolean;
+  remainingQuotaSeconds?: number;
+  language?: AppLanguage;
   theme: ThemePalette;
   t: TranslationStrings;
   onNavigate: (input: string) => void;
   onToggleSplitView: () => void;
+  onOpenPaywall?: () => void;
 }
 
 export const SpeedDial: React.FC<SpeedDialProps> = ({
   isPrivate,
   isCarLayout = false,
   isSplitView,
+  showQuotaBanner = false,
+  remainingQuotaSeconds = 3600,
+  language = 'th',
   theme,
   t,
   onNavigate,
   onToggleSplitView,
+  onOpenPaywall,
 }) => {
   const speedDial = useBookmarksStore((s) => s.speedDial);
   const addSpeedDial = useBookmarksStore((s) => s.addSpeedDial);
@@ -179,6 +188,47 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
           </View>
         )}
       </Pressable>
+
+      {showQuotaBanner && onOpenPaywall ? (
+        <Pressable
+          onPress={onOpenPaywall}
+          style={({ pressed }) => [
+            styles.quotaBanner,
+            {
+              backgroundColor: theme.surface,
+              borderColor:
+                remainingQuotaSeconds <= 300 ? theme.danger : theme.border,
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]}
+        >
+          <Clock
+            size={16}
+            color={remainingQuotaSeconds <= 300 ? theme.danger : theme.accent}
+          />
+          <Text style={[styles.quotaBannerText, { color: theme.text }]}>
+            {t.dailyQuotaLabel}:{' '}
+            <Text
+              style={{
+                fontWeight: '700',
+                color:
+                  remainingQuotaSeconds <= 300 ? theme.danger : theme.accent,
+              }}
+            >
+              {t.dailyQuotaRemaining}{' '}
+              {formatRemainingQuotaShort(remainingQuotaSeconds, language)}
+            </Text>
+          </Text>
+          <View
+            style={[styles.quotaVipPill, { backgroundColor: theme.accentSoft }]}
+          >
+            <Crown size={12} color={theme.accent} />
+            <Text style={[styles.quotaVipText, { color: theme.accent }]}>
+              {t.vipBadge}
+            </Text>
+          </View>
+        </Pressable>
+      ) : null}
 
       {isPrivate ? (
         <View
@@ -650,5 +700,31 @@ const styles = StyleSheet.create({
   modalBtnText: {
     fontSize: 14,
     fontWeight: '600',
+  },
+  quotaBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginBottom: 16,
+  },
+  quotaBannerText: {
+    flex: 1,
+    fontSize: 13,
+  },
+  quotaVipPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  quotaVipText: {
+    fontSize: 11,
+    fontWeight: '800',
   },
 });

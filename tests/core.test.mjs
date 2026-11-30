@@ -47,6 +47,27 @@ import {
   MAPS_DISMISS_APP_PROMPT_JS,
   parseAndroidIntentUrl,
 } from '../src/utils/mapsHelper.ts';
+import {
+  canUseFeature,
+  getPlanCatalogItem,
+  isEntitlementActive,
+  isPaywallActive,
+  LIFETIME_REVERIFY_MS,
+  needsEntitlementRefresh,
+  OFFLINE_GRACE_MS,
+  PAYWALL_ENABLED,
+  VIP_PLAN_CATALOG,
+} from '../src/utils/premium.ts';
+import {
+  advanceDailyQuota,
+  createInitialQuotaState,
+  DAILY_FREE_LIMIT_SECONDS,
+  formatCountdownHMS,
+  formatRemainingQuotaShort,
+  getRemainingSeconds,
+  isDailyQuotaExceeded,
+  shouldTriggerFiveMinWarning,
+} from '../src/utils/dailyQuota.ts';
 import { getTranslations } from '../src/i18n/translations.ts';
 
 describe('urlHelper', () => {
@@ -340,5 +361,129 @@ describe('mapsHelper (Google Maps detection & Android intent:// routing)', () =>
       classifyMapsNavigation('https://www.google.com/maps/place/Ubon', 'android'),
       { action: 'allow' }
     );
+  });
+});
+
+describe('premium (4-tier VIP catalog & entitlement lifecycle)', () => {
+  it('exposes confirmed 4-tier THB pricing and Play Store product IDs', () => {
+    assert.equal(PAYWALL_ENABLED, false);
+    assert.equal(VIP_PLAN_CATALOG.length, 4);
+    assert.equal(getPlanCatalogItem('weekly').priceThb, 79);
+    assert.equal(getPlanCatalogItem('monthly').priceThb, 199);
+    assert.equal(getPlanCatalogItem('yearly').priceThb, 299);
+    assert.equal(getPlanCatalogItem('lifetime').priceThb, 399);
+    assert.equal(getPlanCatalogItem('yearly').playBasePlanId, 'yearly-base');
+    assert.equal(getPlanCatalogItem('lifetime').storeProductId, 'paivate_vip_lifetime');
+  });
+
+  it('validates active, expired, lifetime, and revoked VIP entitlements accurately', () => {
+    const now = Date.UTC(2026, 10, 30, 12, 0, 0);
+    assert.equal(
+      isEntitlementActive(
+        { plan: 'free', status: 'none', source: 'none', expiresAt: null, lastVerifiedAt: null },
+        now
+      ),
+      false
+    );
+    assert.equal(
+      isEntitlementActive(
+        { plan: 'yearly', status: 'active', source: 'google_play', expiresAt: now + 60_000, lastVerifiedAt: now },
+        now
+      ),
+      true
+    );
+    assert.equal(
+      isEntitlementActive(
+        { plan: 'yearly', status: 'active', source: 'google_play', expiresAt: now - 1, lastVerifiedAt: now },
+        now
+      ),
+      false
+    );
+    assert.equal(
+      isEntitlementActive(
+        { plan: 'lifetime', status: 'active', source: 'google_play', expiresAt: null, lastVerifiedAt: now },
+        now
+      ),
+      true
+    );
+    // Refunded lifetime must immediately revoke access
+    assert.equal(
+      isEntitlementActive(
+        { plan: 'lifetime', status: 'revoked', source: 'google_play', expiresAt: null, lastVerifiedAt: now },
+        now
+      ),
+      false
+    );
+
+    assert.equal(
+      needsEntitlementRefresh(
+        { plan: 'monthly', status: 'active', source: 'google_play', expiresAt: now + 1000, lastVerifiedAt: now - OFFLINE_GRACE_MS },
+        now
+      ),
+      true
+    );
+    assert.equal(
+      needsEntitlementRefresh(
+        { plan: 'lifetime', status: 'active', source: 'google_play', expiresAt: null, lastVerifiedAt: now - LIFETIME_REVERIFY_MS + 1000 },
+        now
+      ),
+      false
+    );
+    assert.equal(isPaywallActive(false), false);
+    assert.equal(isPaywallActive(true), true);
+    assert.equal(canUseFeature('unlimitedDailyUsage', false, true), false);
+    assert.equal(canUseFeature('unlimitedDailyUsage', true, true), true);
+  });
+});
+
+describe('dailyQuota (1-hour/day free timer & anti-tamper clock rollback)', () => {
+  it('tracks 1-hour usage, triggers 5-min warning once, and locks non-VIP at 3600s', () => {
+    const startMs = new Date(2026, 10, 30, 10, 0, 0).getTime();
+    let state = createInitialQuotaState(startMs);
+    assert.equal(getRemainingSeconds(state, false), DAILY_FREE_LIMIT_SECONDS);
+    assert.equal(shouldTriggerFiveMinWarning(state, false, true), false);
+
+    // Advance 55 minutes (3300s) -> 5 minutes remaining
+    state = advanceDailyQuota(state, 3300, startMs + 3300 * 1000);
+    assert.equal(getRemainingSeconds(state, false), 300);
+    assert.equal(shouldTriggerFiveMinWarning(state, false, true), true);
+    assert.equal(isDailyQuotaExceeded(state, false, true), false);
+
+    // Mark warning shown -> should not re-trigger same day
+    state = { ...state, warningShownForDate: true };
+    assert.equal(shouldTriggerFiveMinWarning(state, false, true), false);
+
+    // Advance final 5 minutes -> hits 3600s daily cap
+    state = advanceDailyQuota(state, 300, startMs + 3600 * 1000);
+    assert.equal(getRemainingSeconds(state, false), 0);
+    assert.equal(isDailyQuotaExceeded(state, false, true), true);
+    // VIP users are never locked
+    assert.equal(isDailyQuotaExceeded(state, true, true), false);
+    assert.equal(getRemainingSeconds(state, true), Number.POSITIVE_INFINITY);
+  });
+
+  it('blocks backward clock tampering and resets cleanly on legitimate next midnight', () => {
+    const day1Ms = new Date(2026, 10, 30, 20, 0, 0).getTime();
+    let state = createInitialQuotaState(day1Ms);
+    state = advanceDailyQuota(state, 3600, day1Ms + 3600 * 1000);
+    assert.equal(isDailyQuotaExceeded(state, false, true), true);
+
+    // Tamper attempt: user sets device clock backward to yesterday!
+    const yesterdayMs = new Date(2026, 10, 29, 9, 0, 0).getTime();
+    const tampered = advanceDailyQuota(state, 10, yesterdayMs);
+    assert.equal(tampered.clockTampered, true);
+    assert.equal(tampered.usedSeconds, DAILY_FREE_LIMIT_SECONDS);
+    assert.equal(isDailyQuotaExceeded(tampered, false, true), true);
+
+    // Legitimate next day (2026-12-01 00:05) confirmed by server clock -> resets cleanly
+    const day2Ms = new Date(2026, 11, 1, 0, 5, 0).getTime();
+    const reset = advanceDailyQuota(tampered, 0, day2Ms, day2Ms);
+    assert.equal(reset.clockTampered, false);
+    assert.equal(reset.usedSeconds, 0);
+    assert.equal(isDailyQuotaExceeded(reset, false, true), false);
+
+    assert.equal(formatCountdownHMS(3_661_000), '01:01:01');
+    assert.equal(formatRemainingQuotaShort(300, 'th'), '5 นาที');
+    assert.equal(formatRemainingQuotaShort(300, 'en'), '5m');
   });
 });

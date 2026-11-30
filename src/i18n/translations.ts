@@ -111,6 +111,57 @@ export interface TranslationStrings {
   splitPickerCustomPlaceholder: string;
   splitPickerBookmarks: string;
   goBack: string;
+  // VIP Billing & Daily 1-Hour Quota
+  vipSection: string;
+  vipBadge: string;
+  vipTitle: string;
+  vipSubtitle: string;
+  vipStatusFree: string;
+  vipStatusActive: string;
+  vipStatusLifetime: string;
+  vipRenewsUntil: string;
+  vipUpgradeButton: string;
+  vipManageSubscription: string;
+  vipRestorePurchases: string;
+  vipRestoreSuccess: string;
+  vipRestoreEmpty: string;
+  vipPurchaseSuccessTitle: string;
+  vipPurchaseSuccessSandbox: string;
+  vipPurchaseSuccessStore: string;
+  vipNotReadyMessage: string;
+  vipPlanWeekly: string;
+  vipPlanMonthly: string;
+  vipPlanYearly: string;
+  vipPlanLifetime: string;
+  vipPerWeek: string;
+  vipPerMonth: string;
+  vipPerYear: string;
+  vipOneTimePayment: string;
+  vipBadgeBestValue: string;
+  vipBadgeOneTime: string;
+  vipSave87: string;
+  vipBenefitUnlimited: string;
+  vipBenefitSplit: string;
+  vipBenefitCarMode: string;
+  vipBenefitCrossDevice: string;
+  vipSubscribeCta: string;
+  vipLegalNotice: string;
+  privacyPolicy: string;
+  termsOfService: string;
+  dailyQuotaLabel: string;
+  dailyQuotaRemaining: string;
+  dailyQuotaFiveMinWarning: string;
+  dailyQuotaReachedTitle: string;
+  dailyQuotaReachedDesc: string;
+  dailyQuotaResetCountdown: string;
+  dailyQuotaClockWarning: string;
+  vipOpenSettings: string;
+  vipSandboxTitle: string;
+  vipSandboxDesc: string;
+  vipSandboxEnforceToggle: string;
+  vipSandboxSim5Min: string;
+  vipSandboxSimExpired: string;
+  vipSandboxResetFree: string;
   blockedCount: string;
   versionLabel: string;
   // Privacy & Lock
@@ -236,6 +287,56 @@ const th: TranslationStrings = {
   splitPickerCustomPlaceholder: 'พิมพ์ชื่อเว็บหรือคำค้นหาสำหรับจอนี้...',
   splitPickerBookmarks: 'บุ๊กมาร์กของคุณ',
   goBack: 'ย้อนกลับ',
+  vipSection: 'สมาชิก PaiVate VIP',
+  vipBadge: 'VIP',
+  vipTitle: 'อัปเกรดเป็น PaiVate VIP',
+  vipSubtitle: 'ใช้งานเต็มระบบไม่จำกัดเวลา 24 ชม. ทั้งมือถือและจอรถ',
+  vipStatusFree: 'แพ็กเกจฟรี (จำกัดวันละ 1 ชม.)',
+  vipStatusActive: 'สมาชิก PaiVate VIP ใช้งานอยู่',
+  vipStatusLifetime: 'PaiVate VIP ตลอดชีพ',
+  vipRenewsUntil: 'ใช้งานได้ถึง',
+  vipUpgradeButton: 'สมัคร VIP',
+  vipManageSubscription: 'จัดการการสมัครสมาชิก',
+  vipRestorePurchases: 'กู้คืนการซื้อ',
+  vipRestoreSuccess: 'กู้คืนสิทธิ์ PaiVate VIP เรียบร้อยแล้ว',
+  vipRestoreEmpty: 'ไม่พบประวัติการสมัคร VIP ที่ยังใช้งานอยู่ในบัญชีนี้',
+  vipPurchaseSuccessTitle: 'ปลดล็อก PaiVate VIP สำเร็จ!',
+  vipPurchaseSuccessSandbox: 'เปิดสิทธิ์ทดสอบ (Sandbox) เรียบร้อยแล้ว ใช้งานได้ไม่จำกัดเวลา',
+  vipPurchaseSuccessStore: 'ขอบคุณที่สนับสนุน PaiVate สิทธิ์ VIP ของคุณเปิดใช้งานแล้ว',
+  vipNotReadyMessage: 'ระบบชำระเงิน Google Play กำลังเตรียมเปิดให้บริการเร็ว ๆ นี้',
+  vipPlanWeekly: 'รายสัปดาห์',
+  vipPlanMonthly: 'รายเดือน',
+  vipPlanYearly: 'รายปี',
+  vipPlanLifetime: 'ตลอดชีพ',
+  vipPerWeek: '/ สัปดาห์',
+  vipPerMonth: '/ เดือน',
+  vipPerYear: '/ ปี',
+  vipOneTimePayment: 'จ่ายครั้งเดียว',
+  vipBadgeBestValue: 'คุ้มสุด · ประหยัด 87%',
+  vipBadgeOneTime: 'จ่ายครั้งเดียวจบ',
+  vipSave87: 'เฉลี่ยเพียง ฿25/เดือน',
+  vipBenefitUnlimited: 'ใช้งานไม่จำกัดเวลา 24 ชม./วัน (ไม่ติดจำกัด 1 ชม.)',
+  vipBenefitSplit: 'แบ่ง 2 จอเลือกเว็บแอปอิสระทั้งจอ 1 และจอ 2',
+  vipBenefitCarMode: 'โหมดหน้าจอรถ (AION V / Car Screen) เต็มรูปแบบ',
+  vipBenefitCrossDevice: 'ตรวจสอบการชำระเงินและต่ออายุอัตโนมัติ (รองรับสูงสุด 3 เครื่อง)',
+  vipSubscribeCta: 'สมัคร VIP ตอนนี้',
+  vipLegalNotice: 'แพ็กเกจรายสัปดาห์/รายเดือน/รายปีจะต่ออายุอัตโนมัติผ่าน Google Play / App Store ยกเลิกได้ทุกเมื่อในการตั้งค่าบัญชี แพ็กเกจตลอดชีพชำระครั้งเดียวไม่มีต่ออายุ',
+  privacyPolicy: 'นโยบายความเป็นส่วนตัว',
+  termsOfService: 'เงื่อนไขการใช้งาน',
+  dailyQuotaLabel: 'โควต้าใช้งานฟรีวันนี้',
+  dailyQuotaRemaining: 'เหลือ',
+  dailyQuotaFiveMinWarning: 'เหลือเวลาใช้งานฟรีวันนี้ 5 นาที · แตะเพื่อสมัคร VIP',
+  dailyQuotaReachedTitle: 'ครบโควต้าใช้งานฟรี 1 ชม. วันนี้แล้ว',
+  dailyQuotaReachedDesc: 'สมัคร PaiVate VIP เพื่อปลดล็อกใช้งานต่อทันทีโดยไม่จำกัดเวลา หรือรอรีเซ็ตฟรีอัตโนมัติตอนเที่ยงคืน',
+  dailyQuotaResetCountdown: 'รีเซ็ตใช้งานฟรีอีกครั้งใน',
+  dailyQuotaClockWarning: 'ตรวจพบการปรับเวลาเครื่อง กรุณาเชื่อมต่ออินเทอร์เน็ตเพื่อตรวจสอบเวลาที่ถูกต้อง',
+  vipOpenSettings: 'ตั้งค่า',
+  vipSandboxTitle: 'โหมดทดสอบ VIP & โควต้า 1 ชม. (Sandbox)',
+  vipSandboxDesc: 'ใช้ทดสอบหน้าจ่ายเงินและระบบจับเวลาก่อนเชื่อม Google Play จริง (ซ่อนอัตโนมัติเมื่อเปิดขายจริง)',
+  vipSandboxEnforceToggle: 'เปิดบังคับจำกัดเวลาฟรี 1 ชม./วัน',
+  vipSandboxSim5Min: 'จำลองเหลือ 5 นาที',
+  vipSandboxSimExpired: 'จำลองครบ 1 ชม.',
+  vipSandboxResetFree: 'รีเซ็ตเป็น Free (60 นาที)',
   blockedCount: 'บล็อกแล้ว',
   versionLabel: 'เวอร์ชัน',
   appLockedTitle: 'PaiVate ถูกล็อกอยู่',
@@ -359,6 +460,56 @@ const en: TranslationStrings = {
   splitPickerCustomPlaceholder: 'Enter a website or search for this screen...',
   splitPickerBookmarks: 'Your Bookmarks',
   goBack: 'Go Back',
+  vipSection: 'PaiVate VIP Membership',
+  vipBadge: 'VIP',
+  vipTitle: 'Upgrade to PaiVate VIP',
+  vipSubtitle: 'Unlimited 24/7 browsing on your phone and car display',
+  vipStatusFree: 'Free Plan (1 hr/day limit)',
+  vipStatusActive: 'PaiVate VIP Active',
+  vipStatusLifetime: 'PaiVate VIP Lifetime',
+  vipRenewsUntil: 'Active until',
+  vipUpgradeButton: 'Upgrade to VIP',
+  vipManageSubscription: 'Manage Subscription',
+  vipRestorePurchases: 'Restore Purchases',
+  vipRestoreSuccess: 'Your PaiVate VIP membership has been restored.',
+  vipRestoreEmpty: 'No active VIP purchase was found for this account.',
+  vipPurchaseSuccessTitle: 'PaiVate VIP Unlocked!',
+  vipPurchaseSuccessSandbox: 'Sandbox preview VIP is now active with unlimited usage.',
+  vipPurchaseSuccessStore: 'Thank you for upgrading! Your PaiVate VIP access is active.',
+  vipNotReadyMessage: 'Google Play Billing is coming soon.',
+  vipPlanWeekly: 'Weekly',
+  vipPlanMonthly: 'Monthly',
+  vipPlanYearly: 'Yearly',
+  vipPlanLifetime: 'Lifetime',
+  vipPerWeek: '/ week',
+  vipPerMonth: '/ month',
+  vipPerYear: '/ year',
+  vipOneTimePayment: 'One-time',
+  vipBadgeBestValue: 'Best Value · Save 87%',
+  vipBadgeOneTime: 'Pay Once Forever',
+  vipSave87: 'Only ~฿25/month',
+  vipBenefitUnlimited: 'Unlimited 24/7 daily usage (removes 1 hr/day cap)',
+  vipBenefitSplit: 'Flexible 2-screen Split View for Screen 1 & Screen 2',
+  vipBenefitCarMode: 'Full Car Screen Mode (AION V / widescreen UI)',
+  vipBenefitCrossDevice: 'Automatic payment & renewal verification (up to 3 devices)',
+  vipSubscribeCta: 'Unlock VIP Now',
+  vipLegalNotice: 'Weekly, monthly, and yearly plans renew automatically via Google Play / App Store and can be cancelled anytime in your account settings. Lifetime is a single one-time payment.',
+  privacyPolicy: 'Privacy Policy',
+  termsOfService: 'Terms of Service',
+  dailyQuotaLabel: 'Free daily allowance',
+  dailyQuotaRemaining: 'Left',
+  dailyQuotaFiveMinWarning: '5 min left in today\'s free quota · Tap for VIP',
+  dailyQuotaReachedTitle: 'Today\'s 1-hour free limit reached',
+  dailyQuotaReachedDesc: 'Upgrade to PaiVate VIP to continue immediately without limits, or wait for the free reset at midnight.',
+  dailyQuotaResetCountdown: 'Free quota resets in',
+  dailyQuotaClockWarning: 'Device clock change detected. Connect to the internet to verify current time.',
+  vipOpenSettings: 'Settings',
+  vipSandboxTitle: 'VIP & 1-Hour Quota Preview (Sandbox)',
+  vipSandboxDesc: 'Test the Paywall and 1-hour timer before enabling Google Play Billing (hidden in production).',
+  vipSandboxEnforceToggle: 'Enforce 1-hour/day free limit',
+  vipSandboxSim5Min: 'Simulate 5m left',
+  vipSandboxSimExpired: 'Simulate 1h reached',
+  vipSandboxResetFree: 'Reset Free (60m)',
   blockedCount: 'Blocked',
   versionLabel: 'Version',
   appLockedTitle: 'PaiVate is Locked',
