@@ -108,7 +108,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const formattedExpiry =
     vipExpiresAt !== null
       ? new Date(vipExpiresAt).toLocaleDateString(
-          language === 'th' ? 'th-TH' : 'en-US',
+          language === 'th' ? 'th-TH' : language === 'zh' ? 'zh-CN' : 'en-US',
           { year: 'numeric', month: 'short', day: 'numeric' }
         )
       : null;
@@ -474,6 +474,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   'en',
                   language,
                   'English',
+                  setLanguage
+                )}
+                {renderPillOption<AppLanguage>(
+                  'zh',
+                  language,
+                  '中文',
                   setLanguage
                 )}
               </View>

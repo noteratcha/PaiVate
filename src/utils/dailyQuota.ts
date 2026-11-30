@@ -198,15 +198,21 @@ export function formatCountdownHMS(ms: number): string {
 
 export function formatRemainingQuotaShort(
   remainingSeconds: number,
-  lang: 'th' | 'en'
+  lang: 'th' | 'en' | 'zh'
 ): string {
   if (!Number.isFinite(remainingSeconds)) {
-    return lang === 'th' ? 'ไม่จำกัด' : 'Unlimited';
+    if (lang === 'th') return 'ไม่จำกัด';
+    if (lang === 'zh') return '不限时';
+    return 'Unlimited';
   }
   const safe = Math.max(0, Math.ceil(remainingSeconds));
   if (safe === 0) {
-    return lang === 'th' ? 'หมดเวลาวันนี้' : '0m left';
+    if (lang === 'th') return 'หมดเวลาวันนี้';
+    if (lang === 'zh') return '今日已用完';
+    return '0m left';
   }
   const mins = Math.ceil(safe / 60);
-  return lang === 'th' ? `${mins} นาที` : `${mins}m`;
+  if (lang === 'th') return `${mins} นาที`;
+  if (lang === 'zh') return `${mins} 分钟`;
+  return `${mins}m`;
 }

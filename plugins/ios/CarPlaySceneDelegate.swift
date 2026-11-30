@@ -103,29 +103,35 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     )
   }
 
+  private func tr(_ lang: String, th: String, en: String, zh: String) -> String {
+    if lang == "en" { return en }
+    if lang == "zh" { return zh }
+    return th
+  }
+
   private func buildRootTemplate() -> CPTemplate {
     let payload = loadPayload()
-    let isThai = payload.language != "en"
+    let lang = payload.language
 
     let speedDialList = CPListTemplate(
       title: "PaiVate",
       sections: buildSpeedDialSections(payload: payload)
     )
-    speedDialList.tabTitle = isThai ? "ทางลัด" : "Speed Dial"
+    speedDialList.tabTitle = tr(lang, th: "ทางลัด", en: "Speed Dial", zh: "快捷方式")
     speedDialList.tabImage = UIImage(systemName: "star.fill")
     self.speedDialTemplate = speedDialList
 
     let bookmarksList = CPListTemplate(
-      title: isThai ? "บุ๊กมาร์ก" : "Bookmarks",
+      title: tr(lang, th: "บุ๊กมาร์ก", en: "Bookmarks", zh: "书签"),
       sections: buildBookmarksSections(payload: payload)
     )
-    bookmarksList.tabTitle = isThai ? "บุ๊กมาร์ก" : "Bookmarks"
+    bookmarksList.tabTitle = tr(lang, th: "บุ๊กมาร์ก", en: "Bookmarks", zh: "书签")
     bookmarksList.tabImage = UIImage(systemName: "bookmark.fill")
     self.bookmarksTemplate = bookmarksList
 
     if isAudioEntitlement {
       let nowPlayingTab = CPNowPlayingTemplate.shared
-      nowPlayingTab.tabTitle = isThai ? "กำลังเล่น" : "Now Playing"
+      nowPlayingTab.tabTitle = tr(lang, th: "กำลังเล่น", en: "Now Playing", zh: "正在播放")
       nowPlayingTab.tabImage = UIImage(systemName: "play.circle.fill")
       return CPTabBarTemplate(templates: [speedDialList, bookmarksList, nowPlayingTab])
     }
@@ -145,7 +151,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   }
 
   private func buildSpeedDialSections(payload: CarPlaySyncPayload) -> [CPListSection] {
-    let isThai = payload.language != "en"
+    let lang = payload.language
     let speedDialItems = payload.speedDial
       .prefix(Self.maxItemsPerSection)
       .map { entry -> CPListItem in
@@ -164,15 +170,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     let speedDialSection = CPListSection(
       items: speedDialItems,
-      header: isThai ? "ทางลัดเว็บโปรด" : "Speed Dial",
+      header: tr(lang, th: "ทางลัดเว็บโปรด", en: "Speed Dial", zh: "常用快捷方式"),
       sectionIndexTitle: nil
     )
 
     let splitItem = CPListItem(
-      text: isThai ? "สลับโหมดแบ่ง 2 จอ (Split Screen)" : "Toggle Split Screen",
+      text: tr(lang, th: "สลับโหมดแบ่ง 2 จอ (Split Screen)", en: "Toggle Split Screen", zh: "切换分屏模式"),
       detailText: payload.splitViewEnabled
-        ? (isThai ? "สถานะ: เปิดอยู่ · แตะเพื่อปิด" : "Active · tap to disable")
-        : (isThai ? "สถานะ: ปิดอยู่ · แตะเพื่อเปิดบน iPhone" : "Off · tap to enable on iPhone"),
+        ? tr(lang, th: "สถานะ: เปิดอยู่ · แตะเพื่อปิด", en: "Active · tap to disable", zh: "已开启 · 点击关闭")
+        : tr(lang, th: "สถานะ: ปิดอยู่ · แตะเพื่อเปิดบน iPhone", en: "Off · tap to enable on iPhone", zh: "已关闭 · 点击在 iPhone 上开启"),
       image: UIImage(systemName: "rectangle.split.2x1")
     )
     splitItem.handler = { [weak self] _, completion in
@@ -184,10 +190,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     if isAudioEntitlement {
       let nowPlayingItem = CPListItem(
-        text: isThai ? "กำลังเล่น / Now Playing" : "Now Playing",
-        detailText: isThai
-          ? "ควบคุมเสียงสื่อที่เปิดใน PaiVate บน iPhone"
-          : "Control web media currently playing in PaiVate",
+        text: tr(lang, th: "กำลังเล่น / Now Playing", en: "Now Playing", zh: "正在播放"),
+        detailText: tr(
+          lang,
+          th: "ควบคุมเสียงสื่อที่เปิดใน PaiVate บน iPhone",
+          en: "Control web media currently playing in PaiVate",
+          zh: "控制 iPhone 上 PaiVate 正在播放的网页音频"
+        ),
         image: UIImage(systemName: "headphones")
       )
       nowPlayingItem.handler = { [weak self] _, completion in
@@ -199,7 +208,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     let quickSection = CPListSection(
       items: quickItems,
-      header: isThai ? "คำสั่งด่วน" : "Quick Actions",
+      header: tr(lang, th: "คำสั่งด่วน", en: "Quick Actions", zh: "快捷操作"),
       sectionIndexTitle: nil
     )
 
@@ -207,14 +216,17 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   }
 
   private func buildBookmarksSections(payload: CarPlaySyncPayload) -> [CPListSection] {
-    let isThai = payload.language != "en"
+    let lang = payload.language
 
     if payload.bookmarks.isEmpty {
       let emptyItem = CPListItem(
-        text: isThai ? "ยังไม่มีบุ๊กมาร์ก" : "No bookmarks yet",
-        detailText: isThai
-          ? "เพิ่มบุ๊กมาร์กใน PaiVate บน iPhone แล้วรายการจะซิงก์มาที่นี่อัตโนมัติ"
-          : "Add bookmarks in PaiVate on iPhone to sync them here automatically",
+        text: tr(lang, th: "ยังไม่มีบุ๊กมาร์ก", en: "No bookmarks yet", zh: "暂无书签"),
+        detailText: tr(
+          lang,
+          th: "เพิ่มบุ๊กมาร์กใน PaiVate บน iPhone แล้วรายการจะซิงก์มาที่นี่อัตโนมัติ",
+          en: "Add bookmarks in PaiVate on iPhone to sync them here automatically",
+          zh: "在 iPhone 的 PaiVate 中添加书签后将自动同步至此"
+        ),
         image: UIImage(systemName: "bookmark")
       )
       return [CPListSection(items: [emptyItem])]
@@ -239,40 +251,43 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     return [
       CPListSection(
         items: bookmarkItems,
-        header: isThai ? "บุ๊กมาร์กที่บันทึกไว้" : "Saved Bookmarks",
+        header: tr(lang, th: "บุ๊กมาร์กที่บันทึกไว้", en: "Saved Bookmarks", zh: "已保存书签"),
         sectionIndexTitle: nil
       )
     ]
   }
 
   private func buildStatusItems(payload: CarPlaySyncPayload) -> [CPInformationItem] {
-    let isThai = payload.language != "en"
+    let lang = payload.language
     return [
       CPInformationItem(
-        title: isThai ? "แบ่ง 2 จอ (Split Screen)" : "Split Screen",
+        title: tr(lang, th: "แบ่ง 2 จอ (Split Screen)", en: "Split Screen", zh: "分屏模式"),
         detail: payload.splitViewEnabled
-          ? (isThai ? "เปิดใช้งานอยู่" : "Enabled")
-          : (isThai ? "ปิดอยู่" : "Off")
+          ? tr(lang, th: "เปิดใช้งานอยู่", en: "Enabled", zh: "已开启")
+          : tr(lang, th: "ปิดอยู่", en: "Off", zh: "已关闭")
       ),
       CPInformationItem(
-        title: isThai ? "บล็อกโฆษณา" : "Ad Blocker",
+        title: tr(lang, th: "บล็อกโฆษณา", en: "Ad Blocker", zh: "广告拦截"),
         detail: payload.adBlockerEnabled
-          ? (isThai ? "เปิดใช้งาน" : "Enabled")
-          : (isThai ? "ปิดอยู่" : "Off")
+          ? tr(lang, th: "เปิดใช้งาน", en: "Enabled", zh: "已开启")
+          : tr(lang, th: "ปิดอยู่", en: "Off", zh: "已关闭")
       ),
       CPInformationItem(
-        title: isThai ? "หมายเหตุ" : "Note",
-        detail: isThai
-          ? "แตะทางลัดหรือบุ๊กมาร์กเพื่อเปิดหน้าเว็บบน iPhone"
-          : "Tap any Speed Dial or Bookmark item to open it in PaiVate on iPhone"
+        title: tr(lang, th: "หมายเหตุ", en: "Note", zh: "提示"),
+        detail: tr(
+          lang,
+          th: "แตะทางลัดหรือบุ๊กมาร์กเพื่อเปิดหน้าเว็บบน iPhone",
+          en: "Tap any Speed Dial or Bookmark item to open it in PaiVate on iPhone",
+          zh: "点击任意快捷方式或书签即可在 iPhone 上打开"
+        )
       ),
     ]
   }
 
   private func buildStatusTemplate(payload: CarPlaySyncPayload) -> CPInformationTemplate {
-    let isThai = payload.language != "en"
+    let lang = payload.language
     let toggleAction = CPTextButton(
-      title: isThai ? "สลับโหมด 2 จอ" : "Toggle Split Screen",
+      title: tr(lang, th: "สลับโหมด 2 จอ", en: "Toggle Split Screen", zh: "切换分屏模式"),
       textStyle: .confirm
     ) { [weak self] _ in
       self?.openDeepLink(actionPath: "action", queryItems: [URLQueryItem(name: "name", value: "toggle_split")])
@@ -284,7 +299,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       items: buildStatusItems(payload: payload),
       actions: [toggleAction]
     )
-    template.tabTitle = isThai ? "สถานะ" : "Status"
+    template.tabTitle = tr(lang, th: "สถานะ", en: "Status", zh: "状态")
     template.tabImage = UIImage(systemName: "car.fill")
     return template
   }

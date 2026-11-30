@@ -201,6 +201,11 @@ const STAY_ON_WEB_LABELS = [
   'Use web',
   'Keep using web',
   'Not now',
+  '继续使用网页版',
+  '返回网页版',
+  '暂不',
+  '以后再说',
+  '不用了',
 ];
 
 const OPEN_APP_PILL_LABELS = [
@@ -209,6 +214,9 @@ const OPEN_APP_PILL_LABELS = [
   'Open app',
   'Use app',
   'Use the app',
+  '打开应用',
+  '打开 App',
+  '使用应用',
 ];
 
 export const MAPS_DISMISS_APP_PROMPT_JS = `(function () {

@@ -226,19 +226,24 @@ describe('injected WebView JS syntax & escaping', () => {
   });
 });
 
-describe('i18n translations parity (th & en)', () => {
-  it('has identical keys and non-empty strings in Thai and English', () => {
+describe('i18n translations parity (th, en & zh)', () => {
+  it('has identical keys and non-empty strings in Thai, English, and Chinese', () => {
     const th = getTranslations('th');
     const en = getTranslations('en');
+    const zh = getTranslations('zh');
     const thKeys = Object.keys(th).sort();
     const enKeys = Object.keys(en).sort();
+    const zhKeys = Object.keys(zh).sort();
     assert.deepEqual(thKeys, enKeys);
+    assert.deepEqual(thKeys, zhKeys);
 
     for (const key of thKeys) {
       assert.equal(typeof th[key], 'string', `th.${key} must be string`);
       assert.equal(typeof en[key], 'string', `en.${key} must be string`);
+      assert.equal(typeof zh[key], 'string', `zh.${key} must be string`);
       assert.ok(th[key].trim().length > 0, `th.${key} must not be empty`);
       assert.ok(en[key].trim().length > 0, `en.${key} must not be empty`);
+      assert.ok(zh[key].trim().length > 0, `zh.${key} must not be empty`);
     }
   });
 });
@@ -485,5 +490,7 @@ describe('dailyQuota (1-hour/day free timer & anti-tamper clock rollback)', () =
     assert.equal(formatCountdownHMS(3_661_000), '01:01:01');
     assert.equal(formatRemainingQuotaShort(300, 'th'), '5 นาที');
     assert.equal(formatRemainingQuotaShort(300, 'en'), '5m');
+    assert.equal(formatRemainingQuotaShort(300, 'zh'), '5 分钟');
+    assert.equal(formatRemainingQuotaShort(Number.POSITIVE_INFINITY, 'zh'), '不限时');
   });
 });

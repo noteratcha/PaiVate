@@ -16,7 +16,7 @@
 - **ระบบสี (60-30-10):**
   - **Normal Light / Dark:** พื้นหลังกลางสะอาดตา + Accent เขียวมรกต `#22C55E`
   - **Private Mode:** Deep Slate `#0F172A` / `#1E293B` + Accent ม่วง `#8B5CF6`
-- **รองรับ 2 ภาษา:** ไทย (ค่าเริ่มต้น) และ อังกฤษ (`src/i18n/translations.ts` ตรวจความครบถ้วนทุกคีย์ด้วย unit test)
+- **รองรับ 3 ภาษา:** ไทย (ค่าเริ่มต้น), อังกฤษ และ **จีนตัวย่อ (`zh` · 中文)** ครบทั้งแอป + Google Maps Prompt + Apple CarPlay (`src/i18n/translations.ts` ตรวจความครบถ้วนทุกคีย์ทั้ง 3 ภาษาด้วย unit test)
 - **แบรนด์ดิ้ง & ไอคอนจริง:** แทนที่ไอคอนเริ่มต้นของ Expo ครบทั้ง 6 ไฟล์ (`assets/icon.png`, `splash-icon.png`, `android-icon-*.png`, `favicon.png`) และ `download-site/icon.png` ด้วยไอคอน **PV** ทางการ (`scripts/generate-brand-assets.ps1`)
 
 ---

@@ -1,6 +1,6 @@
 export type SearchEngine = 'google' | 'duckduckgo';
 
-export type AppLanguage = 'th' | 'en';
+export type AppLanguage = 'th' | 'en' | 'zh';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 

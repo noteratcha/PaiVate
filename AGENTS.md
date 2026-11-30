@@ -113,8 +113,8 @@ PaiVate/
    - **Normal Light/Dark:** Clean neutral backgrounds, elevated surfaces, vibrant green accent `#22C55E`.
    - **Private Mode:** Deep slate `#0F172A` / `#1E293B` surfaces with violet accent `#8B5CF6`.
    - Preserve scroll auto-hide behavior on `AddressBar`. `BottomToolbar` is **always visible** (owner request 2026-11-29) — do not re-add auto-hide.
-4. **Bilingual i18n (Thai Default + English):**
-   - Every user-facing string MUST be added to `TranslationStrings` and both `th` and `en` dictionaries in `src/i18n/translations.ts`. Do not hardcode UI labels in components.
+4. **Trilingual i18n (Thai Default + English + Simplified Chinese):**
+   - Every user-facing string MUST be added to `TranslationStrings` and all three dictionaries (`th`, `en`, and `zh`) in `src/i18n/translations.ts`. Do not hardcode UI labels in components.
 5. **Storage & Branding Consistency:**
    - All `AsyncStorage` persist keys must use the `paivate-*-v1` naming pattern.
    - `SettingsScreen` footer must always display the version dynamically from `Constants.expoConfig?.version`.
