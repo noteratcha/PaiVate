@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
-  [string]$IpaPath = (Join-Path $env:LOCALAPPDATA "PaiVate\releases\PaiVate-v1.0.0-unsigned.ipa"),
-  [string]$ApkPath = (Join-Path $env:LOCALAPPDATA "PaiVate\releases\PaiVate-v1.0.0-android.apk"),
+  [string]$IpaPath = "",
+  [string]$ApkPath = "",
   [string]$ProjectName = "paivate",
   [string]$StageDir = (Join-Path $env:LOCALAPPDATA "PaiVate\download-site")
 )
@@ -10,6 +10,17 @@ $ErrorActionPreference = "Stop"
 
 $WorkspaceRoot = Split-Path -Parent $PSScriptRoot
 $SourceSiteDir = Join-Path $WorkspaceRoot "download-site"
+$ReleasesDir = Join-Path $env:LOCALAPPDATA "PaiVate\releases"
+
+if (-not $IpaPath -and (Test-Path -LiteralPath $ReleasesDir)) {
+  $latestIpa = Get-ChildItem -LiteralPath $ReleasesDir -Filter "PaiVate-v*-unsigned.ipa" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if ($latestIpa) { $IpaPath = $latestIpa.FullName }
+}
+
+if (-not $ApkPath -and (Test-Path -LiteralPath $ReleasesDir)) {
+  $latestApk = Get-ChildItem -LiteralPath $ReleasesDir -Filter "PaiVate-v*-android.apk" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if ($latestApk) { $ApkPath = $latestApk.FullName }
+}
 
 if (-not (Test-Path -LiteralPath $SourceSiteDir)) {
   throw "Source directory not found: $SourceSiteDir"

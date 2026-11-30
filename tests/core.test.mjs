@@ -552,3 +552,19 @@ describe('withAndroidCompatibility (Android 7–16+ manifest hardening)', () => 
     assert.equal(features.get('android.hardware.touchscreen'), 'false');
   });
 });
+
+describe('app version consistency (app.json & package.json)', () => {
+  it('keeps expo.version and package.json version in sync with valid build numbers', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const root = path.resolve(import.meta.dirname, '..');
+    const appJson = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+    const pkgJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+
+    assert.match(appJson.expo.version, /^\d+\.\d+\.\d+$/);
+    assert.equal(appJson.expo.version, pkgJson.version);
+    assert.ok(Number.isInteger(appJson.expo.android.versionCode) && appJson.expo.android.versionCode >= 1);
+    assert.match(String(appJson.expo.ios.buildNumber), /^\d+$/);
+    assert.ok(Number(appJson.expo.ios.buildNumber) >= 1);
+  });
+});

@@ -1,12 +1,12 @@
-# สรุปโปรเจกต์ PaiVate (ไปเวท) — v1.0.0
+# สรุปโปรเจกต์ PaiVate (ไปเวท) — v1.1.0
 
-> **อัปเดตล่าสุด:** 30 พฤศจิกายน 2026 (23:58 น.)  
+> **อัปเดตล่าสุด:** 1 ธันวาคม 2026 (00:26 น.)  
 > **GitHub Repository:** https://github.com/noteratcha/PaiVate (`main`)  
 > **หน้าเว็บดาวน์โหลด `.apk` & `.ipa` (Vercel):** https://paivate.vercel.app (`/privacy` · `/terms`)  
-> **App ID (iOS & Android):** `com.noteratcha.paivate`  
+> **App ID (iOS & Android):** `com.noteratcha.paivate` (`v1.1.0` · Android `versionCode 2` · iOS `buildNumber 2`)  
 > **ตำแหน่งโค้ดหลัก (Source of Truth):** `e:\My Drive\ส่วน ทข.ปข.10\เว็บ\PaiVate`  
 > **แคชสำหรับ Build & `node_modules` (ห้ามแก้โค้ดในนี้):** `%LOCALAPPDATA%\PaiVate\build`  
-> **สถานะการตรวจสอบ:** `npx tsc --noEmit` ผ่าน (**0 errors**) · `npm test` ผ่าน (**20/20 tests**) · `expo-doctor` ผ่าน (**20/20 checks**)
+> **สถานะการตรวจสอบ:** `npx tsc --noEmit` ผ่าน (**0 errors**) · `npm test` ผ่าน (**21/21 tests**) · `expo-doctor` ผ่าน (**20/20 checks**)
 
 ---
 
