@@ -7,14 +7,14 @@
 - **App Name:** PaiVate (`v1.0.0`)
 - **Workspace:** `e:\My Drive\ส่วน ทข.ปข.10\เว็บ\PaiVate`
 - **Local Build Cache:** `%LOCALAPPDATA%\PaiVate\build`
-- **Last Updated:** 2026-11-29
+- **Last Updated:** 2026-11-30
 - **Last AI:** Gemini (Antigravity)
 - **TypeScript Status:** `tsc --noEmit` passing (`0 errors`)
-- **Unit Test Status:** `npm test` passing (`11/11 tests` via Node 24 native test runner)
+- **Unit Test Status:** `npm test` passing (`12/12 tests` via Node 24 native test runner)
 - **Expo Doctor Status:** `20/20 checks passed` (after adding `react-native-worklets`)
 - **Git Status:** Synced on `origin/main` (`https://github.com/noteratcha/PaiVate`)
-- **iOS Sideload & Download Portal:** Live at `https://paivate.vercel.app` (`PaiVate-v1.0.0-unsigned.ipa` + SideStore `source.json`, built free on GitHub Actions `macos-26`)
-- **Runtime Preview Status:** Tested live on iPhone via Expo Go (`.\scripts\sync-build.ps1 -Start`); unsigned `.ipa` ready for SideStore install
+- **Download Portal (iOS + Android):** Live at `https://paivate.vercel.app` (`PaiVate-v1.0.0-android.apk` 42.37 MB + `PaiVate-v1.0.0-unsigned.ipa` 11.21 MB + SideStore `source.json`, built free on GitHub Actions)
+- **Runtime Preview Status:** Installed & verified standalone native apps on **iPhone (`iPhone's Ratchawut`, iOS 27.2.1 via iLoader)** and **Android (`TCL 60R 5G / T519H`, Android 15 via wireless ADB)**
 
 ---
 
@@ -49,8 +49,8 @@
 
 ### P1 — Branding & Release Readiness
 - [x] Design & replace custom **PaiVate** app icons (`assets/icon.png`, `splash-icon.png`, `android-icon-*.png`, `favicon.png`, `scripts/generate-brand-assets.ps1`)
-- [ ] Replace placeholder `com.yourcompany.paivate` in `app.json` (`ios.bundleIdentifier` & `android.package`) with real identifier *(confirm preferred ID before rebuilding `.ipa`)*
-- [x] Free unsigned iOS `.ipa` CI pipeline (`.github/workflows/build-ios-ipa.yml` on `macos-26`) + Vercel download portal (`https://paivate.vercel.app`) & SideStore `source.json`
+- [x] Replace placeholder `com.yourcompany.paivate` in `app.json` (`ios.bundleIdentifier` & `android.package`) with real identifier (`com.noteratcha.paivate`)
+- [x] Free unsigned iOS `.ipa` CI pipeline (`.github/workflows/build-ios-ipa.yml` on `macos-26`) + free Android Release `.apk` CI pipeline (`.github/workflows/build-android-apk.yml` on `ubuntu-latest`) + Vercel dual-platform download portal (`https://paivate.vercel.app`) & SideStore `source.json`
 - [ ] Configure EAS (`eas login` + `eas build:configure`) and test iOS `preview` build for TestFlight *(optional — requires paid Apple Developer account)*
 
 ### P1 — PaiVate Pro (Split Screen = flagship, paid in future)
@@ -58,13 +58,13 @@
 - [ ] Choose pricing & IAP provider (RevenueCat recommended) — needs Apple Developer account + EAS Development Build (IAP does not work in Expo Go)
 - [ ] Real paywall screen (replace placeholder `Alert` in `MainBrowserScreen.handleToggleSplitView`), restore purchases, set `isPremium` only from verified receipts, then flip `PAYWALL_ENABLED`
 
-### P1 — Android readiness (ON HOLD — owner said wait, 2026-11-29; owner has an Android phone for testing)
-Plan for AION V AI Box (option A). Nothing Android-specific exists yet — app has only been tested on iPhone.
-- [ ] Android hardware back button (`BackHandler`) → WebView `goBack()` (today it closes the app; Back/Forward buttons were removed from the toolbar)
-- [ ] Android location permission (`ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` in `app.json`) so the Split Screen Maps pane can show the user's position
-- [ ] Replace placeholder `android.package` `com.yourcompany.paivate` BEFORE the first real install (changing it later = different app, data lost)
-- [ ] Test on Android phone via Expo Go: contained fullscreen (Android WebView differs; may need `allowsFullscreenVideo`), auto-unmute, Maps prompt dismiss, Split Screen + divider
-- [ ] Then `.\scripts\build-apk.ps1` → install on AI Box
+### P1 — Android readiness (Completed & Installed on TCL 60R 5G, Android 15)
+Tested on physical **TCL 60R 5G (`T519H`, Android 15 / API 35, `arm64-v8a`)** via wireless ADB and published as 1-tap `.apk` for Android phones & AION V AI Box.
+- [x] Android hardware back button (`BackHandler`) → exit contained fullscreen → close Find-in-Page → WebView `goBack()` → Speed Dial → OS exit
+- [x] Android location permission (`ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` in `app.json` + runtime `PermissionsAndroid.request` in `SplitMapsPane.tsx`) so the Split Screen Maps pane can show the user's position
+- [x] Replace placeholder `android.package` `com.yourcompany.paivate` → `com.noteratcha.paivate` BEFORE the first real install
+- [x] Platform-aware Android 15 Chrome User-Agent (`src/utils/userAgents.ts`), WebView `allowsFullscreenVideo={!containFullscreen}` + `mixedContentMode="compatibility"`, opaque Android `PrivacyOverlay` fallback, free GitHub Actions Release APK CI (`.github/workflows/build-android-apk.yml`, JDK 21), live ADB install on TCL 60R 5G, and Vercel download portal (`https://paivate.vercel.app/downloads/PaiVate-v1.0.0-android.apk`)
+- [ ] Interactive QA on TCL 60R 5G & AION V AI Box: contained fullscreen, auto-unmute, Maps GPS blue dot + prompt dismiss, Split Screen + divider, hardware Back gesture
 
 ### P2 — Browser Experience Enhancements
 - [x] Keep recently used tab WebViews mounted (MRU pool of up to 4 tabs via `src/utils/tabPool.ts` in `MainBrowserScreen.tsx`; closed & Quick-Burned private tabs unmount immediately)
@@ -109,3 +109,4 @@ Plan for AION V AI Box (option A). Nothing Android-specific exists yet — app h
 | 2026-11-29 11:45 | Gemini (Antigravity) | Fixed GitHub Actions iOS `.ipa` build (`BUG-020`: switched `macos-15` → `macos-26` for Expo SDK 58 / Swift 6.2 `ExpoModulesJSI` requirement); Build #2 succeeded and produced `PaiVate-v1.0.0-unsigned.ipa` (11.2 MB). Built and deployed bilingual Vercel download portal (`download-site/` + SideStore `source.json` + `scripts/deploy-download-site.ps1`) live at `https://paivate.vercel.app`. | GitHub Actions Run #2 green · Live HTTP 200 verified on `/`, `/downloads/PaiVate-v1.0.0-unsigned.ipa` (11,757,450 bytes), `/source.json`, and `/.env.local` (404) | Complete P1 branding assets and P2 browser polish before building next `.ipa` |
 | 2026-11-29 12:00 | Gemini (Antigravity) | Committed Claude's pending `scroll-to-top` (`58dc1f9`). Completed P1 custom **PaiVate** icons & splash assets (`scripts/generate-brand-assets.ps1`, all 6 `assets/*.png`, `download-site/icon.png`) and P2 browser upgrades: MRU mounted tab pool (`src/utils/tabPool.ts`, up to 4 tabs, instant unmount on close/Quick Burn), Find-in-Page (`src/utils/findInPageHelper.ts` + `src/components/FindInPageBar.tsx` + `PageMenuModal`), SSL/Site Info sheet (`src/components/SiteInfoModal.tsx` + tappable `AddressBar` security icon), bilingual `th`/`en` strings, and Node 24 unit tests (`tests/core.test.mjs`, wired in `package.json` & CI). | `npm test`: 9/9 passed · `tsc --noEmit`: 0 errors · `expo-doctor`: 20/20 passed | Optionally replace `com.yourcompany.paivate` with real Bundle ID, then trigger GitHub Actions to rebuild `.ipa` with custom icon + new features & update `https://paivate.vercel.app` |
 | 2026-11-29 13:45 | Gemini (Antigravity) | Upgraded Apple CarPlay integration: made `plugins/withCarPlay.js` entitlement configurable via `app.json` options (`entitlement`/`entitlements` + `PAIVATE_CARPLAY_ENTITLEMENT` env override, keeping `PAIVATE_SIDELOAD=1` safe), added Expo SDK 58 dual scene manifest (`UIWindowSceneSessionRoleApplication` + `CPTemplateApplicationSceneSessionRoleApplication`), added native `PaiVateCarPlayBridge.m` + `src/utils/carPlayBridge.ts` + `src/hooks/useCarPlaySync.ts` syncing Speed Dial & Bookmarks from Zustand to `CarPlaySceneDelegate.swift` (`CPTabBarTemplate` with Speed Dial, Bookmarks, Quick Actions, and entitlement-aware `CPNowPlayingTemplate` vs `CPInformationTemplate`), routed `paivate://` CarPlay taps into Normal tabs in `MainBrowserScreen.tsx`, updated `eas.json` (`development` physical device, `development-simulator`, `preview`, `testflight`, `production`), added CarPlay unit tests, and updated `docs/CARPLAY_SETUP.md`. | `npm test`: 11/11 passed · `tsc --noEmit`: 0 errors · `expo-doctor`: 20/20 passed · `expo config --type introspect` verified Audio, Driving Task, and Sideload modes | Request CarPlay entitlement on Apple Developer Portal, replace `com.yourcompany.paivate` in `app.json`, and run `eas build --platform ios --profile preview` or `development` |
+| 2026-11-30 22:30 | Gemini (Antigravity) | Completed P1 Android Readiness & Release APK distribution: added platform-aware Android 15 Chrome UAs (`src/utils/userAgents.ts`), hardware/gesture `BackHandler` chain (`MainBrowserScreen.tsx`), Android location permissions (`app.json` + runtime `PermissionsAndroid` in `SplitMapsPane.tsx`), Android WebView `allowsFullscreenVideo`/`mixedContentMode`/`exitFullscreen` (`BrowserView.tsx`), Android opaque `PrivacyOverlay`, updated `ios.bundleIdentifier`/`android.package` to `com.noteratcha.paivate`, removed stray `expo-dev-client`, added free GitHub Actions Release APK CI (`.github/workflows/build-android-apk.yml`, `ubuntu-latest`, JDK 21, `arm64-v8a,armeabi-v7a`) + `scripts/build-apk-local.ps1`, documented Windows Ninja `MAX_PATH` (`BUG-021`), installed `PaiVate-v1.0.0-android.apk` (42.37 MB) live onto physical **TCL 60R 5G (`T519H`, Android 15)** via wireless ADB, and upgraded `download-site/index.html` + `scripts/deploy-download-site.ps1` to publish both Android `.apk` and iOS `.ipa` on `https://paivate.vercel.app`. | `npm test`: 12/12 passed · `tsc --noEmit`: 0 errors · `expo-doctor`: 20/20 passed · GitHub Actions Android APK #1 & iOS IPA #3 green · Installed & verified live on TCL 60R 5G · Live Vercel HTTP 200 verified | Run interactive QA on TCL 60R 5G (Back gesture, Split Screen YouTube+Maps+GPS, contained fullscreen, Quick Burn), optionally deploy Build #3 iOS `.ipa` (`com.noteratcha.paivate` + new PV icon) + update `source.json`, and install `.apk` on AION V AI Box |

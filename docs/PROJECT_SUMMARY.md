@@ -1,11 +1,12 @@
 # สรุปโปรเจกต์ PaiVate (ไปเวท) — v1.0.0
 
-> **อัปเดตล่าสุด:** 29 พฤศจิกายน 2026 (14:06 น.)  
-> **GitHub Repository:** https://github.com/noteratcha/PaiVate (`main` @ `814debf`)  
-> **หน้าเว็บดาวน์โหลด `.ipa` & SideStore Source (Vercel):** https://paivate.vercel.app  
+> **อัปเดตล่าสุด:** 30 พฤศจิกายน 2026 (22:30 น.)  
+> **GitHub Repository:** https://github.com/noteratcha/PaiVate (`main`)  
+> **หน้าเว็บดาวน์โหลด `.apk` & `.ipa` (Vercel):** https://paivate.vercel.app  
+> **App ID (iOS & Android):** `com.noteratcha.paivate`  
 > **ตำแหน่งโค้ดหลัก (Source of Truth):** `e:\My Drive\ส่วน ทข.ปข.10\เว็บ\PaiVate`  
 > **แคชสำหรับ Build & `node_modules` (ห้ามแก้โค้ดในนี้):** `%LOCALAPPDATA%\PaiVate\build`  
-> **สถานะการตรวจสอบ:** `npx tsc --noEmit` ผ่าน (**0 errors**) · `npm test` ผ่าน (**11/11 tests**) · `expo-doctor` ผ่าน (**20/20 checks**)
+> **สถานะการตรวจสอบ:** `npx tsc --noEmit` ผ่าน (**0 errors**) · `npm test` ผ่าน (**12/12 tests**) · `expo-doctor` ผ่าน (**20/20 checks**)
 
 ---
 
@@ -52,27 +53,30 @@
 
 ---
 
-## 3. ช่องทางติดตั้งบน iPhone & เว็บดาวน์โหลด (ค่าเริ่มต้นถาวรของเจ้าของโปรเจกต์)
-- **ติดตั้งจริงสำเร็จแล้วบน `iPhone's Ratchawut` (iOS 27.2.1)** ด้วยไฟล์ `.ipa` ฟรี 0 บาทผ่าน **iLoader** (ลงไดรเวอร์ `Apple Mobile Device Service` บน Windows เรียบร้อยแล้ว)
-- **GitHub Actions บิลด์ `.ipa` ฟรี:** `.github/workflows/build-ios-ipa.yml` (`runs-on: macos-26`, `PAIVATE_SIDELOAD=1`, รัน `tsc --noEmit` + `npm test` อัตโนมัติ)
-- **หน้าเว็บดาวน์โหลด (Vercel):** https://paivate.vercel.app
-  - โหลด `.ipa` โดยตรง: https://paivate.vercel.app/downloads/PaiVate-v1.0.0-unsigned.ipa
-  - SideStore Source Feed: https://paivate.vercel.app/source.json
-  - อัปเดตเว็บเมื่อออก `.ipa` ใหม่: `.\scripts\deploy-download-site.ps1 -IpaPath "<path-to-ipa>"`
-- *(หมายเหตุ: ตัว `.ipa` ที่อยู่บน `https://paivate.vercel.app` และบน iPhone ตอนนี้เป็น Build #2 — เมื่อพัฒนาฟังก์ชันรอบถัดไปเสร็จ ค่อยกด **Run workflow** บน GitHub Actions ทีเดียวเพื่อให้ได้ **ไอคอน PV ใหม่ + ฟีเจอร์ใหม่วันนี้ทั้งหมด + ฟีเจอร์รอบถัดไป** ครบในตัวเดียว)*
+## 3. ช่องทางติดตั้งบน Android / iPhone & เว็บดาวน์โหลด (ฟรี 0 บาท)
+- **Android (Standalone `.apk` — ไม่มีวันหมดอายุ):**
+  - **ติดตั้งจริงสำเร็จแล้วบน `TCL 60R 5G (T519H, Android 15)`** ผ่าน Wireless ADB (`com.noteratcha.paivate`)
+  - **GitHub Actions บิลด์ `.apk` ฟรี:** `.github/workflows/build-android-apk.yml` (`runs-on: ubuntu-latest`, JDK 21, `arm64-v8a,armeabi-v7a`, รัน `tsc --noEmit` + `npm test` อัตโนมัติ)
+  - **โหลด `.apk` โดยตรง (1 แตะบนมือถือ Android / AION V AI Box):** https://paivate.vercel.app/downloads/PaiVate-v1.0.0-android.apk
+- **iPhone (Standalone `.ipa` — ฟรี 0 บาทผ่าน iLoader / SideStore):**
+  - **ติดตั้งจริงสำเร็จแล้วบน `iPhone's Ratchawut` (iOS 27.2.1)** ผ่าน **iLoader** (ลงไดรเวอร์ `Apple Mobile Device Service` บน Windows เรียบร้อยแล้ว)
+  - **GitHub Actions บิลด์ `.ipa` ฟรี:** `.github/workflows/build-ios-ipa.yml` (`runs-on: macos-26`, `PAIVATE_SIDELOAD=1`, รัน `tsc --noEmit` + `npm test` อัตโนมัติ)
+  - **โหลด `.ipa` โดยตรง:** https://paivate.vercel.app/downloads/PaiVate-v1.0.0-unsigned.ipa
+  - **SideStore Source Feed:** https://paivate.vercel.app/source.json
+- **หน้าเว็บดาวน์โหลดรวม 2 แพลตฟอร์ม (Vercel):** https://paivate.vercel.app
+  - อัปเดตเว็บเมื่อออก `.apk` / `.ipa` ใหม่: `.\scripts\deploy-download-site.ps1` (อ่านจาก `%LOCALAPPDATA%\PaiVate\releases\` หรือส่ง `-IpaPath` / `-ApkPath`)
 
 ---
 
 ## 4. สถานะสิ่งที่รอทำในอนาคต (Backlog)
-- **ก่อนปล่อย `.ipa` รอบถัดไป (แนะนำ):**
-  - เปลี่ยน `bundleIdentifier` ชั่วคราว `com.yourcompany.paivate` → ชื่อจริง (เช่น `com.noteratcha.paivate`)
-  - ตัดสินใจว่าจะเก็บหรือถอด `expo-dev-client` ที่เพิ่มค้างไว้ใน `package.json` (ยังไม่ commit)
-  - กด **Run workflow** บน GitHub Actions แล้วรัน `.\scripts\deploy-download-site.ps1` อัปเดต https://paivate.vercel.app
+- **ทดสอบฟีเจอร์เชิงลึกบน Android จริง (TCL 60R 5G & AION V AI Box):**
+  - ปุ่ม Back / ปัดขอบจอย้อนกลับ, Split Screen (YouTube + Google Maps + GPS จุดสีฟ้า + Contained Fullscreen), Find-in-Page, Site Info และ Quick Burn
+- **อัปเดต iOS `.ipa` Build #3 ขึ้น Vercel (ถ้าต้องการไอคอน PV ใหม่ + `com.noteratcha.paivate` บน iPhone ด้วย):**
+  - ดาวน์โหลดอาร์ติแฟกต์ Build #3 จาก GitHub Actions แล้วรัน `.\scripts\deploy-download-site.ps1` พร้อมอัปเดต `bundleIdentifier` ใน `download-site/source.json`
 - **ถ้าสมัคร Apple Developer Program (\$99/ปี) ในอนาคต:**
   - เปิด **TestFlight** ให้คนอื่นกดติดตั้งผ่านลิงก์ใน 10 วินาที (รองรับสูงสุด 10,000 คน ไม่ต้องต่อคอม)
   - ขอสิทธิ์ **CarPlay** ตามคู่มือ [CARPLAY_SETUP.md](./CARPLAY_SETUP.md) แล้วบิลด์ผ่าน `eas.json` (`preview` / `development` / `testflight`)
   - เปิดระบบ **PaiVate Pro** (In-App Purchase / RevenueCat)
-- **Android / AION V AI Box:** พักไว้ก่อนตามคำสั่งเจ้าของโปรเจกต์ (จะทำต่อเมื่อแจ้ง)
 
 ---
 
@@ -82,7 +86,7 @@
 # ซิงก์โค้ด + ตรวจ TypeScript (0 errors)
 .\scripts\sync-build.ps1 -Check
 
-# รัน Unit Tests ทั้งหมด (Node 24, 11 tests)
+# รัน Unit Tests ทั้งหมด (Node 24, 12 tests)
 npm test
 
 # ตรวจสุขภาพโปรเจกต์ Expo (20/20 checks)
@@ -94,6 +98,6 @@ npm test
 # ลงแพ็กเกจใหม่แบบปลอดภัยกับ Google Drive
 .\scripts\install-pkg.ps1 <package-name>
 
-# อัปเดตไฟล์ .ipa ขึ้นเว็บ https://paivate.vercel.app
-.\scripts\deploy-download-site.ps1 -IpaPath "<path-to-new-ipa>"
+# อัปเดตไฟล์ .apk และ .ipa ขึ้นเว็บ https://paivate.vercel.app
+.\scripts\deploy-download-site.ps1
 ```

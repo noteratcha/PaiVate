@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-  [string]$IpaPath = "C:\Users\AomNote\Desktop\อัปโหลด\PaiVate-iOS-v1.0.0-unsigned-ipa\PaiVate-v1.0.0-unsigned.ipa",
+  [string]$IpaPath = (Join-Path $env:LOCALAPPDATA "PaiVate\releases\PaiVate-v1.0.0-unsigned.ipa"),
+  [string]$ApkPath = (Join-Path $env:LOCALAPPDATA "PaiVate\releases\PaiVate-v1.0.0-android.apk"),
   [string]$ProjectName = "paivate",
   [string]$StageDir = (Join-Path $env:LOCALAPPDATA "PaiVate\download-site")
 )
@@ -14,25 +15,40 @@ if (-not (Test-Path -LiteralPath $SourceSiteDir)) {
   throw "Source directory not found: $SourceSiteDir"
 }
 
-if (-not (Test-Path -LiteralPath $IpaPath)) {
-  throw "IPA file not found: $IpaPath"
-}
-
-$IpaItem = Get-Item -LiteralPath $IpaPath
 Write-Host "Staging PaiVate download site to $StageDir ..." -ForegroundColor Cyan
 
 New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $StageDir "downloads") | Out-Null
+$DownloadsDir = Join-Path $StageDir "downloads"
+New-Item -ItemType Directory -Force -Path $DownloadsDir | Out-Null
 
-# Mirror static site files (preserve .vercel link directory in StageDir)
+# Mirror static site files (preserve .vercel link directory and downloads/)
 robocopy $SourceSiteDir $StageDir /MIR /XD ".vercel" "downloads" /NFL /NDL /NJH /NJS /NC /NS | Out-Null
 if ($LASTEXITCODE -gt 7) {
   throw "robocopy failed with exit code $LASTEXITCODE"
 }
 
-$TargetIpa = Join-Path (Join-Path $StageDir "downloads") $IpaItem.Name
-Copy-Item -LiteralPath $IpaItem.FullName -Destination $TargetIpa -Force
-Write-Host "Copied IPA: $($IpaItem.Name) ($([math]::Round($IpaItem.Length / 1MB, 2)) MB)" -ForegroundColor Green
+$copiedAny = $false
+if ($IpaPath -and (Test-Path -LiteralPath $IpaPath)) {
+  $IpaItem = Get-Item -LiteralPath $IpaPath
+  Copy-Item -LiteralPath $IpaItem.FullName -Destination (Join-Path $DownloadsDir $IpaItem.Name) -Force
+  Write-Host "Copied IPA: $($IpaItem.Name) ($([math]::Round($IpaItem.Length / 1MB, 2)) MB)" -ForegroundColor Green
+  $copiedAny = $true
+} else {
+  Write-Warning "IPA file not found (skipping): $IpaPath"
+}
+
+if ($ApkPath -and (Test-Path -LiteralPath $ApkPath)) {
+  $ApkItem = Get-Item -LiteralPath $ApkPath
+  Copy-Item -LiteralPath $ApkItem.FullName -Destination (Join-Path $DownloadsDir $ApkItem.Name) -Force
+  Write-Host "Copied APK: $($ApkItem.Name) ($([math]::Round($ApkItem.Length / 1MB, 2)) MB)" -ForegroundColor Green
+  $copiedAny = $true
+} else {
+  Write-Warning "APK file not found (skipping): $ApkPath"
+}
+
+if (-not $copiedAny) {
+  throw "Neither IPA nor APK file found to deploy."
+}
 
 Push-Location $StageDir
 try {
