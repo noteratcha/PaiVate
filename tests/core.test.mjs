@@ -33,6 +33,13 @@ import {
   buildCarPlaySyncPayload,
   parseCarPlayDeepLink,
 } from '../src/utils/carPlayBridge.ts';
+import {
+  ANDROID_DESKTOP_USER_AGENT,
+  ANDROID_MOBILE_USER_AGENT,
+  getUserAgent,
+  IOS_DESKTOP_USER_AGENT,
+  IOS_MOBILE_USER_AGENT,
+} from '../src/utils/userAgents.ts';
 import { getTranslations } from '../src/i18n/translations.ts';
 
 describe('urlHelper', () => {
@@ -261,5 +268,16 @@ describe('carPlayBridge (sync payload & deep link security)', () => {
     assert.equal(parseCarPlayDeepLink('paivate://open?url=javascript:alert(1)'), null);
     assert.equal(parseCarPlayDeepLink('paivate://open?url=tel:0812345678'), null);
     assert.equal(parseCarPlayDeepLink('https://example.com'), null);
+  });
+});
+
+describe('userAgents (iOS & Android)', () => {
+  it('returns platform-appropriate mobile and desktop user agents', () => {
+    assert.equal(getUserAgent(false, 'ios'), IOS_MOBILE_USER_AGENT);
+    assert.equal(getUserAgent(true, 'ios'), IOS_DESKTOP_USER_AGENT);
+    assert.equal(getUserAgent(false, 'android'), ANDROID_MOBILE_USER_AGENT);
+    assert.equal(getUserAgent(true, 'android'), ANDROID_DESKTOP_USER_AGENT);
+    assert.match(ANDROID_MOBILE_USER_AGENT, /Android 15/i);
+    assert.match(IOS_MOBILE_USER_AGENT, /iPhone/i);
   });
 });

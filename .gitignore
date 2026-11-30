@@ -42,6 +42,7 @@ Thumbs.db
 /ios
 /android
 
-# local vercel & binary IPA artifacts
+# local vercel & binary mobile artifacts
 .vercel
 download-site/downloads/*.ipa
+download-site/downloads/*.apk

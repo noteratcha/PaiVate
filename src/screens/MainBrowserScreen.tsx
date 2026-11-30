@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  BackHandler,
   LayoutChangeEvent,
+  Platform,
   Share,
   StyleSheet,
   useColorScheme,
@@ -361,6 +363,56 @@ export const MainBrowserScreen: React.FC = () => {
     onOpenUrl: handleCarPlayOpenUrl,
     onToggleSplitView: handleToggleSplitView,
   });
+
+  // Android hardware / gesture Back button: exit fullscreen -> close Find bar ->
+  // WebView goBack() -> return to Speed Dial -> allow OS exit on Speed Dial.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        if (paneFullscreenActive) {
+          getActiveBrowser()?.exitFullscreen();
+          setPaneFullscreen(false);
+          return true;
+        }
+        if (findVisible) {
+          closeFindInPage();
+          return true;
+        }
+        if (activeTab.url && activeTab.canGoBack) {
+          getActiveBrowser()?.goBack();
+          return true;
+        }
+        if (activeTab.url) {
+          setBarsVisible(true);
+          updateTab(activeTab.id, {
+            url: '',
+            title: activeTab.isPrivate ? t.privateTab : t.newTab,
+            canGoBack: false,
+            canGoForward: false,
+            isLoading: false,
+            progress: 0,
+          });
+          return true;
+        }
+        return false;
+      }
+    );
+    return () => subscription.remove();
+  }, [
+    activeTab.canGoBack,
+    activeTab.id,
+    activeTab.isPrivate,
+    activeTab.url,
+    closeFindInPage,
+    findVisible,
+    getActiveBrowser,
+    paneFullscreenActive,
+    t.newTab,
+    t.privateTab,
+    updateTab,
+  ]);
 
   const handleQuickBurn = useCallback(() => {
     const currentTabs = useTabsStore.getState().tabs;

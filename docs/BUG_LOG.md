@@ -259,3 +259,16 @@
   1. เปลี่ยน runner จาก `macos-15` → **`macos-26`** (Apple Silicon arm64, ค่าเริ่มต้นเป็น Xcode 26.6 / Swift 6.2+ ฟรีสำหรับ Public repo) และอัปเดตคีย์ CocoaPods cache เป็น `pods-macos26-*` เพื่อไม่ให้ดึงแคชเก่าจาก `macos-15`
   2. เพิ่มขั้นตอน `Verify Xcode & Swift toolchain` พิมพ์เวอร์ชัน Xcode/Swift/Node ใน log และเพิ่มสรุป error ท้าย log (`grep` จาก `/tmp/xcodebuild.log`) หาก `xcodebuild` ล้มเหลวในอนาคตจะได้เห็นสาเหตุทันที
 - **ผลลัพธ์:** GitHub Actions Run #2 (`46224544767`) ผ่านทุกขั้นตอน (`Build unsigned Release .app` 8 นาที 5 วินาที, `Package unsigned .ipa`, `Upload unsigned .ipa artifact` สำเร็จ 100%) ได้ Artifact `PaiVate-iOS-v1.0.0-unsigned-ipa` พร้อมติดตั้งบน iPhone ผ่าน SideStore!
+
+---
+
+### BUG-021 — บิลด์ Android Release `.apk` บน Windows ล้มเหลวจาก Windows `MAX_PATH` 260 ตัวอักษรใน Ninja/CMake (`worklets` & `reanimated`)
+- **วันที่ / AI:** 2026-11-30 21:11–21:38 · Gemini (Antigravity)
+- **ไฟล์ที่เกี่ยวข้อง:** `scripts/build-apk-local.ps1`, `.github/workflows/build-android-apk.yml`
+- **สถานะ:** `Partial ⚠️` (แก้ทางหลักด้วย GitHub Actions `ubuntu-latest` ที่ไม่มีข้อจำกัด 260 ตัวอักษร)
+- **อาการ & สาเหตุ:** เมื่อรัน `.\gradlew.bat assembleRelease` จาก `%LOCALAPPDATA%\PaiVate\build\android` (`C:\Users\AomNote\AppData\Local\PaiVate\build` ยาว 44 ตัวอักษร) ตัว `ninja.exe` (CMake 3.22.1) สร้างพาธออบเจ็กต์ C++ ซ้อนพาธเต็มเข้าไปใน `CMakeFiles` จนเกิน 260 ตัวอักษรของ Windows `MAX_PATH` (ทั้งใน `:react-native-worklets:buildCMakeRelWithDebInfo` ที่ 263 ตัวอักษร และใน `:app:buildCMakeRelWithDebInfo` ที่ relative path `rnreanimated_autolinked_build/.../ComponentDescriptors.cpp.o` ยาวทะลุ 260 ตัวอักษรเองแม้ย้าย `buildStagingDirectory`)
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. [รอบที่ 1 — Failed ❌] map ไดรฟ์สั้นด้วย `subst P: "%LOCALAPPDATA%\PaiVate\build"` → พังที่ `P:\android\settings.gradle:29` เพราะ `expo-autolinking` / Node `require.resolve` resolve พาธไม่ตรงกับ virtual drive `P:\` (ห้ามใช้ `subst` หรือ NTFS junction กับ Expo autolinking)
+  2. [รอบที่ 2 — Partial ⚠️] ใช้ Gradle `--init-script` (`androidComponents.finalizeDsl`, เขียนแบบ ASCII ไม่มี BOM) ย้าย `buildStagingDirectory` ไปที่ `%USERPROFILE%\.c\<shortName>` → ทำให้ `:react-native-worklets` และไลบรารีทั้งหมดผ่าน 517 tasks แต่ `:app:buildCMakeRelWithDebInfo` ยังติด `Filename longer than 260 characters` จากพาธสัมพัทธ์ `rnreanimated_autolinked_build/.../C_/Users/AomNote/AppData/Local/PaiVate/build/.../ComponentDescriptors.cpp.o`
+  3. [แนวทางหลักที่เสถียร 100%] เพิ่มเวิร์กโฟลว์ฟรี `.github/workflows/build-android-apk.yml` (`runs-on: ubuntu-latest`, Node 24, **JDK 21** ตรงกับ Gradle 9.4.1 / AGP 9, `-PreactNativeArchitectures=arm64-v8a,armeabi-v7a`) เพื่อบิลด์ Release `.apk` บน Linux ที่ไม่มีข้อจำกัด Windows `MAX_PATH` *(หมายเหตุ: ถ้าต้องการบิลด์บนเครื่อง Windows โดยตรง ต้องย้ายโฟลเดอร์ build cache ไปพาธสั้นจริงเช่น `C:\pv` ไม่ใช่ `%LOCALAPPDATA%\PaiVate\build`)*
+- **ผลลัพธ์:** อัปเดตและ push `.github/workflows/build-android-apk.yml` ขึ้น GitHub แล้ว รอบิลด์ Run #1 เพื่อนำ `.apk` มาติดตั้งลง TCL 60R 5G ผ่าน ADB ไร้สาย (`192.168.1.180:34831`) และอัปขึ้น Vercel

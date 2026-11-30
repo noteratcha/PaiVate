@@ -334,6 +334,10 @@ export function getContainFullscreenJS(
     if (!v) { exitFs(); }
   };
 
+  window.__pvExitFs = function () {
+    exitFs();
+  };
+
   // Lets the app re-sync its bars with the page's real state (e.g. after
   // onLoadEnd) instead of resetting blindly.
   window.__pvReportFs = function () {

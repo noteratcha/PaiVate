@@ -1,5 +1,12 @@
 import React, { useEffect, useRef } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import {
+  Alert,
+  PermissionsAndroid,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import WebView, { WebViewMessageEvent } from 'react-native-webview';
 import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 import { ArrowLeftRight, RotateCw, X } from 'lucide-react-native';
@@ -58,6 +65,29 @@ export const SplitMapsPane: React.FC<SplitMapsPaneProps> = ({
   const lastNoticeAtRef = useRef(0);
   const resizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    let active = true;
+    const ensureLocationPermission = async () => {
+      try {
+        const granted = await PermissionsAndroid.check(
+          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+        );
+        if (!granted && active) {
+          await PermissionsAndroid.request(
+            PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+          );
+        }
+      } catch {
+        // Non-fatal: Maps still works without blue dot if permission fails
+      }
+    };
+    void ensureLocationPermission();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(
     () => () => {
       if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current);
@@ -114,7 +144,10 @@ export const SplitMapsPane: React.FC<SplitMapsPaneProps> = ({
       <WebView<object>
         ref={webViewRef}
         source={{ uri: SPLIT_PRIMARY_URL }}
-        userAgent={getUserAgent(false)}
+        userAgent={getUserAgent(
+          false,
+          Platform.OS === 'android' ? 'android' : 'ios'
+        )}
         javaScriptEnabled
         domStorageEnabled
         sharedCookiesEnabled

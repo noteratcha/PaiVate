@@ -9,6 +9,7 @@ import React, {
 import {
   Alert,
   Linking,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -59,6 +60,7 @@ export interface BrowserViewHandle {
   findNext: () => void;
   findPrevious: () => void;
   clearFindInPage: () => void;
+  exitFullscreen: () => void;
 }
 
 interface BrowserViewProps {
@@ -194,6 +196,11 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
       },
       clearFindInPage: () => {
         webViewRef.current?.injectJavaScript(CLEAR_FIND_JS);
+      },
+      exitFullscreen: () => {
+        webViewRef.current?.injectJavaScript(
+          'window.__pvExitFs && window.__pvExitFs(); true;'
+        );
       },
     }));
 
@@ -414,7 +421,10 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
           key={webViewKey}
           ref={webViewRef}
           source={{ uri: source.uri }}
-          userAgent={getUserAgent(tab.isDesktopMode)}
+          userAgent={getUserAgent(
+            tab.isDesktopMode,
+            Platform.OS === 'android' ? 'android' : 'ios'
+          )}
           incognito={tab.isPrivate}
           cacheEnabled={!tab.isPrivate}
           thirdPartyCookiesEnabled={!tab.isPrivate}
@@ -422,9 +432,11 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
           pullToRefreshEnabled
           allowsBackForwardNavigationGestures
           allowsInlineMediaPlayback
+          allowsFullscreenVideo={!containFullscreen}
           allowsAirPlayForMediaPlayback={backgroundAudioEnabled}
           allowsPictureInPictureMediaPlayback={backgroundAudioEnabled}
           mediaPlaybackRequiresUserAction={!backgroundAudioEnabled}
+          mixedContentMode="compatibility"
           javaScriptEnabled
           domStorageEnabled={!tab.isPrivate}
           setSupportMultipleWindows={false}

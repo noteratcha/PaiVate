@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AppState,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -121,7 +122,14 @@ export const PrivacyOverlay: React.FC<PrivacyOverlayProps> = ({
   }
 
   return (
-    <View style={[StyleSheet.absoluteFill, styles.overlay]} pointerEvents="auto">
+    <View
+      style={[
+        StyleSheet.absoluteFill,
+        styles.overlay,
+        Platform.OS === 'android' && styles.androidBackdrop,
+      ]}
+      pointerEvents="auto"
+    >
       <BlurView intensity={95} tint="dark" style={StyleSheet.absoluteFill} />
       <View style={styles.centerContent}>
         <View
@@ -162,6 +170,9 @@ const styles = StyleSheet.create({
     zIndex: 9999,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  androidBackdrop: {
+    backgroundColor: 'rgba(15, 23, 42, 0.96)',
   },
   centerContent: {
     alignItems: 'center',
