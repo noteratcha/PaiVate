@@ -311,7 +311,7 @@ describe('userAgents (iOS & Android)', () => {
     assert.equal(getUserAgent(true, 'ios'), IOS_DESKTOP_USER_AGENT);
     assert.equal(getUserAgent(false, 'android'), ANDROID_MOBILE_USER_AGENT);
     assert.equal(getUserAgent(true, 'android'), ANDROID_DESKTOP_USER_AGENT);
-    assert.match(ANDROID_MOBILE_USER_AGENT, /Android 15/i);
+    assert.match(ANDROID_MOBILE_USER_AGENT, /Android 10; K.*Chrome\/134/i);
     assert.match(IOS_MOBILE_USER_AGENT, /iPhone/i);
   });
 });
@@ -492,5 +492,63 @@ describe('dailyQuota (1-hour/day free timer & anti-tamper clock rollback)', () =
     assert.equal(formatRemainingQuotaShort(300, 'en'), '5m');
     assert.equal(formatRemainingQuotaShort(300, 'zh'), '5 分钟');
     assert.equal(formatRemainingQuotaShort(Number.POSITIVE_INFINITY, 'zh'), '不限时');
+  });
+});
+
+describe('withAndroidCompatibility (Android 7–16+ manifest hardening)', () => {
+  it('injects cleartext, largeHeap, allowBackup=false, multi-window, API 30+ queries, and optional hardware features', async () => {
+    const pluginModule = await import('../plugins/withAndroidCompatibility.js');
+    const applyAndroidCompatibility =
+      pluginModule.default?.applyAndroidCompatibility ??
+      pluginModule.applyAndroidCompatibility;
+    assert.equal(typeof applyAndroidCompatibility, 'function');
+
+    const manifest = {
+      application: [
+        {
+          $: { 'android:name': '.MainApplication', 'android:allowBackup': 'true' },
+          activity: [
+            {
+              $: {
+                'android:name': '.MainActivity',
+                'android:configChanges': 'keyboard|orientation',
+              },
+            },
+          ],
+        },
+      ],
+    };
+
+    applyAndroidCompatibility(manifest);
+
+    const appAttrs = manifest.application[0].$;
+    assert.equal(appAttrs['android:usesCleartextTraffic'], 'true');
+    assert.equal(appAttrs['android:hardwareAccelerated'], 'true');
+    assert.equal(appAttrs['android:allowBackup'], 'false');
+    assert.equal(appAttrs['android:largeHeap'], 'true');
+
+    const actAttrs = manifest.application[0].activity[0].$;
+    assert.equal(actAttrs['android:resizeableActivity'], 'true');
+    assert.equal(actAttrs['android:supportsPictureInPicture'], 'true');
+    assert.match(actAttrs['android:configChanges'], /density/);
+    assert.match(actAttrs['android:configChanges'], /smallestScreenSize/);
+
+    const querySchemes = manifest.queries[0].intent
+      .flatMap((i) => i.data || [])
+      .map((d) => d.$['android:scheme']);
+    assert.ok(querySchemes.includes('google.navigation'));
+    assert.ok(querySchemes.includes('geo'));
+    assert.ok(querySchemes.includes('tel'));
+    assert.ok(querySchemes.includes('line'));
+
+    const queryPkgs = manifest.queries[0].package.map((p) => p.$['android:name']);
+    assert.ok(queryPkgs.includes('com.google.android.apps.maps'));
+
+    const features = new Map(
+      manifest['uses-feature'].map((f) => [f.$['android:name'], f.$['android:required']])
+    );
+    assert.equal(features.get('android.hardware.location.gps'), 'false');
+    assert.equal(features.get('android.hardware.fingerprint'), 'false');
+    assert.equal(features.get('android.hardware.touchscreen'), 'false');
   });
 });

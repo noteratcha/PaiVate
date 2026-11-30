@@ -50,6 +50,7 @@
           "enableBackgroundAudio": true
         }
       ],
+      "./plugins/withAndroidCompatibility",
       "expo-secure-store"
     ]
   }

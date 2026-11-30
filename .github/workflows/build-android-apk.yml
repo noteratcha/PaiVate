@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       architectures:
-        description: 'Android ABIs to bundle (arm64-v8a,armeabi-v7a covers real phones & car AI boxes)'
+        description: 'Android ABIs (arm64-v8a,armeabi-v7a = all ARM phones & AI boxes; add x86_64,x86 for Chromebooks/emulators)'
         required: false
         default: 'arm64-v8a,armeabi-v7a'
       clean_cache:

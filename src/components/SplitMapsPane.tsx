@@ -193,16 +193,21 @@ export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
       let active = true;
       const ensureLocationPermission = async () => {
         try {
-          const granted = await PermissionsAndroid.check(
+          const fineGranted = await PermissionsAndroid.check(
             PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
           );
-          if (!granted && active) {
-            await PermissionsAndroid.request(
-              PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
-            );
+          const coarseGranted = await PermissionsAndroid.check(
+            PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION
+          );
+          // Accept either Precise or Approximate location (Android 12–16+)
+          if (!fineGranted && !coarseGranted && active) {
+            await PermissionsAndroid.requestMultiple([
+              PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+              PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
+            ]);
           }
         } catch {
-          // Non-fatal: Maps still works without blue dot if permission fails
+          // Non-fatal: Maps still works without blue dot on devices lacking GPS
         }
       };
       void ensureLocationPermission();
