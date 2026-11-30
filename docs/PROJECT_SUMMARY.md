@@ -1,12 +1,12 @@
 # สรุปโปรเจกต์ PaiVate (ไปเวท) — v1.0.0
 
-> **อัปเดตล่าสุด:** 30 พฤศจิกายน 2026 (22:30 น.)  
+> **อัปเดตล่าสุด:** 30 พฤศจิกายน 2026 (22:55 น.)  
 > **GitHub Repository:** https://github.com/noteratcha/PaiVate (`main`)  
 > **หน้าเว็บดาวน์โหลด `.apk` & `.ipa` (Vercel):** https://paivate.vercel.app  
 > **App ID (iOS & Android):** `com.noteratcha.paivate`  
 > **ตำแหน่งโค้ดหลัก (Source of Truth):** `e:\My Drive\ส่วน ทข.ปข.10\เว็บ\PaiVate`  
 > **แคชสำหรับ Build & `node_modules` (ห้ามแก้โค้ดในนี้):** `%LOCALAPPDATA%\PaiVate\build`  
-> **สถานะการตรวจสอบ:** `npx tsc --noEmit` ผ่าน (**0 errors**) · `npm test` ผ่าน (**12/12 tests**) · `expo-doctor` ผ่าน (**20/20 checks**)
+> **สถานะการตรวจสอบ:** `npx tsc --noEmit` ผ่าน (**0 errors**) · `npm test` ผ่าน (**15/15 tests**) · `expo-doctor` ผ่าน (**20/20 checks**)
 
 ---
 
@@ -31,11 +31,12 @@
 - **Scroll-to-Top เมื่อเปิดแท็บ/แอปครั้งแรก:** (`src/utils/pageHelper.ts`) เลื่อนขึ้นบนสุดให้ตัวเล่น YouTube พร้อมใช้งานทันที และหยุดทันทีเมื่อผู้ใช้แตะจอ
 - **Edge Cases ครบ:** ถามก่อนเปิดลิงก์แอปภายนอก (`tel:`, `mailto:`, `line://` ฯลฯ), ถามก่อนดาวน์โหลดไฟล์, หน้า Error Fallback + ปุ่มลองใหม่
 
-### Split Screen Pro (YouTube + Google Maps ในจอเดียว)
-- **แบ่ง 2 จอ + ลากปรับขนาดได้:** `SplitMapsPane` (Google Maps จอหลัก ไม่ปนประวัติ) คู่กับแท็บเว็บ (YouTube / เว็บอื่น) พร้อม `SplitDivider` ลากปรับสัดส่วน 25%–75% และปุ่มสลับฝั่ง/รีโหลด/ปิดแบบ Floating Pill
-- **Contained Fullscreen (แก้จบ BUG-007/009/016):** กดขยายเต็มจอวิดีโอ YouTube แล้วเต็มเฉพาะฝั่งวิดีโอไม่ทับแผนที่ มีปุ่ม `✕` ซ่อนอัตโนมัติใน 3 วิ และไม่ทำให้เสียงหาย
+### Split Screen Pro (เลือก 2 เว็บแอปอิสระในจอเดียว)
+- **เลือกเปลี่ยนแอปจอ 1 และจอ 2 ได้อิสระ (`SplitAppPickerModal`):** แตะปุ่มตาราง `LayoutGrid` ที่แถบลอยจอ 1, แถบล่างจอ 2 หรือเมนู `☰` เพื่อสลับเว็บแอปได้ทั้งจอ 1 และจอ 2 จาก Speed Dial, บุ๊กมาร์ก หรือพิมพ์ URL/คำค้นหาเอง (จอ 1 รองรับ Ad Block, Auto-Unmute, Background Audio, Contained Fullscreen, ปุ่มย้อนกลับ และแยก Incognito ในโหมดส่วนตัวเต็มรูปแบบ)
+- **แบ่ง 2 จอ + ลากปรับขนาดได้:** `SplitMapsPane` (จอ 1 ค่าเริ่มต้น Google Maps เปลี่ยนเว็บได้อิสระ) คู่กับแท็บเว็บ (จอ 2) พร้อม `SplitDivider` ลากปรับสัดส่วน 25%–75% และปุ่มสลับฝั่ง/รีโหลด/ปิดแบบ Floating Pill
+- **Contained Fullscreen (แก้จบ BUG-007/009/016):** กดขยายเต็มจอวิดีโอ YouTube แล้วเต็มเฉพาะฝั่งวิดีโอไม่ทับอีกฝั่ง (ใช้ได้ทั้งจอ 1 และจอ 2) มีปุ่ม `✕` ซ่อนอัตโนมัติใน 3 วิ และไม่ทำให้เสียงหาย
 - **Auto-Unmute & Background Audio (`src/utils/mediaHelper.ts`):** เปิดเสียงตั้งแต่เริ่มเล่นวิดีโอ (กัน YouTube muted-autoplay) + เล่นเสียงต่อได้เมื่อพับจอ/ล็อกจอ และรองรับ AirPlay / PiP
-- **Maps Stay-in-App Guard (`src/utils/mapsHelper.ts`):** ซ่อนป๊อปอัป "อัปเกรดเป็นแอป Google Maps" และบล็อกการเด้งออกแอปเมื่อกดปุ่ม Start
+- **Maps Stay-in-App + Android `intent://` Smart Guard (`src/utils/mapsHelper.ts`):** ซ่อนป๊อปอัป "อัปเกรดเป็นแอป Google Maps" + ซ่อนปุ่ม "เปิดแอป" ด้านบน, แกะ `S.browser_fallback_url` ของ Android ให้ดูเส้นทางลื่นขึ้นไม่ขึ้นแจ้งเตือนถี่ และตอนกดปุ่ม Start มีปุ่มเลือก **อยู่ใน 2 จอต่อ** หรือ **เปิดแอป Google Maps** (มีเสียงนำทาง) ได้ทันที (ทำงานเหมือนกันทั้งจอ 1 และจอ 2)
 - **PaiVate Pro Gating Ready:** เตรียมเลเยอร์ `src/utils/premium.ts` + `useSubscriptionStore.ts` (`PAYWALL_ENABLED = false` ยังเปิดใช้ฟรีทั้งหมด)
 
 ### ความเป็นส่วนตัว & ความปลอดภัย

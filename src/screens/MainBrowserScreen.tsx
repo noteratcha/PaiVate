@@ -25,8 +25,12 @@ import { FindInPageBar } from '../components/FindInPageBar';
 import { PageMenuModal } from '../components/PageMenuModal';
 import { SiteInfoModal } from '../components/SiteInfoModal';
 import { SpeedDial } from '../components/SpeedDial';
+import {
+  SplitAppPickerModal,
+  SplitTargetPane,
+} from '../components/SplitAppPickerModal';
 import { SplitDivider } from '../components/SplitDivider';
-import { SplitMapsPane } from '../components/SplitMapsPane';
+import { SplitMapsPane, SplitPaneHandle } from '../components/SplitMapsPane';
 import { TabSwitcherModal } from '../components/TabSwitcherModal';
 import { useCarPlaySync } from '../hooks/useCarPlaySync';
 import { getTranslations } from '../i18n/translations';
@@ -36,6 +40,7 @@ import { useSettingsStore } from '../store/useSettingsStore';
 import { useSubscriptionStore } from '../store/useSubscriptionStore';
 import { useTabsStore } from '../store/useTabsStore';
 import { resolveTheme } from '../theme/colors';
+import { DEFAULT_SPLIT_PRIMARY_URL } from '../utils/mapsHelper';
 import { canUseFeature } from '../utils/premium';
 import { clampSplitRatio } from '../utils/splitRatio';
 import { updateMountedTabPool } from '../utils/tabPool';
@@ -48,6 +53,7 @@ export const MainBrowserScreen: React.FC = () => {
   const systemScheme = useColorScheme();
   const { width, height } = useWindowDimensions();
   const browserRefs = useRef<Map<string, BrowserViewHandle>>(new Map());
+  const splitPaneRef = useRef<SplitPaneHandle | null>(null);
 
   // Stores
   const tabs = useTabsStore((s) => s.tabs);
@@ -82,6 +88,19 @@ export const MainBrowserScreen: React.FC = () => {
   const toggleSplitSwapped = useSettingsStore((s) => s.toggleSplitSwapped);
   const splitRatio = useSettingsStore((s) => s.splitRatio);
   const setSplitRatio = useSettingsStore((s) => s.setSplitRatio);
+  const splitPrimaryUrl = useSettingsStore((s) => s.splitPrimaryUrl);
+  const setSplitPrimaryUrl = useSettingsStore((s) => s.setSplitPrimaryUrl);
+  // Private Mode Screen 1 URL stays strictly in RAM (never persisted, wiped on Quick Burn).
+  const [privateSplitPrimaryUrl, setPrivateSplitPrimaryUrl] = useState<
+    string | null
+  >(null);
+  const [splitPrimaryLiveUrl, setSplitPrimaryLiveUrl] = useState<string>(
+    splitPrimaryUrl || DEFAULT_SPLIT_PRIMARY_URL
+  );
+  const [splitPrimaryCanGoBack, setSplitPrimaryCanGoBack] = useState(false);
+  const [splitPrimaryFullscreen, setSplitPrimaryFullscreen] = useState(false);
+  const [splitPickerPane, setSplitPickerPane] =
+    useState<SplitTargetPane | null>(null);
   // Live ratio while the divider is being dragged; persisted on release.
   const [dragSplitRatio, setDragSplitRatio] = useState<number | null>(null);
   const [splitContainer, setSplitContainer] = useState({ width: 0, height: 0 });
@@ -115,6 +134,14 @@ export const MainBrowserScreen: React.FC = () => {
     () => tabs.find((tab) => tab.id === activeTabId) ?? tabs[0],
     [tabs, activeTabId]
   );
+
+  const effectiveSplitPrimaryUrl = activeTab.isPrivate
+    ? privateSplitPrimaryUrl || DEFAULT_SPLIT_PRIMARY_URL
+    : splitPrimaryUrl || DEFAULT_SPLIT_PRIMARY_URL;
+
+  useEffect(() => {
+    setSplitPrimaryLiveUrl(effectiveSplitPrimaryUrl);
+  }, [effectiveSplitPrimaryUrl]);
 
   // Derived synchronously so closed or Quick-Burned tabs unmount immediately.
   const effectiveMountedTabIds = useMemo(
@@ -233,6 +260,10 @@ export const MainBrowserScreen: React.FC = () => {
 
   useEffect(() => {
     if (!splitViewEnabled || !activeTab.url) setPaneFullscreen(false);
+    if (!splitViewEnabled) {
+      setSplitPrimaryFullscreen(false);
+      setSplitPickerPane(null);
+    }
   }, [splitViewEnabled, activeTab.url]);
 
   // WebView callbacks are attributed to the tab that EMITTED them (BUG-014):
@@ -364,8 +395,28 @@ export const MainBrowserScreen: React.FC = () => {
     onToggleSplitView: handleToggleSplitView,
   });
 
+  const handleSelectSplitPaneUrl = useCallback(
+    (pane: SplitTargetPane, rawInput: string) => {
+      const resolvedUrl = resolveInputToUrl(rawInput, searchEngine);
+      if (!resolvedUrl) return;
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      if (pane === 1) {
+        if (activeTab.isPrivate) {
+          setPrivateSplitPrimaryUrl(resolvedUrl);
+        } else {
+          setSplitPrimaryUrl(resolvedUrl);
+        }
+        setSplitPrimaryLiveUrl(resolvedUrl);
+        setSplitPrimaryFullscreen(false);
+        return;
+      }
+      handleNavigate(resolvedUrl);
+    },
+    [activeTab.isPrivate, handleNavigate, searchEngine, setSplitPrimaryUrl]
+  );
+
   // Android hardware / gesture Back button: exit fullscreen -> close Find bar ->
-  // WebView goBack() -> return to Speed Dial -> allow OS exit on Speed Dial.
+  // WebView goBack() -> Pane 1 goBack() -> return to Speed Dial -> OS exit.
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const subscription = BackHandler.addEventListener(
@@ -376,12 +427,21 @@ export const MainBrowserScreen: React.FC = () => {
           setPaneFullscreen(false);
           return true;
         }
+        if (splitViewEnabled && splitPrimaryFullscreen) {
+          splitPaneRef.current?.exitFullscreen();
+          setSplitPrimaryFullscreen(false);
+          return true;
+        }
         if (findVisible) {
           closeFindInPage();
           return true;
         }
         if (activeTab.url && activeTab.canGoBack) {
           getActiveBrowser()?.goBack();
+          return true;
+        }
+        if (splitViewEnabled && splitPrimaryCanGoBack) {
+          splitPaneRef.current?.goBack();
           return true;
         }
         if (activeTab.url) {
@@ -409,6 +469,9 @@ export const MainBrowserScreen: React.FC = () => {
     findVisible,
     getActiveBrowser,
     paneFullscreenActive,
+    splitPrimaryCanGoBack,
+    splitPrimaryFullscreen,
+    splitViewEnabled,
     t.newTab,
     t.privateTab,
     updateTab,
@@ -421,13 +484,18 @@ export const MainBrowserScreen: React.FC = () => {
         browserRefs.current.get(tab.id)?.clearCache();
       }
     }
+    if (activeTab.isPrivate) {
+      splitPaneRef.current?.clearCache();
+    }
     quickBurnPrivateTabs();
+    setPrivateSplitPrimaryUrl(null);
+    setSplitPrimaryFullscreen(false);
     setFindVisible(false);
     setFindQuery('');
     setFindMatch({ current: 0, total: 0 });
     setSiteInfoVisible(false);
     setBarsVisible(true);
-  }, [quickBurnPrivateTabs]);
+  }, [activeTab.isPrivate, quickBurnPrivateTabs]);
 
   // In Split Screen the bars live inside the secondary column so the map
   // pane gets the full screen height.
@@ -478,6 +546,7 @@ export const MainBrowserScreen: React.FC = () => {
       theme={theme}
       t={t}
       onToggleSplitView={handleToggleSplitView}
+      onOpenSplitPicker={() => setSplitPickerPane(2)}
       onOpenTabs={() => setTabsModalVisible(true)}
       onOpenMenu={() => setMenuVisible(true)}
     />
@@ -516,9 +585,20 @@ export const MainBrowserScreen: React.FC = () => {
           <>
             <View style={{ flex: effectiveSplitRatio }}>
               <SplitMapsPane
+                ref={splitPaneRef}
+                url={effectiveSplitPrimaryUrl}
+                isPrivate={activeTab.isPrivate}
+                privateBurnCounter={privateBurnCounter}
+                adBlockerEnabled={adBlockerEnabled}
+                backgroundAudioEnabled={backgroundAudioEnabled}
                 isCarLayout={isCarLayout}
                 theme={theme}
                 t={t}
+                onUrlChange={setSplitPrimaryLiveUrl}
+                onCanGoBackChange={setSplitPrimaryCanGoBack}
+                onPseudoFullscreenChange={setSplitPrimaryFullscreen}
+                onAdBlocked={incrementBlockedAds}
+                onOpenAppPicker={() => setSplitPickerPane(1)}
                 onSwapSides={toggleSplitSwapped}
                 onClose={() => setSplitViewEnabled(false)}
               />
@@ -630,6 +710,7 @@ export const MainBrowserScreen: React.FC = () => {
         t={t}
         onClose={() => setMenuVisible(false)}
         onToggleSplitView={handleToggleSplitView}
+        onOpenSplitPicker={() => setSplitPickerPane(1)}
         onShare={() => void handleShare()}
         onToggleBookmark={handleToggleBookmark}
         onToggleDesktopMode={() => toggleDesktopMode(activeTab.id)}
@@ -680,6 +761,19 @@ export const MainBrowserScreen: React.FC = () => {
         theme={theme}
         t={t}
         onClose={() => setSettingsVisible(false)}
+      />
+
+      <SplitAppPickerModal
+        visible={splitPickerPane !== null}
+        initialPane={splitPickerPane ?? 1}
+        pane1Url={splitPrimaryLiveUrl}
+        pane2Url={activeTab.url}
+        isCarLayout={isCarLayout}
+        theme={theme}
+        t={t}
+        onClose={() => setSplitPickerPane(null)}
+        onSelectPaneUrl={handleSelectSplitPaneUrl}
+        onSwapSides={toggleSplitSwapped}
       />
     </SafeAreaView>
   );

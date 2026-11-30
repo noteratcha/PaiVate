@@ -5,6 +5,7 @@ import {
   BookmarkCheck,
   Clock,
   Columns2,
+  LayoutGrid,
   Monitor,
   RotateCw,
   Search,
@@ -26,6 +27,7 @@ interface PageMenuModalProps {
   t: TranslationStrings;
   onClose: () => void;
   onToggleSplitView: () => void;
+  onOpenSplitPicker?: () => void;
   onShare: () => void;
   onToggleBookmark: () => void;
   onToggleDesktopMode: () => void;
@@ -46,6 +48,7 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
   t,
   onClose,
   onToggleSplitView,
+  onOpenSplitPicker,
   onShare,
   onToggleBookmark,
   onToggleDesktopMode,
@@ -196,6 +199,26 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
                 {isSplitView ? t.exitSplitView : t.splitView}
               </Text>
             </Pressable>
+
+            {isSplitView && onOpenSplitPicker ? (
+              <>
+                <View
+                  style={[styles.divider, { backgroundColor: theme.border }]}
+                />
+                <Pressable
+                  onPress={() => {
+                    onClose();
+                    onOpenSplitPicker();
+                  }}
+                  style={styles.row}
+                >
+                  <LayoutGrid size={20} color={theme.accent} />
+                  <Text style={[styles.rowText, { color: theme.text }]}>
+                    {t.chooseSplitApp}
+                  </Text>
+                </Pressable>
+              </>
+            ) : null}
           </View>
 
           <View

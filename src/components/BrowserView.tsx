@@ -42,6 +42,12 @@ import {
   FIND_PREV_JS,
 } from '../utils/findInPageHelper';
 import { getContainFullscreenJS } from '../utils/fullscreenHelper';
+import {
+  classifyMapsNavigation,
+  isGoogleMapsUrl,
+  MAPS_DISMISS_APP_PROMPT_JS,
+  parseAndroidIntentUrl,
+} from '../utils/mapsHelper';
 import { SCROLL_TO_TOP_ON_OPEN_JS } from '../utils/pageHelper';
 import {
   AUTO_UNMUTE_INJECTED_JS,
@@ -213,6 +219,11 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
       tab.isPrivate ? privateBurnCounter : 0
     }`;
     const reportedUrlRef = useRef<string | null>(null);
+    const lastMapsNoticeAtRef = useRef(0);
+    const lastFallbackRef = useRef<{ url: string; at: number }>({
+      url: '',
+      at: 0,
+    });
     const [source, setSource] = useState<{ key: string; uri: string }>({
       key: webViewKey,
       uri: tab.url,
@@ -293,18 +304,78 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
       request: ShouldStartLoadRequest
     ): boolean => {
       const targetUrl = request.url;
+      const platform = Platform.OS === 'android' ? 'android' : 'ios';
+      const currentUrl = reportedUrlRef.current || tab.url;
 
-      // 1. Custom URL schemes (tel:, mailto:, line://, etc.)
+      // 0. Split Screen Google Maps handling (symmetric with Screen 1)
+      if (
+        containFullscreen &&
+        (isGoogleMapsUrl(currentUrl) || isGoogleMapsUrl(targetUrl))
+      ) {
+        const decision = classifyMapsNavigation(targetUrl, platform);
+        if (decision.action === 'load_fallback') {
+          const now = Date.now();
+          const isLoop =
+            lastFallbackRef.current.url === decision.url &&
+            now - lastFallbackRef.current.at < 2500;
+          if (!isLoop) {
+            lastFallbackRef.current = { url: decision.url, at: now };
+            reportedUrlRef.current = null;
+            setSource({ key: webViewKey, uri: decision.url });
+            return false;
+          }
+        }
+        if (decision.action === 'prompt_external') {
+          const now = Date.now();
+          if (now - lastMapsNoticeAtRef.current > 3000) {
+            lastMapsNoticeAtRef.current = now;
+            Alert.alert(t.mapsNavAppOnlyTitle, t.mapsNavAppOnlyDesc, [
+              { text: t.stayInSplitScreen, style: 'cancel' },
+              {
+                text: t.openGoogleMapsApp,
+                onPress: () => {
+                  void Linking.openURL(decision.externalUrl).catch(() => {
+                    const retryUrl = decision.fallbackUrl || currentUrl;
+                    if (retryUrl && retryUrl !== decision.externalUrl) {
+                      void Linking.openURL(retryUrl).catch(() => undefined);
+                    }
+                  });
+                },
+              },
+            ]);
+          }
+          return false;
+        }
+      }
+
+      // 1. Custom URL schemes (tel:, mailto:, line://, Android intent://, etc.)
       if (isExternalScheme(targetUrl)) {
+        const parsedIntent = parseAndroidIntentUrl(targetUrl);
+        if (parsedIntent?.fallbackUrl) {
+          const now = Date.now();
+          const isLoop =
+            lastFallbackRef.current.url === parsedIntent.fallbackUrl &&
+            now - lastFallbackRef.current.at < 2500;
+          if (!isLoop) {
+            lastFallbackRef.current = { url: parsedIntent.fallbackUrl, at: now };
+            reportedUrlRef.current = null;
+            setSource({ key: webViewKey, uri: parsedIntent.fallbackUrl });
+            return false;
+          }
+        }
+        const openableUrl =
+          parsedIntent?.reconstructedUrl ??
+          parsedIntent?.fallbackUrl ??
+          targetUrl;
         Alert.alert(
           t.openExternalAppTitle,
-          `${t.openExternalAppMessage}\n\n${targetUrl}`,
+          `${t.openExternalAppMessage}\n\n${openableUrl}`,
           [
             { text: t.cancel, style: 'cancel' },
             {
               text: t.open,
               onPress: () => {
-                void Linking.openURL(targetUrl).catch(() => undefined);
+                void Linking.openURL(openableUrl).catch(() => undefined);
               },
             },
           ]
@@ -438,6 +509,7 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
           mediaPlaybackRequiresUserAction={!backgroundAudioEnabled}
           mixedContentMode="compatibility"
           javaScriptEnabled
+          geolocationEnabled={!tab.isPrivate}
           domStorageEnabled={!tab.isPrivate}
           setSupportMultipleWindows={false}
           injectedJavaScriptBeforeContentLoaded={beforeContentJS}
@@ -454,6 +526,12 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
             // in contained fullscreen (no blind reset that pops the bars back
             // over a playing video).
             syncContainFullscreen();
+            if (
+              containFullscreen &&
+              isGoogleMapsUrl(reportedUrlRef.current || tab.url)
+            ) {
+              webViewRef.current?.injectJavaScript(MAPS_DISMISS_APP_PROMPT_JS);
+            }
             // First load of this WebView (app open / tab switch / remount):
             // start at the top so e.g. the YouTube player is ready to play.
             if (scrolledTopForKeyRef.current !== webViewKey) {

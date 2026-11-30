@@ -1,210 +1,583 @@
-import React, { useEffect, useRef } from 'react';
+import React, {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Alert,
+  Linking,
   PermissionsAndroid,
   Platform,
   Pressable,
   StyleSheet,
+  Text,
   View,
 } from 'react-native';
-import WebView, { WebViewMessageEvent } from 'react-native-webview';
-import type { ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
-import { ArrowLeftRight, RotateCw, X } from 'lucide-react-native';
+import WebView, {
+  WebViewMessageEvent,
+  WebViewNavigation,
+} from 'react-native-webview';
+import type {
+  ShouldStartLoadRequest,
+  WebViewErrorEvent,
+  WebViewHttpErrorEvent,
+} from 'react-native-webview/lib/WebViewTypes';
+import {
+  ArrowLeftRight,
+  ChevronLeft,
+  LayoutGrid,
+  RotateCw,
+  WifiOff,
+  X,
+} from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { ThemePalette } from '../types';
+import {
+  AD_BLOCK_INJECTED_JS,
+  shouldBlockRequest,
+} from '../utils/adBlockRules';
 import { devLog } from '../utils/devLog';
-import { MAPS_DISMISS_APP_PROMPT_JS } from '../utils/mapsHelper';
+import { getContainFullscreenJS } from '../utils/fullscreenHelper';
+import {
+  classifyMapsNavigation,
+  DEFAULT_SPLIT_PRIMARY_URL,
+  isGoogleMapsUrl,
+  MAPS_DISMISS_APP_PROMPT_JS,
+  parseAndroidIntentUrl,
+} from '../utils/mapsHelper';
+import {
+  AUTO_UNMUTE_INJECTED_JS,
+  BACKGROUND_AUDIO_INJECTED_JS,
+} from '../utils/mediaHelper';
+import { isDownloadableUrl, isExternalScheme } from '../utils/urlHelper';
 import { getUserAgent } from '../utils/userAgents';
 
-/** Fixed start page of the primary (main) pane in Split Screen. */
-export const SPLIT_PRIMARY_URL = 'https://www.google.com/maps';
+/** Default start page of Pane 1 in Split Screen (user can switch to any web app). */
+export const SPLIT_PRIMARY_URL = DEFAULT_SPLIT_PRIMARY_URL;
 
-/**
- * https URLs that Google Maps web uses to hand navigation off to the native
- * app ("Start" button) or the App Store. On iOS these can act as Universal
- * Links and leave PaiVate, so they are blocked in the Maps pane.
- */
-const MAPS_APP_HANDOFF_PATTERNS: readonly RegExp[] = [
-  /[?&]dir_action=navigate(&|$)/i,
-  /[?&](nav|navigate)=1(&|$)/i,
-  /comgooglemapsurl/i,
-  /^https?:\/\/(apps|itunes)\.apple\.com\//i,
-  /^https?:\/\/play\.google\.com\/store\//i,
-  /^https?:\/\/(www\.)?google\.[a-z.]+\/maps\/(app|download)/i,
-];
-
-function isMapsAppHandoffUrl(url: string): boolean {
-  return MAPS_APP_HANDOFF_PATTERNS.some((pattern) => pattern.test(url));
+export interface SplitPaneHandle {
+  goBack: () => void;
+  reload: () => void;
+  exitFullscreen: () => void;
+  clearCache: () => void;
 }
 
 interface SplitMapsPaneProps {
+  url: string;
+  isPrivate: boolean;
+  privateBurnCounter: number;
+  adBlockerEnabled: boolean;
+  backgroundAudioEnabled: boolean;
   isCarLayout: boolean;
   theme: ThemePalette;
   t: TranslationStrings;
+  onUrlChange?: (url: string) => void;
+  onCanGoBackChange?: (canGoBack: boolean) => void;
+  onPseudoFullscreenChange?: (active: boolean) => void;
+  onAdBlocked: () => void;
+  onOpenAppPicker: () => void;
   onSwapSides: () => void;
   onClose: () => void;
 }
 
+interface PseudoFullscreenPayload {
+  type: 'PSEUDO_FULLSCREEN';
+  active: boolean;
+}
+
+function isPseudoFullscreenMessage(
+  data: unknown
+): data is PseudoFullscreenPayload {
+  if (typeof data !== 'object' || data === null) return false;
+  const candidate = data as Record<string, unknown>;
+  return (
+    candidate.type === 'PSEUDO_FULLSCREEN' &&
+    typeof candidate.active === 'boolean'
+  );
+}
+
 /**
- * Primary pane of Split Screen: a dedicated, always-mounted Google Maps
- * WebView. It is not a tab, so it never records history and is unaffected
- * by tab switching or Quick Burn — the map keeps its state while the user
- * browses in the secondary pane.
+ * Primary pane (Screen 1) of Split Screen: a dedicated, always-mounted WebView
+ * that defaults to Google Maps but can switch to any web app (YouTube, Netflix,
+ * iQIYI, Viu, custom URLs, etc.). Supports Ad Blocker, Auto-Unmute, Background
+ * Audio, contained video fullscreen, Private Mode isolation, and smart Android
+ * Google Maps `intent://` fallback + optional native app handoff.
  */
-export const SplitMapsPane: React.FC<SplitMapsPaneProps> = ({
-  isCarLayout,
-  theme,
-  t,
-  onSwapSides,
-  onClose,
-}) => {
-  const webViewRef = useRef<WebView<object> | null>(null);
-  const iconSize = isCarLayout ? 24 : 18;
-  const hitSlop = isCarLayout ? 14 : 10;
+export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
+  (
+    {
+      url,
+      isPrivate,
+      privateBurnCounter,
+      adBlockerEnabled,
+      backgroundAudioEnabled,
+      isCarLayout,
+      theme,
+      t,
+      onUrlChange,
+      onCanGoBackChange,
+      onPseudoFullscreenChange,
+      onAdBlocked,
+      onOpenAppPicker,
+      onSwapSides,
+      onClose,
+    },
+    ref
+  ) => {
+    const webViewRef = useRef<WebView<object> | null>(null);
+    const iconSize = isCarLayout ? 24 : 18;
+    const hitSlop = isCarLayout ? 14 : 10;
 
-  const lastNoticeAtRef = useRef(0);
-  const resizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const webViewKey = `split1_${
+      isPrivate ? `priv_${privateBurnCounter}` : 'norm'
+    }`;
 
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    let active = true;
-    const ensureLocationPermission = async () => {
-      try {
-        const granted = await PermissionsAndroid.check(
-          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+    const reportedUrlRef = useRef<string | null>(null);
+    const currentUrlRef = useRef<string>(url);
+    const lastNoticeAtRef = useRef(0);
+    const lastFallbackRef = useRef<{ url: string; at: number }>({
+      url: '',
+      at: 0,
+    });
+    const resizeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const [source, setSource] = useState<{ key: string; uri: string }>({
+      key: webViewKey,
+      uri: url,
+    });
+    const [canGoBack, setCanGoBack] = useState(false);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [paneFullscreen, setPaneFullscreen] = useState(false);
+
+    // Sync WebView source only on explicit user URL switch or Private/Burn remount (BUG-004).
+    if (source.key !== webViewKey) {
+      reportedUrlRef.current = null;
+      currentUrlRef.current = url;
+      setSource({ key: webViewKey, uri: url });
+      if (loadError !== null) setLoadError(null);
+      if (paneFullscreen) setPaneFullscreen(false);
+      if (canGoBack) setCanGoBack(false);
+    } else if (url !== source.uri && url !== reportedUrlRef.current) {
+      currentUrlRef.current = url;
+      setSource({ key: webViewKey, uri: url });
+      if (loadError !== null) setLoadError(null);
+      if (paneFullscreen) setPaneFullscreen(false);
+    }
+
+    useImperativeHandle(ref, () => ({
+      goBack: () => webViewRef.current?.goBack(),
+      reload: () => {
+        if (loadError) {
+          setSource({ key: webViewKey, uri: currentUrlRef.current || url });
+          setLoadError(null);
+          return;
+        }
+        webViewRef.current?.reload();
+      },
+      exitFullscreen: () => {
+        webViewRef.current?.injectJavaScript(
+          'window.__pvExitFs && window.__pvExitFs(); true;'
         );
-        if (!granted && active) {
-          await PermissionsAndroid.request(
+      },
+      clearCache: () => webViewRef.current?.clearCache?.(true),
+    }));
+
+    const isMapsContext =
+      isGoogleMapsUrl(url) || isGoogleMapsUrl(currentUrlRef.current);
+
+    useEffect(() => {
+      if (Platform.OS !== 'android' || !isMapsContext) return;
+      let active = true;
+      const ensureLocationPermission = async () => {
+        try {
+          const granted = await PermissionsAndroid.check(
             PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
           );
+          if (!granted && active) {
+            await PermissionsAndroid.request(
+              PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+            );
+          }
+        } catch {
+          // Non-fatal: Maps still works without blue dot if permission fails
+        }
+      };
+      void ensureLocationPermission();
+      return () => {
+        active = false;
+      };
+    }, [isMapsContext]);
+
+    useEffect(
+      () => () => {
+        if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current);
+        resizeTimerRef.current = null;
+      },
+      []
+    );
+
+    useEffect(() => {
+      onCanGoBackChange?.(canGoBack);
+    }, [canGoBack, onCanGoBackChange]);
+
+    useEffect(() => {
+      onPseudoFullscreenChange?.(paneFullscreen);
+    }, [paneFullscreen, onPseudoFullscreenChange]);
+
+    // Tell sites like Google Maps / video players to re-layout when pane size changes.
+    const handleLayout = () => {
+      if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current);
+      resizeTimerRef.current = setTimeout(() => {
+        webViewRef.current?.injectJavaScript(
+          "window.dispatchEvent(new Event('resize')); true;"
+        );
+      }, 150);
+    };
+
+    const beforeContentJS = useMemo(() => {
+      const fullscreenJS = getContainFullscreenJS(true, __DEV__);
+      const base = `${fullscreenJS}\n${AUTO_UNMUTE_INJECTED_JS}`;
+      return backgroundAudioEnabled
+        ? `${base}\n${BACKGROUND_AUDIO_INJECTED_JS}`
+        : base;
+    }, [backgroundAudioEnabled, webViewKey]);
+
+    const openExternalMapsUrl = (
+      externalUrl: string,
+      fallbackUrl: string | null
+    ) => {
+      void Linking.openURL(externalUrl).catch(() => {
+        const retryUrl = fallbackUrl || currentUrlRef.current || url;
+        if (retryUrl && retryUrl !== externalUrl) {
+          void Linking.openURL(retryUrl).catch(() => undefined);
+        }
+      });
+    };
+
+    const showMapsExternalPrompt = (
+      externalUrl: string,
+      fallbackUrl: string | null
+    ) => {
+      const now = Date.now();
+      if (now - lastNoticeAtRef.current <= 3000) return;
+      lastNoticeAtRef.current = now;
+      Alert.alert(t.mapsNavAppOnlyTitle, t.mapsNavAppOnlyDesc, [
+        { text: t.stayInSplitScreen, style: 'cancel' },
+        {
+          text: t.openGoogleMapsApp,
+          onPress: () => openExternalMapsUrl(externalUrl, fallbackUrl),
+        },
+      ]);
+    };
+
+    const handleShouldStartLoad = (request: ShouldStartLoadRequest): boolean => {
+      const targetUrl = request.url;
+      const platform = Platform.OS === 'android' ? 'android' : 'ios';
+      const mapsFlow =
+        isGoogleMapsUrl(currentUrlRef.current) || isGoogleMapsUrl(targetUrl);
+
+      if (mapsFlow) {
+        const decision = classifyMapsNavigation(targetUrl, platform);
+        devLog(
+          'Maps',
+          `${decision.action.toUpperCase()} ${request.navigationType ?? ''} ${targetUrl}`
+        );
+
+        if (decision.action === 'load_fallback') {
+          const now = Date.now();
+          const isLoop =
+            lastFallbackRef.current.url === decision.url &&
+            now - lastFallbackRef.current.at < 2500;
+          if (isLoop) {
+            showMapsExternalPrompt(decision.url, decision.url);
+            return false;
+          }
+          lastFallbackRef.current = { url: decision.url, at: now };
+          reportedUrlRef.current = null;
+          setSource({ key: webViewKey, uri: decision.url });
+          return false;
+        }
+
+        if (decision.action === 'prompt_external') {
+          showMapsExternalPrompt(decision.externalUrl, decision.fallbackUrl);
+          return false;
+        }
+      }
+
+      // Standard non-Maps external scheme handling (including Android intent://)
+      if (isExternalScheme(targetUrl)) {
+        const parsedIntent = parseAndroidIntentUrl(targetUrl);
+        if (parsedIntent?.fallbackUrl) {
+          const now = Date.now();
+          const isLoop =
+            lastFallbackRef.current.url === parsedIntent.fallbackUrl &&
+            now - lastFallbackRef.current.at < 2500;
+          if (!isLoop) {
+            lastFallbackRef.current = { url: parsedIntent.fallbackUrl, at: now };
+            reportedUrlRef.current = null;
+            setSource({ key: webViewKey, uri: parsedIntent.fallbackUrl });
+            return false;
+          }
+        }
+        const openableUrl =
+          parsedIntent?.reconstructedUrl ??
+          parsedIntent?.fallbackUrl ??
+          targetUrl;
+        Alert.alert(
+          t.openExternalAppTitle,
+          `${t.openExternalAppMessage}\n\n${openableUrl}`,
+          [
+            { text: t.cancel, style: 'cancel' },
+            {
+              text: t.open,
+              onPress: () => {
+                void Linking.openURL(openableUrl).catch(() => undefined);
+              },
+            },
+          ]
+        );
+        return false;
+      }
+
+      // Direct file downloads
+      if (isDownloadableUrl(targetUrl)) {
+        Alert.alert(
+          t.downloadFileTitle,
+          `${t.downloadFileMessage}\n\n${targetUrl}`,
+          [
+            { text: t.cancel, style: 'cancel' },
+            {
+              text: t.openInSafari,
+              onPress: () => {
+                void Linking.openURL(targetUrl).catch(() => undefined);
+              },
+            },
+          ]
+        );
+        return false;
+      }
+
+      // Ad & tracker blocker (non-Maps or ad domains everywhere)
+      if (adBlockerEnabled && shouldBlockRequest(targetUrl)) {
+        onAdBlocked();
+        return false;
+      }
+
+      return true;
+    };
+
+    const handleNavigationStateChange = (nav: WebViewNavigation) => {
+      if (loadError) setLoadError(null);
+      setCanGoBack(nav.canGoBack);
+      if (nav.url) {
+        reportedUrlRef.current = nav.url;
+        currentUrlRef.current = nav.url;
+        onUrlChange?.(nav.url);
+      }
+    };
+
+    const handleLoadEnd = () => {
+      const liveUrl = currentUrlRef.current || url;
+      const syncFullscreenJS = `(function () {
+        if (!window.__pvFsInstalled) { ${getContainFullscreenJS(true, __DEV__)} }
+        window.__pvSetContainFs && window.__pvSetContainFs(true);
+        window.__pvReportFs && window.__pvReportFs();
+      })(); true;`;
+      webViewRef.current?.injectJavaScript(syncFullscreenJS);
+
+      if (isGoogleMapsUrl(liveUrl)) {
+        webViewRef.current?.injectJavaScript(MAPS_DISMISS_APP_PROMPT_JS);
+      } else if (adBlockerEnabled) {
+        webViewRef.current?.injectJavaScript(AD_BLOCK_INJECTED_JS);
+      }
+    };
+
+    const handleMessage = (event: WebViewMessageEvent) => {
+      try {
+        const parsed: unknown = JSON.parse(event.nativeEvent.data);
+        if (isPseudoFullscreenMessage(parsed)) {
+          setPaneFullscreen(parsed.active);
+          return;
         }
       } catch {
-        // Non-fatal: Maps still works without blue dot if permission fails
+        // Ignore non-JSON messages
+      }
+      devLog('Maps', `page message: ${event.nativeEvent.data}`);
+    };
+
+    const handleError = (event: WebViewErrorEvent) => {
+      setLoadError(event.nativeEvent.description || t.pageLoadErrorDesc);
+    };
+
+    const handleHttpError = (event: WebViewHttpErrorEvent) => {
+      if (event.nativeEvent.statusCode >= 500) {
+        setLoadError(`HTTP ${event.nativeEvent.statusCode}`);
       }
     };
-    void ensureLocationPermission();
-    return () => {
-      active = false;
-    };
-  }, []);
 
-  useEffect(
-    () => () => {
-      if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current);
-      resizeTimerRef.current = null;
-    },
-    []
-  );
+    const buttonSize = isCarLayout ? 48 : 36;
+    const buttonStyle = [
+      styles.floatButton,
+      { width: buttonSize, height: buttonSize },
+    ];
 
-  // Google Maps sizes itself from the viewport at load; when the pane is
-  // resized (bars moved, divider dragged, rotation) tell it to re-layout,
-  // otherwise part of the pane stays blank.
-  const handleLayout = () => {
-    if (resizeTimerRef.current) clearTimeout(resizeTimerRef.current);
-    resizeTimerRef.current = setTimeout(() => {
-      webViewRef.current?.injectJavaScript(
-        "window.dispatchEvent(new Event('resize')); true;"
-      );
-    }, 150);
-  };
-
-  // Keep the user inside PaiVate (Split Screen stays usable): block every
-  // hand-off to the Google Maps app / App Store and explain why instead.
-  const handleShouldStartLoad = (request: ShouldStartLoadRequest): boolean => {
-    const { url } = request;
-    const isWebUrl = /^(https?:|about:|blob:|data:)/i.test(url);
-    const isAppHandoff = !isWebUrl || isMapsAppHandoffUrl(url);
-
-    devLog('Maps', `${isAppHandoff ? 'BLOCK' : 'ALLOW'} ${request.navigationType ?? ''} ${url}`);
-
-    if (isAppHandoff) {
-      const now = Date.now();
-      if (now - lastNoticeAtRef.current > 3000) {
-        lastNoticeAtRef.current = now;
-        Alert.alert(t.mapsNavAppOnlyTitle, t.mapsNavAppOnlyDesc, [
-          { text: t.done },
-        ]);
-      }
-      return false;
-    }
-    return true;
-  };
-
-  const buttonSize = isCarLayout ? 48 : 36;
-  const buttonStyle = [
-    styles.floatButton,
-    { width: buttonSize, height: buttonSize },
-  ];
-
-  return (
-    <View
-      style={[styles.container, { backgroundColor: theme.background }]}
-      onLayout={handleLayout}
-    >
-      <WebView<object>
-        ref={webViewRef}
-        source={{ uri: SPLIT_PRIMARY_URL }}
-        userAgent={getUserAgent(
-          false,
-          Platform.OS === 'android' ? 'android' : 'ios'
-        )}
-        javaScriptEnabled
-        domStorageEnabled
-        sharedCookiesEnabled
-        geolocationEnabled
-        allowsInlineMediaPlayback
-        setSupportMultipleWindows={false}
-        onShouldStartLoadWithRequest={handleShouldStartLoad}
-        injectedJavaScript={MAPS_DISMISS_APP_PROMPT_JS}
-        injectedJavaScriptForMainFrameOnly={false}
-        onMessage={(event: WebViewMessageEvent) => {
-          devLog('Maps', `page message: ${event.nativeEvent.data}`);
-        }}
-        style={[styles.flex, { backgroundColor: theme.background }]}
-      />
-
-      {/* Compact floating controls (no header bar) so the map gets the
-          whole pane. Left edge, vertically centred: Google Maps keeps its
-          own controls at the top, right and bottom. */}
+    return (
       <View
-        pointerEvents="box-none"
-        style={[styles.floatLayer, isCarLayout && styles.floatLayerCar]}
+        style={[styles.container, { backgroundColor: theme.background }]}
+        onLayout={handleLayout}
       >
-        <View
-          style={[
-            styles.floatPill,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
-          <Pressable
-            onPress={() => webViewRef.current?.reload()}
-            hitSlop={hitSlop}
-            accessibilityLabel={t.reload}
-            style={buttonStyle}
+        {loadError ? (
+          <View
+            style={[
+              styles.errorContainer,
+              { backgroundColor: theme.background },
+            ]}
           >
-            <RotateCw size={iconSize} color={theme.text} />
-          </Pressable>
-          <Pressable
-            onPress={onSwapSides}
-            hitSlop={hitSlop}
-            accessibilityLabel={t.swapSplitSides}
-            style={buttonStyle}
+            <View
+              style={[
+                styles.errorIconCircle,
+                { backgroundColor: theme.surfaceSecondary },
+              ]}
+            >
+              <WifiOff size={28} color={theme.textSecondary} />
+            </View>
+            <Text style={[styles.errorTitle, { color: theme.text }]}>
+              {t.pageLoadErrorTitle}
+            </Text>
+            <Text style={[styles.errorDesc, { color: theme.textSecondary }]}>
+              {loadError}
+            </Text>
+            <Pressable
+              onPress={() => {
+                setSource({ key: webViewKey, uri: currentUrlRef.current || url });
+                setLoadError(null);
+              }}
+              style={[styles.retryButton, { backgroundColor: theme.accent }]}
+            >
+              <RotateCw size={15} color="#FFFFFF" />
+              <Text style={styles.retryButtonText}>{t.retry}</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <WebView<object>
+            key={webViewKey}
+            ref={webViewRef}
+            source={{ uri: source.uri }}
+            userAgent={getUserAgent(
+              false,
+              Platform.OS === 'android' ? 'android' : 'ios'
+            )}
+            incognito={isPrivate}
+            cacheEnabled={!isPrivate}
+            thirdPartyCookiesEnabled={!isPrivate}
+            sharedCookiesEnabled={!isPrivate}
+            domStorageEnabled={!isPrivate}
+            javaScriptEnabled
+            geolocationEnabled
+            pullToRefreshEnabled
+            allowsBackForwardNavigationGestures
+            allowsInlineMediaPlayback
+            allowsFullscreenVideo={false}
+            allowsAirPlayForMediaPlayback={backgroundAudioEnabled}
+            allowsPictureInPictureMediaPlayback={backgroundAudioEnabled}
+            mediaPlaybackRequiresUserAction={!backgroundAudioEnabled}
+            mixedContentMode="compatibility"
+            setSupportMultipleWindows={false}
+            injectedJavaScriptBeforeContentLoaded={beforeContentJS}
+            onShouldStartLoadWithRequest={handleShouldStartLoad}
+            onNavigationStateChange={handleNavigationStateChange}
+            onLoadEnd={handleLoadEnd}
+            onMessage={handleMessage}
+            onError={handleError}
+            onHttpError={handleHttpError}
+            style={[styles.flex, { backgroundColor: theme.background }]}
+          />
+        )}
+
+        {/* Compact floating controls on left edge; hidden during contained video fullscreen */}
+        {paneFullscreen ? null : (
+          <View
+            pointerEvents="box-none"
+            style={[styles.floatLayer, isCarLayout && styles.floatLayerCar]}
           >
-            <ArrowLeftRight size={iconSize} color={theme.text} />
-          </Pressable>
-          <Pressable
-            onPress={onClose}
-            hitSlop={hitSlop}
-            accessibilityLabel={t.exitSplitView}
-            style={buttonStyle}
-          >
-            <X size={iconSize} color={theme.text} />
-          </Pressable>
-        </View>
+            <View
+              style={[
+                styles.floatPill,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <Pressable
+                onPress={onOpenAppPicker}
+                hitSlop={hitSlop}
+                accessibilityLabel={t.chooseSplitApp}
+                style={[
+                  buttonStyle,
+                  styles.pickerButton,
+                  { backgroundColor: theme.accentSoft },
+                ]}
+              >
+                <LayoutGrid size={iconSize} color={theme.accent} />
+              </Pressable>
+
+              {canGoBack ? (
+                <Pressable
+                  onPress={() => webViewRef.current?.goBack()}
+                  hitSlop={hitSlop}
+                  accessibilityLabel={t.goBack}
+                  style={buttonStyle}
+                >
+                  <ChevronLeft size={iconSize} color={theme.text} />
+                </Pressable>
+              ) : null}
+
+              <Pressable
+                onPress={() => {
+                  if (loadError) {
+                    setSource({
+                      key: webViewKey,
+                      uri: currentUrlRef.current || url,
+                    });
+                    setLoadError(null);
+                  } else {
+                    webViewRef.current?.reload();
+                  }
+                }}
+                hitSlop={hitSlop}
+                accessibilityLabel={t.reload}
+                style={buttonStyle}
+              >
+                <RotateCw size={iconSize} color={theme.text} />
+              </Pressable>
+
+              <Pressable
+                onPress={onSwapSides}
+                hitSlop={hitSlop}
+                accessibilityLabel={t.swapSplitSides}
+                style={buttonStyle}
+              >
+                <ArrowLeftRight size={iconSize} color={theme.text} />
+              </Pressable>
+
+              <Pressable
+                onPress={onClose}
+                hitSlop={hitSlop}
+                accessibilityLabel={t.exitSplitView}
+                style={buttonStyle}
+              >
+                <X size={iconSize} color={theme.text} />
+              </Pressable>
+            </View>
+          </View>
+        )}
       </View>
-    </View>
-  );
-};
+    );
+  }
+);
+
+SplitMapsPane.displayName = 'SplitMapsPane';
 
 const styles = StyleSheet.create({
   container: {
@@ -226,8 +599,9 @@ const styles = StyleSheet.create({
   floatPill: {
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
-    paddingVertical: 2,
-    opacity: 0.92,
+    padding: 3,
+    gap: 2,
+    opacity: 0.94,
     shadowColor: '#000000',
     shadowOpacity: 0.18,
     shadowRadius: 6,
@@ -237,5 +611,48 @@ const styles = StyleSheet.create({
   floatButton: {
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: 11,
+  },
+  pickerButton: {
+    borderRadius: 11,
+  },
+  errorContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+  },
+  errorIconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  errorTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 6,
+    textAlign: 'center',
+  },
+  errorDesc: {
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 18,
+    marginBottom: 18,
+  },
+  retryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 11,
+  },
+  retryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

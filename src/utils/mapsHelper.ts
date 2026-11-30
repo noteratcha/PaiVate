@@ -1,15 +1,195 @@
 /**
- * Injected into the Split Screen Google Maps pane.
+ * Google Maps helpers for Split Screen (both Pane 1 and Pane 2):
  *
- * Google Maps web on iPhone repeatedly shows an "Upgrade to the Google Maps
- * app" sheet ("อัปเกรดเป็น Google Maps ที่เก่งกว่าเดิม") whose primary
- * button hands off to the native app (blocked in PaiVate anyway). This
- * script watches the DOM and taps the "stay on web" button for the user.
- *
- * Safety: only clicks an element whose visible text EXACTLY matches one of
- * the known labels AND whose surrounding dialog mentions "Google Maps".
- * Posts `{ type: 'MAPS_PROMPT_DISMISSED', label }` for diagnostics.
+ * 1. Pure URL classification & Android `intent://` parser so browsing /
+ *    viewing directions on Android stays smoothly inside the web pane via
+ *    `S.browser_fallback_url` instead of firing false-positive alerts, while
+ *    explicit Turn-by-Turn "Start" navigation lets the user choose whether to
+ *    stay in Split Screen or hand off to the native Google Maps app.
+ * 2. Injected DOM guard (`MAPS_DISMISS_APP_PROMPT_JS`) that auto-dismisses the
+ *    "Upgrade to the Google Maps app" sheet and hides the small top "Open app"
+ *    pill button without ever hiding map containers (BUG-010).
  */
+
+export const DEFAULT_SPLIT_PRIMARY_URL = 'https://www.google.com/maps';
+
+export interface ParsedAndroidIntent {
+  rawPath: string;
+  scheme: string | null;
+  packageName: string | null;
+  fallbackUrl: string | null;
+  reconstructedUrl: string | null;
+}
+
+export type MapsNavigationDecision =
+  | { action: 'allow' }
+  | { action: 'load_fallback'; url: string }
+  | { action: 'prompt_external'; externalUrl: string; fallbackUrl: string | null };
+
+const GOOGLE_MAPS_URL_PATTERN =
+  /^https?:\/\/((www|m|maps)\.)?google\.[a-z.]+\/maps(\/|\?|$)|^https?:\/\/maps\.google\.[a-z.]+(\/|\?|$)|^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)\//i;
+
+const MAPS_EXPLICIT_NAV_PATTERNS: readonly RegExp[] = [
+  /[?&]dir_action=navigate(&|$)/i,
+  /[?&](nav|navigate)=1(&|$)/i,
+  /comgooglemapsurl/i,
+  /^https?:\/\/(apps|itunes)\.apple\.com\//i,
+  /^https?:\/\/play\.google\.com\/store\//i,
+  /^https?:\/\/(www\.)?google\.[a-z.]+\/maps\/(app|download)/i,
+];
+
+const MAPS_NAV_SCHEMES = new Set([
+  'google.navigation',
+  'comgooglemaps',
+  'comgooglemapsurl',
+  'comgooglemaps-x-callback',
+  'geo',
+]);
+
+export function isGoogleMapsUrl(url: string): boolean {
+  if (!url) return false;
+  return GOOGLE_MAPS_URL_PATTERN.test(url.trim());
+}
+
+function isHttpUrl(url: string | null | undefined): url is string {
+  return Boolean(url && /^https?:\/\//i.test(url));
+}
+
+function isExplicitMapsHandoffUrl(url: string): boolean {
+  return MAPS_EXPLICIT_NAV_PATTERNS.some((pattern) => pattern.test(url));
+}
+
+/**
+ * Parses an Android `intent://...#Intent;...;end` URI into its components.
+ * Returns `null` for non-intent URLs.
+ */
+export function parseAndroidIntentUrl(url: string): ParsedAndroidIntent | null {
+  if (!/^intent:\/\//i.test(url)) return null;
+
+  const hashIdx = url.indexOf('#Intent;');
+  const rawPath =
+    hashIdx === -1 ? url.slice('intent://'.length) : url.slice('intent://'.length, hashIdx);
+  const metadata = hashIdx === -1 ? '' : url.slice(hashIdx + '#Intent;'.length);
+
+  let scheme: string | null = null;
+  let packageName: string | null = null;
+  let fallbackUrl: string | null = null;
+
+  for (const part of metadata.split(';')) {
+    if (!part || part === 'end') continue;
+    const eqIdx = part.indexOf('=');
+    if (eqIdx === -1) continue;
+    const key = part.slice(0, eqIdx);
+    const value = part.slice(eqIdx + 1);
+    if (key === 'scheme' && value) {
+      scheme = value.toLowerCase();
+    } else if (key === 'package' && value) {
+      packageName = value;
+    } else if (key === 'S.browser_fallback_url' && value) {
+      try {
+        const decoded = decodeURIComponent(value);
+        if (isHttpUrl(decoded)) {
+          fallbackUrl = decoded;
+        }
+      } catch {
+        // Ignore malformed fallback URI encoding
+      }
+    }
+  }
+
+  let reconstructedUrl: string | null = null;
+  if (scheme && rawPath) {
+    if (scheme === 'http' || scheme === 'https') {
+      reconstructedUrl = `${scheme}://${rawPath}`;
+    } else if (scheme === 'google.navigation' || scheme === 'geo') {
+      const normalizedBody = rawPath.replace(/^\/+/, '');
+      reconstructedUrl = `${scheme}:${normalizedBody}`;
+    } else {
+      reconstructedUrl = `${scheme}://${rawPath}`;
+    }
+  }
+
+  return {
+    rawPath,
+    scheme,
+    packageName,
+    fallbackUrl,
+    reconstructedUrl,
+  };
+}
+
+/**
+ * Decides how a Split Screen Maps pane should handle a navigation request:
+ * - Normal web URLs: `'allow'`
+ * - Android `intent://` for viewing places/directions (with an HTTP fallback
+ *   or HTTPS target and NOT explicit turn-by-turn start): `'load_fallback'`
+ *   so Android users can browse routes smoothly without popups.
+ * - Explicit "Start" voice navigation / native Maps schemes / Store links:
+ *   `'prompt_external'` with a clean `externalUrl` that `Linking.openURL` can
+ *   actually launch if the user chooses to open the native Google Maps app.
+ */
+export function classifyMapsNavigation(
+  url: string,
+  platform: 'android' | 'ios'
+): MapsNavigationDecision {
+  const trimmed = url.trim();
+  if (!trimmed) return { action: 'allow' };
+
+  // 1. Android `intent://` links
+  const intent = parseAndroidIntentUrl(trimmed);
+  if (intent) {
+    const schemeIsNav = Boolean(intent.scheme && MAPS_NAV_SCHEMES.has(intent.scheme));
+    const webCandidate =
+      intent.fallbackUrl ??
+      (isHttpUrl(intent.reconstructedUrl) ? intent.reconstructedUrl : null);
+
+    const isExplicitNav =
+      schemeIsNav ||
+      (intent.reconstructedUrl ? isExplicitMapsHandoffUrl(intent.reconstructedUrl) : false) ||
+      (intent.fallbackUrl ? isExplicitMapsHandoffUrl(intent.fallbackUrl) : false);
+
+    // Non-navigation intent (e.g. tapping Directions / a place card on Android):
+    // keep the user smoothly in the web pane by loading the web URL instead.
+    if (!isExplicitNav && webCandidate && !isExplicitMapsHandoffUrl(webCandidate)) {
+      return { action: 'load_fallback', url: webCandidate };
+    }
+
+    // Explicit voice navigation / Start button: pick an openable external URL
+    // for Linking.openURL (raw `intent://` often fails in RN Linking).
+    const externalUrl =
+      platform === 'android'
+        ? intent.reconstructedUrl ?? webCandidate ?? trimmed
+        : webCandidate ?? intent.reconstructedUrl ?? trimmed;
+
+    return {
+      action: 'prompt_external',
+      externalUrl,
+      fallbackUrl: webCandidate,
+    };
+  }
+
+  // 2. Non-web custom schemes (google.navigation:, comgooglemaps://, geo:, etc.)
+  const isWebUrl = /^(https?:|about:|blob:|data:)/i.test(trimmed);
+  if (!isWebUrl) {
+    return {
+      action: 'prompt_external',
+      externalUrl: trimmed,
+      fallbackUrl: null,
+    };
+  }
+
+  // 3. Explicit HTTPS hand-off URLs ("Start" button / App Store / Play Store)
+  if (isExplicitMapsHandoffUrl(trimmed)) {
+    return {
+      action: 'prompt_external',
+      externalUrl: trimmed,
+      fallbackUrl: null,
+    };
+  }
+
+  return { action: 'allow' };
+}
+
 const STAY_ON_WEB_LABELS = [
   'กลับไปที่เว็บ',
   'ใช้เว็บต่อ',
@@ -23,11 +203,20 @@ const STAY_ON_WEB_LABELS = [
   'Not now',
 ];
 
+const OPEN_APP_PILL_LABELS = [
+  'เปิดแอป',
+  'ใช้แอป',
+  'Open app',
+  'Use app',
+  'Use the app',
+];
+
 export const MAPS_DISMISS_APP_PROMPT_JS = `(function () {
   if (window.__pvMapsPromptGuard) { return; }
   window.__pvMapsPromptGuard = true;
 
   var LABELS = ${JSON.stringify(STAY_ON_WEB_LABELS)};
+  var OPEN_APP_LABELS = ${JSON.stringify(OPEN_APP_PILL_LABELS)};
   var CLICKABLE = 'button, a, [role="button"], [jsaction], [tabindex], [onclick]';
   var lastClickAt = 0;
   var lastReport = '';
@@ -51,6 +240,25 @@ export const MAPS_DISMISS_APP_PROMPT_JS = `(function () {
       node = node.parentElement;
     }
     return false;
+  }
+
+  // Hide only the small top-right "Open app" / "เปิดแอป" pill button so users
+  // don't accidentally trigger app-handoff prompts. Never hides containers.
+  function hideTopOpenAppButton() {
+    try {
+      var candidates = document.querySelectorAll('button, a, [role="button"]');
+      for (var i = 0; i < candidates.length; i++) {
+        var el = candidates[i];
+        if (el.__pvHiddenOpenApp) { continue; }
+        var label = norm(el.textContent);
+        if (OPEN_APP_LABELS.indexOf(label) === -1) { continue; }
+        var r = el.getBoundingClientRect();
+        if (r.top >= 0 && r.top <= 90 && r.width > 0 && r.width <= 180 && r.height > 0 && r.height <= 56) {
+          el.__pvHiddenOpenApp = true;
+          el.style.setProperty('display', 'none', 'important');
+        }
+      }
+    } catch (e) {}
   }
 
   // Collect elements (any tag, incl. open shadow roots) whose own text is
@@ -150,6 +358,7 @@ export const MAPS_DISMISS_APP_PROMPT_JS = `(function () {
   }
 
   function scan() {
+    hideTopOpenAppButton();
     if (Date.now() - lastClickAt < 1500) { return; }
     var body = document.body;
     if (!body) { return; }

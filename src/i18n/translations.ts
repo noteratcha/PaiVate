@@ -102,6 +102,15 @@ export interface TranslationStrings {
   premiumRequiredDesc: string;
   mapsNavAppOnlyTitle: string;
   mapsNavAppOnlyDesc: string;
+  stayInSplitScreen: string;
+  openGoogleMapsApp: string;
+  splitPickerTitle: string;
+  splitPane1: string;
+  splitPane2: string;
+  chooseSplitApp: string;
+  splitPickerCustomPlaceholder: string;
+  splitPickerBookmarks: string;
+  goBack: string;
   blockedCount: string;
   versionLabel: string;
   // Privacy & Lock
@@ -205,19 +214,28 @@ const th: TranslationStrings = {
   backgroundAudioDesc: 'เล่นเสียงจากเว็บต่อเมื่อล็อกจอ และรองรับส่งภาพ/เสียงผ่าน AirPlay (CarPlay)',
   carMode: 'โหมดหน้าจอรถ (Landscape / ปุ่มใหญ่)',
   carModeDesc: 'ขยายปุ่มกดและแถบควบคุมให้แตะง่ายบนจอรถขนาดใหญ่ (เปิดอัตโนมัติเมื่อจอแนวนอนกว้าง)',
-  splitView: 'แบ่ง 2 จอ (Google Maps + เว็บ)',
+  splitView: 'แบ่ง 2 จอ (เลือกเว็บแอปอิสระ)',
   exitSplitView: 'ปิดโหมด 2 จอ',
   swapSplitSides: 'สลับฝั่งจอ',
   splitDividerLabel: 'ลากเพื่อปรับขนาดจอ',
   splitFeatureTitle: 'แบ่ง 2 จอ',
-  splitFeatureDesc: 'ดู Google Maps พร้อมเปิดเว็บอื่นได้ในจอเดียว ลากปรับขนาดได้',
+  splitFeatureDesc: 'เปิด 2 เว็บแอปพร้อมกันในจอเดียว เลือกเปลี่ยนจอ 1 และจอ 2 ได้อิสระ',
   splitFeatureStart: 'เริ่มใช้งาน',
   splitFeatureActive: 'กำลังใช้งาน · แตะเพื่อปิด',
   proBadge: 'PRO',
   premiumRequiredTitle: 'ฟีเจอร์สำหรับสมาชิก PaiVate Pro',
   premiumRequiredDesc: 'สมัครสมาชิก PaiVate Pro เพื่อใช้งานแบ่ง 2 จอ',
   mapsNavAppOnlyTitle: 'นำทางพร้อมเสียงมีเฉพาะในแอป Google Maps',
-  mapsNavAppOnlyDesc: 'PaiVate จะไม่เปิดแอปภายนอก เพื่อให้คุณใช้โหมด 2 จอต่อได้ ในจอนี้ยังดูเส้นทางและตำแหน่งปัจจุบัน (จุดสีฟ้า) ได้ แต่ไม่มีเสียงบอกเลี้ยว',
+  mapsNavAppOnlyDesc: 'ในโหมด 2 จอยังดูเส้นทางและตำแหน่งปัจจุบัน (จุดสีฟ้า) ได้ปกติ แต่หากต้องการเสียงบอกเลี้ยวสามารถเลือกเปิดแอป Google Maps ได้ทันที',
+  stayInSplitScreen: 'อยู่ใน 2 จอต่อ',
+  openGoogleMapsApp: 'เปิดแอป Google Maps',
+  splitPickerTitle: 'เลือกแอปสำหรับโหมด 2 จอ',
+  splitPane1: 'จอ 1',
+  splitPane2: 'จอ 2',
+  chooseSplitApp: 'เปลี่ยนแอปจอ 1 / จอ 2',
+  splitPickerCustomPlaceholder: 'พิมพ์ชื่อเว็บหรือคำค้นหาสำหรับจอนี้...',
+  splitPickerBookmarks: 'บุ๊กมาร์กของคุณ',
+  goBack: 'ย้อนกลับ',
   blockedCount: 'บล็อกแล้ว',
   versionLabel: 'เวอร์ชัน',
   appLockedTitle: 'PaiVate ถูกล็อกอยู่',
@@ -319,19 +337,28 @@ const en: TranslationStrings = {
   backgroundAudioDesc: 'Keep web audio playing when locked and enable AirPlay media (CarPlay)',
   carMode: 'Car Screen Mode (Large Touch UI)',
   carModeDesc: 'Larger buttons and widescreen layout for car displays (auto-enabled on wide landscape)',
-  splitView: 'Split Screen (Google Maps + Web)',
+  splitView: 'Split Screen (2 Apps Side by Side)',
   exitSplitView: 'Exit Split Screen',
   swapSplitSides: 'Swap sides',
   splitDividerLabel: 'Drag to resize panes',
   splitFeatureTitle: 'Split Screen',
-  splitFeatureDesc: 'Google Maps and another site side by side on one screen. Drag to resize.',
+  splitFeatureDesc: 'Run any two web apps side by side and switch Screen 1 or Screen 2 freely.',
   splitFeatureStart: 'Start',
   splitFeatureActive: 'Active · tap to close',
   proBadge: 'PRO',
   premiumRequiredTitle: 'PaiVate Pro feature',
   premiumRequiredDesc: 'Subscribe to PaiVate Pro to use Split Screen.',
   mapsNavAppOnlyTitle: 'Voice navigation is only in the Google Maps app',
-  mapsNavAppOnlyDesc: 'PaiVate keeps you here so Split Screen stays on. This pane still shows the route and your location (blue dot), but without turn-by-turn voice.',
+  mapsNavAppOnlyDesc: 'This pane still shows routes and your blue-dot location in Split Screen. If you need turn-by-turn voice guidance, you can open the Google Maps app now.',
+  stayInSplitScreen: 'Stay in Split Screen',
+  openGoogleMapsApp: 'Open Google Maps App',
+  splitPickerTitle: 'Choose Split Screen Apps',
+  splitPane1: 'Screen 1',
+  splitPane2: 'Screen 2',
+  chooseSplitApp: 'Switch Screen 1 / Screen 2 App',
+  splitPickerCustomPlaceholder: 'Enter a website or search for this screen...',
+  splitPickerBookmarks: 'Your Bookmarks',
+  goBack: 'Go Back',
   blockedCount: 'Blocked',
   versionLabel: 'Version',
   appLockedTitle: 'PaiVate is Locked',

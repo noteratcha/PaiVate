@@ -4,7 +4,7 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
 } from 'react-native-reanimated';
-import { Columns2, Menu } from 'lucide-react-native';
+import { Columns2, LayoutGrid, Menu } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { ThemePalette } from '../types';
 
@@ -22,6 +22,7 @@ interface BottomToolbarProps {
   theme: ThemePalette;
   t: TranslationStrings;
   onToggleSplitView: () => void;
+  onOpenSplitPicker?: () => void;
   onOpenTabs: () => void;
   onOpenMenu: () => void;
 }
@@ -36,6 +37,7 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
   theme,
   t,
   onToggleSplitView,
+  onOpenSplitPicker,
   onOpenTabs,
   onOpenMenu,
 }) => {
@@ -82,6 +84,20 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
             color={isSplitView ? theme.accent : theme.text}
           />
         </Pressable>
+
+        {isSplitView && onOpenSplitPicker ? (
+          <Pressable
+            onPress={onOpenSplitPicker}
+            style={[
+              styles.button,
+              isCarLayout && styles.buttonCar,
+              compact && styles.buttonCompact,
+            ]}
+            accessibilityLabel={t.chooseSplitApp}
+          >
+            <LayoutGrid size={isCarLayout ? 26 : 21} color={theme.accent} />
+          </Pressable>
+        ) : null}
 
         <Pressable
           onPress={onOpenTabs}

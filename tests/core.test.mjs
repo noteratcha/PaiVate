@@ -40,6 +40,13 @@ import {
   IOS_DESKTOP_USER_AGENT,
   IOS_MOBILE_USER_AGENT,
 } from '../src/utils/userAgents.ts';
+import {
+  classifyMapsNavigation,
+  DEFAULT_SPLIT_PRIMARY_URL,
+  isGoogleMapsUrl,
+  MAPS_DISMISS_APP_PROMPT_JS,
+  parseAndroidIntentUrl,
+} from '../src/utils/mapsHelper.ts';
 import { getTranslations } from '../src/i18n/translations.ts';
 
 describe('urlHelper', () => {
@@ -189,6 +196,7 @@ describe('injected WebView JS syntax & escaping', () => {
       ['FIND_PREV_JS', FIND_PREV_JS],
       ['CLEAR_FIND_JS', CLEAR_FIND_JS],
       ['buildFindInPageJS(special chars)', buildFindInPageJS('ไปเวท "quote" \'single\' \\slash\\ (regex)*')],
+      ['MAPS_DISMISS_APP_PROMPT_JS', MAPS_DISMISS_APP_PROMPT_JS],
     ];
 
     for (const [label, script] of scripts) {
@@ -279,5 +287,58 @@ describe('userAgents (iOS & Android)', () => {
     assert.equal(getUserAgent(true, 'android'), ANDROID_DESKTOP_USER_AGENT);
     assert.match(ANDROID_MOBILE_USER_AGENT, /Android 15/i);
     assert.match(IOS_MOBILE_USER_AGENT, /iPhone/i);
+  });
+});
+
+describe('mapsHelper (Google Maps detection & Android intent:// routing)', () => {
+  it('identifies Google Maps URLs without confusing Google Search', () => {
+    assert.equal(isGoogleMapsUrl(DEFAULT_SPLIT_PRIMARY_URL), true);
+    assert.equal(isGoogleMapsUrl('https://maps.google.co.th/?q=Bangkok'), true);
+    assert.equal(isGoogleMapsUrl('https://www.google.co.th/maps/dir/A/B'), true);
+    assert.equal(isGoogleMapsUrl('https://maps.app.goo.gl/abc123'), true);
+    assert.equal(isGoogleMapsUrl('https://www.google.com/search?q=maps'), false);
+    assert.equal(isGoogleMapsUrl('https://m.youtube.com/watch?v=1'), false);
+  });
+
+  it('parses Android intent:// URIs and loads web fallback smoothly for non-nav intents', () => {
+    const dirIntent =
+      'intent://www.google.com/maps/dir/?api=1&destination=Bangkok#Intent;scheme=https;package=com.google.android.apps.maps;S.browser_fallback_url=https%3A%2F%2Fwww.google.com%2Fmaps%2Fdir%2FBangkok;end';
+    const parsed = parseAndroidIntentUrl(dirIntent);
+    assert.ok(parsed);
+    assert.equal(parsed.scheme, 'https');
+    assert.equal(parsed.packageName, 'com.google.android.apps.maps');
+    assert.equal(parsed.fallbackUrl, 'https://www.google.com/maps/dir/Bangkok');
+    assert.equal(
+      parsed.reconstructedUrl,
+      'https://www.google.com/maps/dir/?api=1&destination=Bangkok'
+    );
+
+    // Directions browse intent should load the web fallback without nagging alert
+    assert.deepEqual(classifyMapsNavigation(dirIntent, 'android'), {
+      action: 'load_fallback',
+      url: 'https://www.google.com/maps/dir/Bangkok',
+    });
+  });
+
+  it('prompts with an openable external URL for explicit turn-by-turn navigation', () => {
+    const navIntent =
+      'intent://q=13.7563,100.5018#Intent;scheme=google.navigation;package=com.google.android.apps.maps;end';
+    assert.deepEqual(classifyMapsNavigation(navIntent, 'android'), {
+      action: 'prompt_external',
+      externalUrl: 'google.navigation:q=13.7563,100.5018',
+      fallbackUrl: null,
+    });
+
+    const iosNav = 'https://www.google.com/maps/dir/?api=1&destination=Ubon&dir_action=navigate';
+    assert.deepEqual(classifyMapsNavigation(iosNav, 'ios'), {
+      action: 'prompt_external',
+      externalUrl: iosNav,
+      fallbackUrl: null,
+    });
+
+    assert.deepEqual(
+      classifyMapsNavigation('https://www.google.com/maps/place/Ubon', 'android'),
+      { action: 'allow' }
+    );
   });
 });
