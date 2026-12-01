@@ -16,7 +16,7 @@ export const ALL_APP_CATEGORIES: readonly AppCategory[] = [
 ];
 
 const MAPS_URL_PATTERN =
-  /^https?:\/\/((www|m|maps)\.)?google\.[a-z.]+\/maps(\/|\?|$)|^https?:\/\/maps\.google\.[a-z.]+(\/|\?|$)|^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)\/|(^|\.)waze\.com$|(^|\.)maps\.apple\.com$|(^|\.)openstreetmap\.org$|(^|\.)here\.com$/i;
+  /^paivate:\/\/(launch-gac-split|gac|aion)|^https?:\/\/((www|m|maps)\.)?google\.[a-z.]+\/maps(\/|\?|$)|^https?:\/\/maps\.google\.[a-z.]+(\/|\?|$)|^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)\/|(^|\.)waze\.com$|(^|\.)maps\.apple\.com$|(^|\.)openstreetmap\.org$|(^|\.)here\.com$|(^|\.)(gac-international\.com|aionauto\.com|aionv\.app)$/i;
 
 const VIDEO_MUSIC_HOST_PATTERN =
   /(^|\.)(youtube\.com|youtu\.be|spotify\.com|tiktok\.com|soundcloud\.com|joox\.com|twitch\.tv|vimeo\.com)$/i;
@@ -94,8 +94,9 @@ export function filterSpeedDialByCategory<
  * iOS CarPlay top-12 sync remain immediately useful.
  */
 export const DEFAULT_CATEGORIZED_SPEED_DIAL: SpeedDialItem[] = [
-  // Essential top row (Maps + Music/Video + Streaming + Search)
+  // Essential top row (Maps/Car + Music/Video + Search)
   { id: 'sd_googlemaps', title: 'Google Maps', url: 'https://www.google.com/maps', category: 'maps' },
+  { id: 'sd_gac', title: 'GAC (2 จอ)', url: 'paivate://launch-gac-split', category: 'maps' },
   { id: 'sd_youtube', title: 'YouTube', url: 'https://m.youtube.com', category: 'video' },
   { id: 'sd_ytmusic', title: 'YT Music', url: 'https://music.youtube.com', category: 'video' },
   { id: 'sd_google', title: 'Google', url: 'https://www.google.com', category: 'social' },
@@ -125,6 +126,9 @@ export const DEFAULT_CATEGORIZED_SPEED_DIAL: SpeedDialItem[] = [
 
 function normalizeShortcutKey(url: string): string {
   const trimmed = url.trim().toLowerCase();
+  if (/^paivate:\/\/(launch-gac-split|gac|aion)/i.test(trimmed)) {
+    return 'gac-split';
+  }
   if (MAPS_URL_PATTERN.test(trimmed) && trimmed.includes('google')) {
     return 'google-maps';
   }

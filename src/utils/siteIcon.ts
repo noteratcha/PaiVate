@@ -232,6 +232,24 @@ export const BRAND_SVG_XML: Readonly<Record<string, string>> = {
     <circle cx="38" cy="28" r="2.6" fill="#FFFFFF"/>
     <path d="M24.5 36.5c2.5 3.5 12.5 3.5 15 0" fill="none" stroke="#FBBF24" stroke-width="3.4" stroke-linecap="round"/>
   </svg>`,
+
+  gac: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+    <defs>
+      <linearGradient id="gac_bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#0F172A"/>
+        <stop offset="100%" stop-color="#1E293B"/>
+      </linearGradient>
+      <linearGradient id="gac_metal" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#F8FAFC"/>
+        <stop offset="55%" stop-color="#CBD5E1"/>
+        <stop offset="100%" stop-color="#38BDF8"/>
+      </linearGradient>
+    </defs>
+    <rect width="64" height="64" rx="15" fill="url(#gac_bg)"/>
+    <ellipse cx="32" cy="32" rx="22" ry="14.5" fill="none" stroke="url(#gac_metal)" stroke-width="3.2"/>
+    <path d="M44 26.5H27.5c-4.5 0-7.8 2.4-7.8 5.5s3.3 5.5 7.8 5.5h11.2c3.2 0 5.5-1.5 5.8-3.8H32.5" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 32l11-5.5M46 32l-9 5.5" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>`,
 };
 
 interface BrandRule {
@@ -266,6 +284,7 @@ const KNOWN_BRANDS: readonly BrandRule[] = [
   { brandId: 'x', match: /(^|\.)x\.com$|(^|\.)twitter\.com$/i, label: 'X', bgColor: '#000000', textColor: '#FFFFFF' },
   { brandId: 'shopee', match: /(^|\.)shopee\.[a-z.]+$/i, label: 'S', bgColor: '#EE4D2D', textColor: '#FFFFFF' },
   { brandId: 'lazada', match: /(^|\.)lazada\.[a-z.]+$/i, label: 'L', bgColor: '#0F146D', textColor: '#FFFFFF' },
+  { brandId: 'gac', match: /(^|\.)(gac-international\.com|gacgroup\.com|aionauto\.com|aionv\.app)$/i, label: 'GAC', bgColor: '#0F172A', textColor: '#38BDF8' },
 ];
 
 const FALLBACK_PALETTE: readonly { bgColor: string; textColor: string }[] = [
@@ -294,6 +313,16 @@ function hashString(value: string): number {
  */
 export function getSiteIconMeta(url: string, title?: string): SiteIconMeta {
   const trimmedUrl = url.trim();
+  if (/^paivate:\/\/(launch-gac-split|gac|aion)/i.test(trimmedUrl)) {
+    return {
+      brandId: 'gac',
+      svgXml: BRAND_SVG_XML.gac,
+      label: 'GAC',
+      bgColor: '#0F172A',
+      textColor: '#38BDF8',
+      isMaps: false,
+    };
+  }
   if (trimmedUrl && GOOGLE_MAPS_URL_PATTERN.test(trimmedUrl)) {
     return {
       brandId: 'googlemaps',

@@ -38,11 +38,13 @@ import { TabSwitcherModal } from '../components/TabSwitcherModal';
 import { useCarPlaySync } from '../hooks/useCarPlaySync';
 import { useDailyQuotaTimer } from '../hooks/useDailyQuotaTimer';
 import { getTranslations } from '../i18n/translations';
+import { launchGacSplitScreen } from '../services/gacSplitService';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import { useHistoryStore } from '../store/useHistoryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useTabsStore } from '../store/useTabsStore';
 import { resolveTheme } from '../theme/colors';
+import { isGacSplitShortcutUrl } from '../utils/gacSplitHelper';
 import { DEFAULT_SPLIT_PRIMARY_URL } from '../utils/mapsHelper';
 import { clampSplitRatio } from '../utils/splitRatio';
 import { updateMountedTabPool } from '../utils/tabPool';
@@ -225,8 +227,25 @@ export const MainBrowserScreen: React.FC = () => {
     [bookmarks, activeTab.url]
   );
 
+  const handleLaunchGacSplit = useCallback(() => {
+    if (quota.isQuotaLocked) {
+      setSplitPickerPane(null);
+      setPaywallOpen(true);
+      return;
+    }
+    if (splitViewEnabled) {
+      setSplitViewEnabled(false);
+    }
+    setSplitPickerPane(null);
+    void launchGacSplitScreen(t);
+  }, [quota.isQuotaLocked, setSplitViewEnabled, splitViewEnabled, t]);
+
   const handleNavigate = useCallback(
     (rawInput: string) => {
+      if (isGacSplitShortcutUrl(rawInput)) {
+        handleLaunchGacSplit();
+        return;
+      }
       const resolvedUrl = resolveInputToUrl(rawInput, searchEngine);
       if (!resolvedUrl) return;
       if (findVisible) {
@@ -239,7 +258,14 @@ export const MainBrowserScreen: React.FC = () => {
         progress: 0.1,
       });
     },
-    [activeTab.id, closeFindInPage, findVisible, searchEngine, updateTab]
+    [
+      activeTab.id,
+      closeFindInPage,
+      findVisible,
+      handleLaunchGacSplit,
+      searchEngine,
+      updateTab,
+    ]
   );
 
   const handleFindQueryChange = useCallback(
@@ -399,6 +425,10 @@ export const MainBrowserScreen: React.FC = () => {
 
   const handleSelectSplitPaneUrl = useCallback(
     (pane: SplitTargetPane, rawInput: string) => {
+      if (isGacSplitShortcutUrl(rawInput)) {
+        handleLaunchGacSplit();
+        return;
+      }
       const resolvedUrl = resolveInputToUrl(rawInput, searchEngine);
       if (!resolvedUrl) return;
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -414,7 +444,13 @@ export const MainBrowserScreen: React.FC = () => {
       }
       handleNavigate(resolvedUrl);
     },
-    [activeTab.isPrivate, handleNavigate, searchEngine, setSplitPrimaryUrl]
+    [
+      activeTab.isPrivate,
+      handleLaunchGacSplit,
+      handleNavigate,
+      searchEngine,
+      setSplitPrimaryUrl,
+    ]
   );
 
   // Android hardware / gesture Back button: exit fullscreen -> close Find bar ->
@@ -828,6 +864,7 @@ export const MainBrowserScreen: React.FC = () => {
         onClose={() => setSplitPickerPane(null)}
         onSelectPaneUrl={handleSelectSplitPaneUrl}
         onSwapSides={toggleSplitSwapped}
+        onLaunchGacSplit={handleLaunchGacSplit}
       />
     </SafeAreaView>
   );

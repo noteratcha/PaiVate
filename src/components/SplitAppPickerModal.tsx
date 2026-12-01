@@ -22,6 +22,7 @@ import { TranslationStrings } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import { AppCategoryFilter, SpeedDialItem, ThemePalette } from '../types';
 import { filterSpeedDialByCategory } from '../utils/appCategories';
+import { GAC_SPLIT_SHORTCUT_URL } from '../utils/gacSplitHelper';
 import { isGoogleMapsUrl } from '../utils/mapsHelper';
 import { getDisplayHost } from '../utils/urlHelper';
 import { CategoryPillsBar } from './CategoryPillsBar';
@@ -40,6 +41,7 @@ interface SplitAppPickerModalProps {
   onClose: () => void;
   onSelectPaneUrl: (pane: SplitTargetPane, rawInput: string) => void;
   onSwapSides: () => void;
+  onLaunchGacSplit?: () => void;
 }
 
 function matchesItemUrl(itemUrl: string, currentUrl: string): boolean {
@@ -77,6 +79,7 @@ export const SplitAppPickerModal: React.FC<SplitAppPickerModalProps> = ({
   onClose,
   onSelectPaneUrl,
   onSwapSides,
+  onLaunchGacSplit,
 }) => {
   const speedDial = useBookmarksStore((s) => s.speedDial);
   const bookmarks = useBookmarksStore((s) => s.bookmarks);
@@ -315,6 +318,60 @@ export const SplitAppPickerModal: React.FC<SplitAppPickerModalProps> = ({
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.scrollContent}
             >
+              {onLaunchGacSplit ? (
+                <Pressable
+                  onPress={onLaunchGacSplit}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.gacSplitBannerTitle}
+                  style={({ pressed }) => [
+                    styles.gacBanner,
+                    isCarLayout && styles.gacBannerCar,
+                    {
+                      backgroundColor: theme.surfaceSecondary,
+                      borderColor: theme.accent,
+                      opacity: pressed ? 0.85 : 1,
+                    },
+                  ]}
+                >
+                  <SiteIcon
+                    url={GAC_SPLIT_SHORTCUT_URL}
+                    title="GAC"
+                    size={isCarLayout ? 48 : 40}
+                  />
+                  <View style={styles.gacBannerText}>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.gacBannerTitle,
+                        isCarLayout && styles.gacBannerTitleCar,
+                        { color: theme.text },
+                      ]}
+                    >
+                      {t.gacSplitBannerTitle}
+                    </Text>
+                    <Text
+                      numberOfLines={2}
+                      style={[
+                        styles.gacBannerDesc,
+                        { color: theme.textSecondary },
+                      ]}
+                    >
+                      {t.gacSplitBannerDesc}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.gacBannerBtn,
+                      { backgroundColor: theme.accent },
+                    ]}
+                  >
+                    <Text style={styles.gacBannerBtnText}>
+                      {t.gacSplitActionBtn}
+                    </Text>
+                  </View>
+                </Pressable>
+              ) : null}
+
               <Text
                 style={[styles.sectionLabel, { color: theme.textSecondary }]}
               >
@@ -689,5 +746,43 @@ const styles = StyleSheet.create({
   bookmarkChipText: {
     fontSize: 13,
     fontWeight: '500',
+  },
+  gacBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    padding: 12,
+    borderRadius: 15,
+    borderWidth: 1.5,
+    marginBottom: 14,
+  },
+  gacBannerCar: {
+    padding: 14,
+    borderRadius: 18,
+  },
+  gacBannerText: {
+    flex: 1,
+    gap: 2,
+  },
+  gacBannerTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  gacBannerTitleCar: {
+    fontSize: 15.5,
+  },
+  gacBannerDesc: {
+    fontSize: 11.5,
+    lineHeight: 15,
+  },
+  gacBannerBtn: {
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 10,
+  },
+  gacBannerBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

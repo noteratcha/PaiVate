@@ -151,7 +151,7 @@ export const useBookmarksStore = create<BookmarksState>()(
       addSpeedDial: (title, url, category) => {
         const trimmedUrl = url.trim();
         if (!trimmedUrl) return;
-        const normalizedUrl = /^https?:\/\//i.test(trimmedUrl)
+        const normalizedUrl = /^https?:\/\/|^paivate:\/\//i.test(trimmedUrl)
           ? trimmedUrl
           : `https://${trimmedUrl}`;
         const item: SpeedDialItem = {
@@ -166,7 +166,7 @@ export const useBookmarksStore = create<BookmarksState>()(
       updateSpeedDial: (id, title, url, category) => {
         const trimmedUrl = url.trim();
         if (!trimmedUrl) return;
-        const normalizedUrl = /^https?:\/\//i.test(trimmedUrl)
+        const normalizedUrl = /^https?:\/\/|^paivate:\/\//i.test(trimmedUrl)
           ? trimmedUrl
           : `https://${trimmedUrl}`;
         set((state) => ({
@@ -196,14 +196,14 @@ export const useBookmarksStore = create<BookmarksState>()(
     {
       name: 'paivate-bookmarks-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 2,
+      version: 3,
       migrate: (persistedState, version) => {
         const state = (persistedState ?? {}) as Partial<BookmarksState>;
         let nextSpeedDial = state.speedDial;
         if (version < 1 && isLegacyDefaultSpeedDial(nextSpeedDial)) {
           nextSpeedDial = DEFAULT_SPEED_DIAL;
         }
-        if (version < 2) {
+        if (version < 3) {
           nextSpeedDial = upgradeSpeedDialToCategorized(nextSpeedDial);
         }
         return {

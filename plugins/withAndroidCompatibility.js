@@ -25,7 +25,12 @@ const QUERY_SCHEMES = [
   'line',
 ];
 
-const QUERY_PACKAGES = ['com.google.android.apps.maps'];
+const QUERY_PACKAGES = [
+  'com.google.android.apps.maps',
+  'com.gacmotor.trumpchi.intl',
+  'com.aionauto.www',
+  'br.com.gac.passenger.drivermachine',
+];
 
 const OPTIONAL_FEATURES = [
   'android.hardware.location',

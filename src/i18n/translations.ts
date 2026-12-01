@@ -191,6 +191,16 @@ export interface TranslationStrings {
   downloadFileMessage: string;
   openInSafari: string;
   noOpenTabs: string;
+  // GAC / AION 2-Screen Split Launcher
+  gacSplitBannerTitle: string;
+  gacSplitBannerDesc: string;
+  gacSplitActionBtn: string;
+  gacSplitNotInstalledTitle: string;
+  gacSplitNotInstalledDesc: string;
+  gacSplitDownloadGac: string;
+  gacSplitDownloadAion: string;
+  gacSplitIosTitle: string;
+  gacSplitIosDesc: string;
 }
 
 const th: TranslationStrings = {
@@ -377,6 +387,15 @@ const th: TranslationStrings = {
   downloadFileMessage: 'ต้องการเปิดลิงก์ไฟล์นี้ในเบราว์เซอร์ของระบบหรือไม่?',
   openInSafari: 'เปิดภายนอก',
   noOpenTabs: 'ไม่มีแท็บที่เปิดอยู่',
+  gacSplitBannerTitle: 'เปิดคู่แอป GAC แบบ 2 จอ',
+  gacSplitBannerDesc: 'เปิดแอป GAC / AION คู่กับ PaiVate เพื่อดูแบตเตอรี่และลมล้อสด ๆ ข้างกัน',
+  gacSplitActionBtn: 'เปิด 2 จอ',
+  gacSplitNotInstalledTitle: 'ยังไม่ได้ติดตั้งแอป GAC / AION',
+  gacSplitNotInstalledDesc: 'กรุณาติดตั้งแอป GAC หรือ AION จาก Google Play ก่อน เพื่อให้เปิดคู่ 2 จอดูแบตเตอรี่และลมยางได้',
+  gacSplitDownloadGac: 'ดาวน์โหลดแอป GAC',
+  gacSplitDownloadAion: 'ดาวน์โหลดแอป AION',
+  gacSplitIosTitle: 'เปิดแอป GAC / AION',
+  gacSplitIosDesc: 'iPhone ไม่รองรับการแบ่ง 2 จอข้ามแอป ต้องการเปิดหน้าแอป GAC / AION บน App Store หรือไม่?',
 };
 
 const en: TranslationStrings = {
@@ -563,6 +582,15 @@ const en: TranslationStrings = {
   downloadFileMessage: 'Open this file link in the system browser?',
   openInSafari: 'Open Externally',
   noOpenTabs: 'No open tabs',
+  gacSplitBannerTitle: 'Open GAC App Side-by-Side',
+  gacSplitBannerDesc: 'Launch the official GAC / AION app next to PaiVate in Android 2-screen mode to view live battery & tire pressure.',
+  gacSplitActionBtn: 'Split 2-Screen',
+  gacSplitNotInstalledTitle: 'GAC / AION App Not Installed',
+  gacSplitNotInstalledDesc: 'Install the official GAC or AION app from Google Play first to open it side-by-side for live battery and tire pressure.',
+  gacSplitDownloadGac: 'Get GAC App',
+  gacSplitDownloadAion: 'Get AION App',
+  gacSplitIosTitle: 'Open GAC / AION App',
+  gacSplitIosDesc: 'iPhone does not support cross-app split screen. Open GAC / AION on the App Store instead?',
 };
 
 const zh: TranslationStrings = {
@@ -749,6 +777,15 @@ const zh: TranslationStrings = {
   downloadFileMessage: '是否使用系统浏览器打开此文件链接？',
   openInSafari: '外部打开',
   noOpenTabs: '暂无已打开的标签页',
+  gacSplitBannerTitle: '双屏同开 GAC 埃安应用',
+  gacSplitBannerDesc: '使用安卓分屏模式在 PaiVate 旁并排打开 GAC / AION 官方应用，实时查看电量与胎压。',
+  gacSplitActionBtn: '双屏打开',
+  gacSplitNotInstalledTitle: '尚未安装 GAC / AION 应用',
+  gacSplitNotInstalledDesc: '请先从 Google Play 安装 GAC 或 AION 官方应用，即可开启双屏查看电量与胎压。',
+  gacSplitDownloadGac: '下载 GAC 应用',
+  gacSplitDownloadAion: '下载 AION 应用',
+  gacSplitIosTitle: '打开 GAC / AION 应用',
+  gacSplitIosDesc: 'iPhone 不支持跨应用分屏，是否前往 App Store 查看 GAC / AION 应用？',
 };
 
 export function getTranslations(lang: AppLanguage): TranslationStrings {

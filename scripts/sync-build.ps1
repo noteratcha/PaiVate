@@ -71,6 +71,7 @@ function Sync-Directory {
 Sync-Directory -RelativeName "src"
 Sync-Directory -RelativeName "assets"
 Sync-Directory -RelativeName "plugins"
+Sync-Directory -RelativeName "modules"
 Sync-Directory -RelativeName "tests"
 
 Write-Host "[PaiVate] Sync complete." -ForegroundColor Green

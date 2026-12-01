@@ -71,6 +71,11 @@ import {
 } from '../src/utils/dailyQuota.ts';
 import { getSiteIconMeta } from '../src/utils/siteIcon.ts';
 import {
+  GAC_ANDROID_PACKAGES,
+  GAC_SPLIT_SHORTCUT_URL,
+  isGacSplitShortcutUrl,
+} from '../src/utils/gacSplitHelper.ts';
+import {
   CORE_APP_CATEGORIES,
   DEFAULT_CATEGORIZED_SPEED_DIAL,
   filterSpeedDialByCategory,
@@ -588,6 +593,12 @@ describe('withAndroidCompatibility (Android 7–16+ manifest hardening)', () => 
 
     const queryPkgs = manifest.queries[0].package.map((p) => p.$['android:name']);
     assert.ok(queryPkgs.includes('com.google.android.apps.maps'));
+    for (const gacPkg of GAC_ANDROID_PACKAGES) {
+      assert.ok(
+        queryPkgs.includes(gacPkg),
+        `AndroidManifest <queries> must declare ${gacPkg} for 2-screen split launch`
+      );
+    }
 
     const features = new Map(
       manifest['uses-feature'].map((f) => [f.$['android:name'], f.$['android:required']])
@@ -679,5 +690,18 @@ describe('appCategories (Speed Dial & Split Picker category filtering & v2 migra
     assert.equal(getSiteIconMeta('https://www.disneyplus.com').brandId, 'disneyplus');
     assert.equal(getSiteIconMeta('https://www.bilibili.tv').brandId, 'bilibili');
     assert.equal(getSiteIconMeta('https://www.instagram.com').brandId, 'instagram');
+    assert.equal(getSiteIconMeta(GAC_SPLIT_SHORTCUT_URL).brandId, 'gac');
+  });
+
+  it('recognizes GAC 2-screen shortcut URLs and includes GAC in Maps & Travel presets', () => {
+    assert.equal(isGacSplitShortcutUrl(GAC_SPLIT_SHORTCUT_URL), true);
+    assert.equal(isGacSplitShortcutUrl('PAIVATE://LAUNCH-GAC-SPLIT'), true);
+    assert.equal(isGacSplitShortcutUrl('https://www.google.com'), false);
+    assert.equal(inferAppCategory(GAC_SPLIT_SHORTCUT_URL), 'maps');
+    assert.ok(
+      DEFAULT_CATEGORIZED_SPEED_DIAL.some(
+        (item) => item.url === GAC_SPLIT_SHORTCUT_URL && item.category === 'maps'
+      )
+    );
   });
 });
