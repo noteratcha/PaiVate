@@ -379,3 +379,11 @@
 - **สถานะ:** `Open 🔴` (ยังไม่แก้ — แจ้งไว้)
 - **อาการ & สาเหตุ:** `sync-build.ps1` ไม่ซิงก์โฟลเดอร์ `tests/` ไป `%LOCALAPPDATA%\PaiVate\build` → รัน `npm test` ที่นั่นได้ `tests 0 · pass 0 · fail 0` exit 0 (ดูเหมือนผ่าน)
 - **วิธีชั่วคราว:** รัน `node --test tests/*.test.mjs` (หรือ `npm test`) ที่ **workspace** แทน (ไม่ต้องใช้ node_modules) · ทางแก้ถาวร: ให้ `sync-build.ps1` ซิงก์ `tests/` ด้วย หรือให้สคริปต์ test ล้มเมื่อพบ 0 tests
+
+### BUG-032 — [Tooling] Google Drive สร้าง `desktop.ini` ใน `.git/refs` → git `badRefContent` / `fatal: bad object refs/desktop.ini`
+- **วันที่ / AI:** 2026-12-01 · Claude Code (Opus 5.5)
+- **ไฟล์ที่เกี่ยวข้อง:** `.git/refs/**/desktop.ini` (ไม่ใช่โค้ด)
+- **สถานะ:** `Partial ⚠️` (ลบแล้ว แต่ Google Drive อาจสร้างใหม่)
+- **อาการ & สาเหตุ:** หลัง `git commit` ขึ้น `fatal: bad object refs/desktop.ini` และ `geometric-repack failed` · `git fsck` แจ้ง `badRefContent` 5 ไฟล์ — Google Drive for Desktop วางไฟล์ตั้งค่าไอคอนโฟลเดอร์ `desktop.ini` ในทุกโฟลเดอร์ รวมถึงใน `.git/refs/` ซึ่ง git อ่านเป็น ref
+- **วิธีที่แก้ไขไปแล้ว:** ลบ `desktop.ini` เฉพาะใน `.git/refs/` (`find .git/refs -name desktop.ini -delete`) → `git fsck` ไม่มี `badRefContent` แล้ว · commit ไม่เสียหาย
+- **ข้อควรระวัง:** ถ้าเจออีกให้รันคำสั่งเดิม · ทางแก้ถาวร (ต้องให้เจ้าของตัดสินใจ): ย้าย repo ออกจาก Google Drive หรือตั้ง Drive ไม่ให้ซิงก์โฟลเดอร์ `.git`
