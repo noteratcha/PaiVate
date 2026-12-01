@@ -144,6 +144,9 @@ export function isEntitlementActive(
   nowMs: number = Date.now()
 ): boolean {
   if (entitlement.plan === 'free') return false;
+  // Sandbox (Phase 1 preview) "purchases" are free and stored on-device:
+  // they must never unlock VIP once real billing is live (BUG-029).
+  if (PAYWALL_ENABLED && entitlement.source === 'sandbox') return false;
   if (
     entitlement.status !== 'active' &&
     entitlement.status !== 'trial' &&

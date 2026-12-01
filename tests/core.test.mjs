@@ -455,6 +455,21 @@ describe('premium (4-tier VIP catalog & entitlement lifecycle)', () => {
 });
 
 describe('dailyQuota (1-hour/day free timer & anti-tamper clock rollback)', () => {
+  it('unlocks next day with a 0-second tick while locked, offline (BUG-030)', () => {
+    const yesterday = new Date(2026, 10, 30, 22, 0, 0).getTime();
+    let state = advanceDailyQuota(
+      createInitialQuotaState(yesterday),
+      DAILY_FREE_LIMIT_SECONDS,
+      yesterday + 1000
+    );
+    assert.equal(isDailyQuotaExceeded(state, false, true), true);
+    // Next morning, no server clock: the locked ticker only sends 0 seconds.
+    const nextMorning = new Date(2026, 11, 1, 8, 0, 0).getTime();
+    state = advanceDailyQuota(state, 0, nextMorning);
+    assert.equal(state.usedSeconds, 0);
+    assert.equal(isDailyQuotaExceeded(state, false, true), false);
+  });
+
   it('tracks 1-hour usage, triggers 5-min warning once, and locks non-VIP at 3600s', () => {
     const startMs = new Date(2026, 10, 30, 10, 0, 0).getTime();
     let state = createInitialQuotaState(startMs);

@@ -339,3 +339,43 @@
 - **อาการ & สาเหตุ:** PowerShell regex replacement `` "`$1$nextVersionCode" `` ถูกตีความเป็น backreference group `$13` แทน group `$1` ต่อด้วยเลข `3` ทำให้ `app.json` พังตอน `expo prebuild`
 - **วิธีที่แก้ไขไปแล้ว:** เปลี่ยนทุก group เป็นแบบมีปีกกา `` "`${1}$nextVersionCode" `` และเพิ่ม `ConvertFrom-Json` ตรวจสอบความถูกต้องของ JSON ก่อนเขียนไฟล์เสมอ
 - **ผลลัพธ์:** `app.json` (`v1.1.1`, `versionCode: 3`, `buildNumber: "3"`) และ `expo prebuild` ผ่าน 100%
+
+---
+
+## Audit 2026-12-01 โดย Claude Code (Opus 5.5) — ตรวจโค้ดที่เพิ่มหลัง `d344146` (76 ไฟล์)
+
+### BUG-028 — Android `intent://` fallback ไม่โหลด / จอ 1 รีโหลดกลับหน้าเริ่มต้น (source ถูก revert ทันที)
+- **วันที่ / AI:** 2026-12-01 · Claude Code (Opus 5.5)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/components/BrowserView.tsx`, `src/components/SplitMapsPane.tsx`
+- **สถานะ:** `Needs Retest 🔄` (ตรวจแบบ static · `tsc` + `npm test` ผ่าน)
+- **อาการ & สาเหตุ:** ตอนเจอ `intent://` / Google Maps `load_fallback` โค้ดสั่ง `setSource(fallbackUrl)` พร้อม `reportedUrlRef.current = null` แต่บล็อก sync ระหว่าง render (`tab.url !== source.uri && tab.url !== reportedUrlRef.current` · จอ 1 ใช้ `url` prop) เป็นจริงทันทีใน render ถัดไป → `setSource` กลับไปค่าเดิม
+  - จอ 2 (`BrowserView`): fallback **ไม่เคยโหลด** (source กลับเป็นค่าเดิม = ไม่มีอะไรเกิดขึ้น)
+  - จอ 1 (`SplitMapsPane`): source กลับเป็น `url` prop (เช่นหน้าแรก Google Maps) → **หน้ารีโหลดกลับจุดเริ่มต้น** · ปุ่มรีโหลดหลังหน้า Error ก็โดนแบบเดียวกัน
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. `BrowserView`: ใน 2 จุด fallback ตั้ง `reportedUrlRef.current = tab.url` (แทน `null`) → เงื่อนไข sync เป็นเท็จ ไม่ revert
+  2. `SplitMapsPane`: เพิ่ม `appliedUrlRef` = `url` prop ล่าสุดที่ใช้ไปแล้ว · sync เฉพาะเมื่อ prop **เปลี่ยนจริง** (`url !== appliedUrlRef.current`) · การนำทางภายใน (fallback / retry) ไม่ถูกทับ · ลบ `reportedUrlRef.current = null` ในจุด fallback
+- **ผลลัพธ์:** `tsc` 0 errors · รอทดสอบบน Android (TCL 60R 5G): ลิงก์ที่เด้ง `intent://` ต้องเปิดหน้า fallback ในจอเดิม และจอ 1 ต้องไม่กลับหน้าเริ่มต้นเอง
+- **ข้อควรระวัง:** ทุกครั้งที่ `setSource` ภายใน component ต้องคิดถึงบล็อก sync ระหว่าง render ด้วย (บทเรียนเดียวกับ BUG-004)
+
+### BUG-029 — [VIP] ซื้อแบบ Sandbox (ฟรี) ได้ `lifetime` ถาวร และจะยังเป็น VIP หลังเปิด `PAYWALL_ENABLED`
+- **วันที่ / AI:** 2026-12-01 · Claude Code (Opus 5.5)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/utils/premium.ts` (`isEntitlementActive`), `src/services/billingService.ts`, `src/store/useSubscriptionStore.ts`
+- **สถานะ:** `Resolved ✅` (ตรวจแบบ static)
+- **อาการ & สาเหตุ:** Phase 1 `purchaseVipPlan()` มอบ entitlement `source: 'sandbox'` ให้ทุกคนที่กดซื้อในหน้า Paywall (เปิด Sandbox ได้จาก Settings ในแอปที่แจกจริง) และบันทึกลง SecureStore · `isEntitlementActive` คืน `true` เสมอสำหรับ `plan: 'lifetime'` → พอ Phase 2 เปิดเก็บเงินจริง ผู้ใช้ที่เคยลอง Sandbox จะได้ **VIP ตลอดชีพฟรี**
+- **วิธีที่แก้ไขไปแล้ว:** `isEntitlementActive` คืน `false` เมื่อ `PAYWALL_ENABLED && entitlement.source === 'sandbox'`
+- **ผลลัพธ์:** ไม่กระทบ Phase 1 (PAYWALL_ENABLED = false) · Phase 2: sandbox entitlement ใช้ไม่ได้อัตโนมัติ
+
+### BUG-030 — [VIP] โควต้า 1 ชม./วัน ล็อกค้างข้ามวัน (ไม่รีเซ็ตเที่ยงคืน / เปิดแอปวันใหม่ตอนออฟไลน์)
+- **วันที่ / AI:** 2026-12-01 · Claude Code (Opus 5.5)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/hooks/useDailyQuotaTimer.ts`, `tests/core.test.mjs`
+- **สถานะ:** `Resolved ✅` (unit test ใหม่ผ่าน)
+- **อาการ & สาเหตุ:** ticker ใน `useDailyQuotaTimer` `return` ทันทีเมื่อ `isQuotaLocked` และ ticker เป็นตัวเดียว (นอกจาก `syncServerClock` ที่ต้องออนไลน์) ที่เรียก `advanceDailyQuota` เพื่อขึ้นวันใหม่ → ถ้าเปิดแอปค้างข้ามเที่ยงคืน หรือเปิดแอปวันใหม่ตอนไม่มีเน็ต ผู้ใช้ฟรีจะถูกล็อกต่อจนกว่าจะพับแอปลงพื้นหลังแล้วกลับมา
+- **วิธีที่แก้ไขไปแล้ว:** ticker ไม่หยุดตอนล็อก แต่ส่ง `tickUsage(0, now)` (นับ 0 วินาที แค่เช็กวันใหม่) ทุก 5 วิ + เช็กทันทีตอน effect เริ่ม · เพิ่ม unit test "unlocks next day with a 0-second tick while locked, offline"
+- **ผลลัพธ์:** `npm test` 22/22 ผ่าน
+
+### BUG-031 — [Tooling] `npm test` ในโฟลเดอร์ build cache ผ่านแบบหลอก (พบ 0 tests)
+- **วันที่ / AI:** 2026-12-01 · Claude Code (Opus 5.5)
+- **ไฟล์ที่เกี่ยวข้อง:** `scripts/sync-build.ps1`
+- **สถานะ:** `Open 🔴` (ยังไม่แก้ — แจ้งไว้)
+- **อาการ & สาเหตุ:** `sync-build.ps1` ไม่ซิงก์โฟลเดอร์ `tests/` ไป `%LOCALAPPDATA%\PaiVate\build` → รัน `npm test` ที่นั่นได้ `tests 0 · pass 0 · fail 0` exit 0 (ดูเหมือนผ่าน)
+- **วิธีชั่วคราว:** รัน `node --test tests/*.test.mjs` (หรือ `npm test`) ที่ **workspace** แทน (ไม่ต้องใช้ node_modules) · ทางแก้ถาวร: ให้ `sync-build.ps1` ซิงก์ `tests/` ด้วย หรือให้สคริปต์ test ล้มเมื่อพบ 0 tests

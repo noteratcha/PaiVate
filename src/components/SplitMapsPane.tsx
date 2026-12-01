@@ -142,6 +142,11 @@ export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
 
     const reportedUrlRef = useRef<string | null>(null);
     const currentUrlRef = useRef<string>(url);
+    // Last `url` PROP applied to the WebView. Only a new prop value (user
+    // picked another app/site for Screen 1) may replace `source`; internal
+    // navigations (intent fallback, error retry) must not be reverted to the
+    // prop on the next render (BUG-028).
+    const appliedUrlRef = useRef<string>(url);
     const lastNoticeAtRef = useRef(0);
     const lastFallbackRef = useRef<{ url: string; at: number }>({
       url: '',
@@ -164,12 +169,14 @@ export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
     if (source.key !== webViewKey) {
       reportedUrlRef.current = null;
       currentUrlRef.current = url;
+      appliedUrlRef.current = url;
       setSource({ key: webViewKey, uri: url });
       if (liveUrl !== url) setLiveUrl(url);
       if (loadError !== null) setLoadError(null);
       if (paneFullscreen) setPaneFullscreen(false);
       if (canGoBack) setCanGoBack(false);
-    } else if (url !== source.uri && url !== reportedUrlRef.current) {
+    } else if (url !== appliedUrlRef.current) {
+      appliedUrlRef.current = url;
       currentUrlRef.current = url;
       setSource({ key: webViewKey, uri: url });
       if (liveUrl !== url) setLiveUrl(url);
@@ -328,7 +335,6 @@ export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
             return false;
           }
           lastFallbackRef.current = { url: decision.url, at: now };
-          reportedUrlRef.current = null;
           setSource({ key: webViewKey, uri: decision.url });
           return false;
         }
@@ -349,7 +355,6 @@ export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
             now - lastFallbackRef.current.at < 2500;
           if (!isLoop) {
             lastFallbackRef.current = { url: parsedIntent.fallbackUrl, at: now };
-            reportedUrlRef.current = null;
             setSource({ key: webViewKey, uri: parsedIntent.fallbackUrl });
             return false;
           }

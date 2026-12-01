@@ -120,13 +120,23 @@ export function useDailyQuotaTimer({
   }, [isPremium, paused, paywallActive, tickUsage]);
 
   // Foreground active usage ticker (every 5s to keep battery impact near zero).
+  // While LOCKED it keeps running but only checks for a new calendar day
+  // (0 seconds counted), otherwise a user locked yesterday stays locked
+  // after midnight / on next launch when the server clock is unreachable
+  // (BUG-030). The first check runs immediately (cold launch next day).
   useEffect(() => {
-    if (!paywallActive || isPremium || paused || isQuotaLocked) return;
+    if (!paywallActive || isPremium || paused) return;
 
     lastTickAtRef.current = Date.now();
+    if (isQuotaLocked) tickUsage(0, Date.now());
     const timer = setInterval(() => {
       if (appStateRef.current !== 'active') return;
       const now = Date.now();
+      if (isQuotaLocked) {
+        lastTickAtRef.current = now;
+        tickUsage(0, now);
+        return;
+      }
       const deltaSec = Math.floor((now - lastTickAtRef.current) / 1000);
       if (deltaSec > 0) {
         lastTickAtRef.current = now;

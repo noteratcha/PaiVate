@@ -320,7 +320,9 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
             now - lastFallbackRef.current.at < 2500;
           if (!isLoop) {
             lastFallbackRef.current = { url: decision.url, at: now };
-            reportedUrlRef.current = null;
+            // Mark tab.url as "already handled" so the render-time sync does
+            // not immediately revert `source` back to tab.url (BUG-028).
+            reportedUrlRef.current = tab.url;
             setSource({ key: webViewKey, uri: decision.url });
             return false;
           }
@@ -358,7 +360,7 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
             now - lastFallbackRef.current.at < 2500;
           if (!isLoop) {
             lastFallbackRef.current = { url: parsedIntent.fallbackUrl, at: now };
-            reportedUrlRef.current = null;
+            reportedUrlRef.current = tab.url; // see BUG-028 above
             setSource({ key: webViewKey, uri: parsedIntent.fallbackUrl });
             return false;
           }
