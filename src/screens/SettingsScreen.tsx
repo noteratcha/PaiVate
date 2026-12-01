@@ -154,10 +154,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       <Pressable
         key={value}
         onPress={() => onSelect(value)}
-        style={[
+        accessibilityRole="radio"
+        accessibilityState={{ selected: active }}
+        style={({ pressed }) => [
           styles.pill,
           {
             backgroundColor: active ? theme.accent : theme.surfaceSecondary,
+            opacity: pressed ? 0.75 : 1,
           },
         ]}
       >
@@ -324,7 +327,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             {!PAYWALL_ENABLED ? (
               <>
                 <View
-                  style={[styles.divider, { backgroundColor: theme.border }]}
+                  style={[styles.divider, { marginLeft: 0, backgroundColor: theme.border }]}
                 />
                 <View style={styles.sandboxBox}>
                   <View style={styles.switchRowCompact}>
@@ -433,7 +436,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           >
             <View style={styles.settingBlock}>
               <View style={styles.labelRow}>
-                <Search size={18} color={theme.accent} />
+                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
+                  <Search size={17} color={theme.accent} />
+                </View>
                 <Text style={[styles.rowTitle, { color: theme.text }]}>
                   {t.searchEngine}
                 </Text>
@@ -458,7 +463,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
             <View style={styles.settingBlock}>
               <View style={styles.labelRow}>
-                <Globe size={18} color={theme.accent} />
+                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
+                  <Globe size={17} color={theme.accent} />
+                </View>
                 <Text style={[styles.rowTitle, { color: theme.text }]}>
                   {t.language}
                 </Text>
@@ -498,7 +505,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           >
             <View style={styles.settingBlock}>
               <View style={styles.labelRow}>
-                <Palette size={18} color={theme.accent} />
+                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
+                  <Palette size={17} color={theme.accent} />
+                </View>
                 <Text style={[styles.rowTitle, { color: theme.text }]}>
                   {t.theme}
                 </Text>
@@ -538,7 +547,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           >
             <View style={styles.switchRow}>
               <View style={styles.switchLeft}>
-                <ShieldCheck size={20} color={theme.accent} />
+                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
+                  <ShieldCheck size={17} color={theme.accent} />
+                </View>
                 <View style={styles.switchTextWrap}>
                   <Text style={[styles.rowTitle, { color: theme.text }]}>
                     {t.adBlocker}
@@ -561,7 +572,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
             <View style={styles.switchRow}>
               <View style={styles.switchLeft}>
-                <Lock size={20} color={theme.accent} />
+                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
+                  <Lock size={17} color={theme.accent} />
+                </View>
                 <View style={styles.switchTextWrap}>
                   <Text style={[styles.rowTitle, { color: theme.text }]}>
                     {t.appLock}
@@ -584,7 +597,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
             <View style={styles.switchRow}>
               <View style={styles.switchLeft}>
-                <EyeOff size={20} color={theme.accent} />
+                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
+                  <EyeOff size={17} color={theme.accent} />
+                </View>
                 <View style={styles.switchTextWrap}>
                   <Text style={[styles.rowTitle, { color: theme.text }]}>
                     {t.privacyBlur}
@@ -616,7 +631,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           >
             <View style={styles.switchRow}>
               <View style={styles.switchLeft}>
-                <Headphones size={20} color={theme.accent} />
+                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
+                  <Headphones size={17} color={theme.accent} />
+                </View>
                 <View style={styles.switchTextWrap}>
                   <Text style={[styles.rowTitle, { color: theme.text }]}>
                     {t.backgroundAudio}
@@ -639,7 +656,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
             <View style={styles.switchRow}>
               <View style={styles.switchLeft}>
-                <Car size={20} color={theme.accent} />
+                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
+                  <Car size={17} color={theme.accent} />
+                </View>
                 <View style={styles.switchTextWrap}>
                   <Text style={[styles.rowTitle, { color: theme.text }]}>
                     {t.carMode}
@@ -717,15 +736,24 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   sectionTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginTop: 12,
+    fontSize: 12.5,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    marginTop: 18,
     marginBottom: 8,
-    marginLeft: 4,
+    marginLeft: 6,
+  },
+  iconTile: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   card: {
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
     marginBottom: 8,
   },
@@ -740,12 +768,15 @@ const styles = StyleSheet.create({
   },
   pillRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   pill: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
+    minWidth: 72,
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 999,
   },
   pillText: {
     fontSize: 13,
@@ -778,7 +809,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    marginLeft: 14,
+    marginLeft: 56,
   },
   footer: {
     alignItems: 'center',

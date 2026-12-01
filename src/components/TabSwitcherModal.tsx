@@ -113,12 +113,17 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
           onSelectTab(item.id);
           onClose();
         }}
-        style={[
+        accessibilityRole="button"
+        accessibilityState={{ selected: isActive }}
+        accessibilityLabel={item.title || host || t.newTab}
+        style={({ pressed }) => [
           styles.card,
           {
             backgroundColor: theme.surface,
             borderColor: isActive ? theme.accent : theme.border,
-            borderWidth: isActive ? 2 : 1,
+            borderWidth: isActive ? 2 : StyleSheet.hairlineWidth,
+            opacity: pressed ? 0.8 : 1,
+            transform: [{ scale: pressed ? 0.98 : 1 }],
           },
         ]}
       >
@@ -150,8 +155,22 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
             ]}
             accessibilityLabel={t.close}
           >
-            <X size={14} color={theme.textSecondary} />
+            <X size={15} color={theme.textSecondary} />
           </Pressable>
+        </View>
+
+        <View
+          style={[styles.cardPreview, { backgroundColor: theme.surfaceSecondary }]}
+        >
+          <SiteIcon
+            url={item.url}
+            title={item.title}
+            size={isCarLayout ? 44 : 36}
+            isPrivate={item.isPrivate}
+            privateAccentColor={theme.accent}
+            privateBackgroundColor={theme.accentSoft}
+            emptyIconColor={theme.textSecondary}
+          />
         </View>
 
         <View style={styles.cardBody}>
@@ -170,7 +189,7 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
           ) : null}
 
           <Text
-            numberOfLines={2}
+            numberOfLines={1}
             style={[styles.cardUrl, { color: theme.textSecondary }]}
           >
             {host || t.speedDialTitle}
@@ -286,9 +305,10 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
         >
           <Pressable
             onPress={handleQuickBurnPress}
-            style={[
+            accessibilityRole="button"
+            style={({ pressed }) => [
               styles.burnButton,
-              { backgroundColor: theme.dangerSoft },
+              { backgroundColor: theme.dangerSoft, opacity: pressed ? 0.7 : 1 },
             ]}
           >
             <Flame size={16} color={theme.danger} />
@@ -302,11 +322,12 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
               onCreateTab(selectedSegment === 'private');
               onClose();
             }}
-            style={[
+            style={({ pressed }) => [
               styles.newTabButton,
               {
                 backgroundColor:
                   selectedSegment === 'private' ? '#8B5CF6' : theme.accent,
+                transform: [{ scale: pressed ? 0.92 : 1 }],
               },
             ]}
             accessibilityLabel={t.newTab}
@@ -314,7 +335,11 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
             <Plus size={22} color="#FFFFFF" />
           </Pressable>
 
-          <Pressable onPress={onClose} style={styles.doneButton}>
+          <Pressable
+            onPress={onClose}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.doneButton, { opacity: pressed ? 0.6 : 1 }]}
+          >
             <Text style={[styles.doneText, { color: theme.accent }]}>
               {t.done}
             </Text>
@@ -363,10 +388,10 @@ const styles = StyleSheet.create({
   },
   card: {
     flex: 1,
-    minHeight: 132,
-    borderRadius: 16,
-    padding: 12,
-    justifyContent: 'space-between',
+    minHeight: 168,
+    borderRadius: 18,
+    padding: 10,
+    gap: 10,
   },
   cardFiller: {
     flex: 1,
@@ -383,26 +408,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  cardFavicon: {
-    width: 16,
-    height: 16,
-    borderRadius: 4,
-  },
   cardTitle: {
     flex: 1,
     fontSize: 14,
     fontWeight: '600',
   },
   closeTabBtn: {
-    width: 24,
-    height: 24,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardPreview: {
+    flex: 1,
+    minHeight: 72,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cardBody: {
-    gap: 8,
-    marginTop: 12,
+    gap: 6,
   },
   privateBadge: {
     flexDirection: 'row',
@@ -453,9 +479,9 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   newTabButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -179,10 +179,12 @@ export const AddressBar: React.FC<AddressBarProps> = ({
           <View style={styles.actionsRow}>
             <Pressable
               onPress={onToggleDesktopMode}
-              style={[
+              accessibilityRole="button"
+              style={({ pressed }) => [
                 styles.actionButton,
                 isCarLayout && styles.actionButtonCar,
                 isDesktopMode && { backgroundColor: theme.accentSoft },
+                pressed && !isDesktopMode && { backgroundColor: theme.surfaceSecondary },
               ]}
               accessibilityLabel={isDesktopMode ? t.mobileSite : t.desktopSite}
             >
@@ -195,9 +197,11 @@ export const AddressBar: React.FC<AddressBarProps> = ({
 
             <Pressable
               onPress={isLoading ? onStopLoading : onReload}
-              style={[
+              accessibilityRole="button"
+              style={({ pressed }) => [
                 styles.actionButton,
                 isCarLayout && styles.actionButtonCar,
+                pressed && { backgroundColor: theme.surfaceSecondary },
               ]}
               accessibilityLabel={t.reload}
             >
@@ -245,14 +249,14 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    height: 40,
-    borderRadius: 12,
-    paddingHorizontal: 10,
+    height: 42,
+    borderRadius: 14,
+    paddingHorizontal: 12,
     borderWidth: 1.5,
   },
   inputContainerCar: {
-    height: 48,
-    borderRadius: 14,
+    height: 50,
+    borderRadius: 16,
     paddingHorizontal: 14,
   },
   leadingIcon: {
@@ -275,9 +279,9 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   actionButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -287,11 +291,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   progressTrack: {
-    height: 2.5,
+    height: 2,
     width: '100%',
     backgroundColor: 'transparent',
   },
   progressFill: {
     height: '100%',
+    borderTopRightRadius: 2,
+    borderBottomRightRadius: 2,
   },
 });

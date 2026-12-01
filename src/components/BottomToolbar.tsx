@@ -50,6 +50,34 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
     opacity: withTiming(visible ? 1 : 0, { duration: 180 }),
   }));
 
+  const iconSize = isCarLayout ? 25 : 21;
+  // Labels make the 3–4 buttons self-explanatory; the narrow Split column
+  // (compact) keeps icons only so nothing truncates.
+  const showLabels = !compact;
+
+  const renderLabel = (text: string, active: boolean) =>
+    showLabels ? (
+      <Text
+        numberOfLines={1}
+        style={[
+          styles.label,
+          isCarLayout && styles.labelCar,
+          { color: active ? theme.accent : theme.textSecondary },
+        ]}
+      >
+        {text}
+      </Text>
+    ) : null;
+
+  const buttonStyle = (active: boolean) =>
+    ({ pressed }: { pressed: boolean }) => [
+      styles.button,
+      isCarLayout && styles.buttonCar,
+      compact && styles.buttonCompact,
+      active && { backgroundColor: theme.accentSoft },
+      pressed && !active && { backgroundColor: theme.surfaceSecondary },
+    ];
+
   return (
     <Animated.View
       style={[
@@ -70,42 +98,34 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
       >
         <Pressable
           onPress={onToggleSplitView}
-          style={[
-            styles.button,
-            isCarLayout && styles.buttonCar,
-            compact && styles.buttonCompact,
-            isSplitView && { backgroundColor: theme.accentSoft },
-          ]}
+          style={buttonStyle(isSplitView)}
+          accessibilityRole="button"
           accessibilityLabel={isSplitView ? t.exitSplitView : t.splitView}
           accessibilityState={{ selected: isSplitView }}
         >
           <Columns2
-            size={isCarLayout ? 26 : 22}
+            size={iconSize}
             color={isSplitView ? theme.accent : theme.text}
           />
+          {renderLabel(t.toolbarSplit, isSplitView)}
         </Pressable>
 
         {isSplitView && onOpenSplitPicker ? (
           <Pressable
             onPress={onOpenSplitPicker}
-            style={[
-              styles.button,
-              isCarLayout && styles.buttonCar,
-              compact && styles.buttonCompact,
-            ]}
+            style={buttonStyle(false)}
+            accessibilityRole="button"
             accessibilityLabel={t.chooseSplitApp}
           >
-            <LayoutGrid size={isCarLayout ? 26 : 21} color={theme.accent} />
+            <LayoutGrid size={iconSize} color={theme.text} />
+            {renderLabel(t.toolbarApps, false)}
           </Pressable>
         ) : null}
 
         <Pressable
           onPress={onOpenTabs}
-          style={[
-            styles.button,
-            isCarLayout && styles.buttonCar,
-            compact && styles.buttonCompact,
-          ]}
+          style={buttonStyle(false)}
+          accessibilityRole="button"
           accessibilityLabel={isPrivate ? t.privateTabs : t.normalTabs}
         >
           <View
@@ -128,18 +148,17 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
               {tabCount > 99 ? '99+' : String(tabCount)}
             </Text>
           </View>
+          {renderLabel(t.toolbarTabs, false)}
         </Pressable>
 
         <Pressable
           onPress={onOpenMenu}
-          style={[
-            styles.button,
-            isCarLayout && styles.buttonCar,
-            compact && styles.buttonCompact,
-          ]}
+          style={buttonStyle(false)}
+          accessibilityRole="button"
           accessibilityLabel={t.menu}
         >
-          <Menu size={isCarLayout ? 26 : 22} color={theme.text} />
+          <Menu size={iconSize} color={theme.text} />
+          {renderLabel(t.menu, false)}
         </Pressable>
       </View>
     </Animated.View>
@@ -164,25 +183,35 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   button: {
-    width: 48,
-    height: 44,
+    minWidth: 64,
+    height: 46,
+    paddingHorizontal: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
-  },
-  buttonCar: {
-    width: 68,
-    height: 54,
+    gap: 2,
     borderRadius: 14,
   },
+  buttonCar: {
+    minWidth: 88,
+    height: 58,
+    borderRadius: 16,
+  },
+  label: {
+    fontSize: 10.5,
+    fontWeight: '600',
+    letterSpacing: 0.1,
+  },
+  labelCar: {
+    fontSize: 13,
+  },
   buttonCompact: {
-    width: undefined,
     flex: 1,
     minWidth: 0,
+    paddingHorizontal: 0,
   },
   tabBadge: {
-    minWidth: 24,
-    height: 24,
+    minWidth: 22,
+    height: 22,
     borderRadius: 7,
     borderWidth: 1.8,
     paddingHorizontal: 5,

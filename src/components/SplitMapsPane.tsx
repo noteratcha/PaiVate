@@ -456,7 +456,7 @@ export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
       }
     };
 
-    const buttonSize = isCarLayout ? 48 : 36;
+    const buttonSize = isCarLayout ? 50 : 38;
     const buttonStyle = [
       styles.floatButton,
       { width: buttonSize, height: buttonSize },
@@ -760,11 +760,11 @@ const styles = StyleSheet.create({
     left: 12,
   },
   floatPill: {
-    borderRadius: 14,
+    borderRadius: 19,
     borderWidth: StyleSheet.hairlineWidth,
-    padding: 3,
-    gap: 2,
-    opacity: 0.94,
+    padding: 4,
+    gap: 4,
+    opacity: 0.96,
     shadowColor: '#000000',
     shadowOpacity: 0.18,
     shadowRadius: 6,
@@ -774,10 +774,10 @@ const styles = StyleSheet.create({
   floatButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 11,
+    borderRadius: 15,
   },
   pickerButton: {
-    borderRadius: 11,
+    borderRadius: 15,
   },
   errorContainer: {
     flex: 1,

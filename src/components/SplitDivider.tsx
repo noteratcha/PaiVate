@@ -66,8 +66,8 @@ export const SplitDivider: React.FC<SplitDividerProps> = (props) => {
   ).current;
 
   const thickness = isCarLayout ? 22 : 14;
-  const gripLong = isCarLayout ? 56 : 40;
-  const gripShort = isCarLayout ? 6 : 4;
+  const gripLong = isCarLayout ? 60 : 44;
+  const gripShort = isCarLayout ? 6 : 5;
 
   return (
     <View
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   grip: {
-    borderRadius: 3,
-    opacity: 0.8,
+    borderRadius: 999,
+    opacity: 0.9,
   },
 });

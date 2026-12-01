@@ -38,6 +38,14 @@ export interface TranslationStrings {
   privateModeBannerDesc: string;
   // Menu
   menu: string;
+  toolbarSplit: string;
+  toolbarTabs: string;
+  toolbarApps: string;
+  quickBookmark: string;
+  quickBookmarked: string;
+  quickDesktop: string;
+  quickMobile: string;
+  quickFind: string;
   bookmarks: string;
   history: string;
   settings: string;
@@ -241,6 +249,14 @@ const th: TranslationStrings = {
   privateModeBannerDesc:
     'ไม่บันทึกประวัติการเข้าชม แคช หรือคุกกี้ของแท็บนี้',
   menu: 'เมนู',
+  toolbarSplit: 'แบ่งจอ',
+  toolbarTabs: 'แท็บ',
+  toolbarApps: 'เลือกแอป',
+  quickBookmark: 'บุ๊กมาร์ก',
+  quickBookmarked: 'บันทึกแล้ว',
+  quickDesktop: 'เดสก์ท็อป',
+  quickMobile: 'มือถือ',
+  quickFind: 'ค้นหา',
   bookmarks: 'บุ๊กมาร์ก',
   history: 'ประวัติการเข้าชม',
   settings: 'ตั้งค่า',
@@ -436,6 +452,14 @@ const en: TranslationStrings = {
   privateModeBannerDesc:
     'History, cache, and cookies are never saved for this tab.',
   menu: 'Menu',
+  toolbarSplit: 'Split',
+  toolbarTabs: 'Tabs',
+  toolbarApps: 'Apps',
+  quickBookmark: 'Bookmark',
+  quickBookmarked: 'Saved',
+  quickDesktop: 'Desktop',
+  quickMobile: 'Mobile',
+  quickFind: 'Find',
   bookmarks: 'Bookmarks',
   history: 'History',
   settings: 'Settings',
@@ -631,6 +655,14 @@ const zh: TranslationStrings = {
   privateModeBannerDesc:
     '此标签页不会保存浏览记录、缓存或 Cookie。',
   menu: '菜单',
+  toolbarSplit: '分屏',
+  toolbarTabs: '标签',
+  toolbarApps: '应用',
+  quickBookmark: '书签',
+  quickBookmarked: '已收藏',
+  quickDesktop: '桌面版',
+  quickMobile: '移动版',
+  quickFind: '查找',
   bookmarks: '书签',
   history: '历史记录',
   settings: '设置',

@@ -1,8 +1,10 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Bookmark,
   BookmarkCheck,
+  ChevronRight,
   Clock,
   Columns2,
   LayoutGrid,
@@ -38,6 +40,8 @@ interface PageMenuModalProps {
   onOpenSettings: () => void;
 }
 
+type IconComponent = React.ComponentType<{ size?: number; color?: string }>;
+
 export const PageMenuModal: React.FC<PageMenuModalProps> = ({
   visible,
   hasUrl,
@@ -58,6 +62,85 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
   onOpenHistory,
   onOpenSettings,
 }) => {
+  const insets = useSafeAreaInsets();
+
+  /** Square quick-action tile for page actions (icon + short label). */
+  const renderTile = (
+    key: string,
+    Icon: IconComponent,
+    label: string,
+    active: boolean,
+    a11yLabel: string,
+    onPress: () => void
+  ) => (
+    <Pressable
+      key={key}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={a11yLabel}
+      accessibilityState={{ selected: active }}
+      style={({ pressed }) => [
+        styles.tile,
+        {
+          backgroundColor: active ? theme.accentSoft : theme.surfaceSecondary,
+          opacity: pressed ? 0.7 : 1,
+        },
+      ]}
+    >
+      <Icon size={22} color={active ? theme.accent : theme.text} />
+      <Text
+        numberOfLines={1}
+        style={[
+          styles.tileLabel,
+          { color: active ? theme.accent : theme.text },
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+
+  /** Full-width list row with tinted icon square and chevron. */
+  const renderRow = (
+    Icon: IconComponent,
+    label: string,
+    onPress: () => void,
+    options: { active?: boolean; showChevron?: boolean } = {}
+  ) => (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [
+        styles.row,
+        pressed && { backgroundColor: theme.border },
+      ]}
+    >
+      <View style={[styles.rowIcon, { backgroundColor: theme.accentSoft }]}>
+        <Icon size={18} color={theme.accent} />
+      </View>
+      <Text
+        numberOfLines={1}
+        style={[
+          styles.rowText,
+          { color: options.active ? theme.accent : theme.text },
+        ]}
+      >
+        {label}
+      </Text>
+      {options.showChevron ? (
+        <ChevronRight size={18} color={theme.textSecondary} />
+      ) : null}
+    </Pressable>
+  );
+
+  const divider = (key: string) => (
+    <View
+      key={key}
+      style={[styles.divider, { backgroundColor: theme.border }]}
+    />
+  );
+
   return (
     <Modal
       visible={visible}
@@ -69,154 +152,101 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
         <Pressable
           style={[
             styles.sheet,
-            { backgroundColor: theme.surface, borderColor: theme.border },
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.border,
+              paddingBottom: Math.max(insets.bottom, 16) + 8,
+            },
           ]}
         >
-          <View style={styles.handleBar} />
+          <View
+            style={[styles.handleBar, { backgroundColor: theme.border }]}
+          />
 
           <View style={styles.header}>
             <Text style={[styles.headerTitle, { color: theme.text }]}>
-              {t.appName}
+              {t.menu}
             </Text>
-            <Pressable onPress={onClose} hitSlop={10}>
-              <X size={20} color={theme.textSecondary} />
+            <Pressable
+              onPress={onClose}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel={t.close}
+              style={({ pressed }) => [
+                styles.closeBtn,
+                {
+                  backgroundColor: theme.surfaceSecondary,
+                  opacity: pressed ? 0.7 : 1,
+                },
+              ]}
+            >
+              <X size={18} color={theme.textSecondary} />
             </Pressable>
           </View>
 
           {hasUrl ? (
-            <View
-              style={[
-                styles.group,
-                { backgroundColor: theme.surfaceSecondary },
-              ]}
-            >
-              <Pressable
-                onPress={() => {
+            <View style={styles.tileGrid}>
+              {renderTile(
+                'bookmark',
+                isBookmarked ? BookmarkCheck : Bookmark,
+                isBookmarked ? t.quickBookmarked : t.quickBookmark,
+                isBookmarked,
+                isBookmarked ? t.removeBookmark : t.addBookmark,
+                () => {
                   onToggleBookmark();
                   onClose();
-                }}
-                style={styles.row}
-              >
-                {isBookmarked ? (
-                  <BookmarkCheck size={20} color={theme.accent} />
-                ) : (
-                  <Bookmark size={20} color={theme.text} />
-                )}
-                <Text style={[styles.rowText, { color: theme.text }]}>
-                  {isBookmarked ? t.removeBookmark : t.addBookmark}
-                </Text>
-              </Pressable>
-
-              <View
-                style={[styles.divider, { backgroundColor: theme.border }]}
-              />
-
-              <Pressable
-                onPress={() => {
+                }
+              )}
+              {renderTile(
+                'desktop',
+                isDesktopMode ? Monitor : Smartphone,
+                isDesktopMode ? t.quickDesktop : t.quickMobile,
+                isDesktopMode,
+                isDesktopMode ? t.mobileSite : t.desktopSite,
+                () => {
                   onToggleDesktopMode();
                   onClose();
-                }}
-                style={styles.row}
-              >
-                {isDesktopMode ? (
-                  <Smartphone size={20} color={theme.accent} />
-                ) : (
-                  <Monitor size={20} color={theme.text} />
-                )}
-                <Text style={[styles.rowText, { color: theme.text }]}>
-                  {isDesktopMode ? t.mobileSite : t.desktopSite}
-                </Text>
-              </Pressable>
-
-              <View
-                style={[styles.divider, { backgroundColor: theme.border }]}
-              />
-
-              <Pressable
-                onPress={() => {
-                  onClose();
-                  onFindInPage();
-                }}
-                style={styles.row}
-              >
-                <Search size={20} color={theme.text} />
-                <Text style={[styles.rowText, { color: theme.text }]}>
-                  {t.findInPage}
-                </Text>
-              </Pressable>
-
-              <View
-                style={[styles.divider, { backgroundColor: theme.border }]}
-              />
-
-              <Pressable
-                onPress={() => {
-                  onClose();
-                  onShare();
-                }}
-                style={styles.row}
-              >
-                <Share2 size={20} color={theme.text} />
-                <Text style={[styles.rowText, { color: theme.text }]}>
-                  {t.share}
-                </Text>
-              </Pressable>
-
-              <View
-                style={[styles.divider, { backgroundColor: theme.border }]}
-              />
-
-              <Pressable
-                onPress={() => {
-                  onReload();
-                  onClose();
-                }}
-                style={styles.row}
-              >
-                <RotateCw size={20} color={theme.text} />
-                <Text style={[styles.rowText, { color: theme.text }]}>
-                  {t.reload}
-                </Text>
-              </Pressable>
+                }
+              )}
+              {renderTile('find', Search, t.quickFind, false, t.findInPage, () => {
+                onClose();
+                onFindInPage();
+              })}
+              {renderTile('share', Share2, t.share, false, t.share, () => {
+                onClose();
+                onShare();
+              })}
+              {renderTile('reload', RotateCw, t.reload, false, t.reload, () => {
+                onReload();
+                onClose();
+              })}
             </View>
           ) : null}
 
           <View
             style={[styles.group, { backgroundColor: theme.surfaceSecondary }]}
           >
-            <Pressable
-              onPress={() => {
+            {renderRow(
+              Columns2,
+              isSplitView ? t.exitSplitView : t.splitView,
+              () => {
                 onToggleSplitView();
                 onClose();
-              }}
-              style={styles.row}
-            >
-              <Columns2
-                size={20}
-                color={isSplitView ? theme.accent : theme.text}
-              />
-              <Text style={[styles.rowText, { color: theme.text }]}>
-                {isSplitView ? t.exitSplitView : t.splitView}
-              </Text>
-            </Pressable>
-
+              },
+              { active: isSplitView }
+            )}
             {isSplitView && onOpenSplitPicker ? (
               <>
-                <View
-                  style={[styles.divider, { backgroundColor: theme.border }]}
-                />
-                <Pressable
-                  onPress={() => {
+                {divider('split-divider')}
+                {renderRow(
+                  LayoutGrid,
+                  t.chooseSplitApp,
+                  () => {
                     onClose();
                     onOpenSplitPicker();
-                  }}
-                  style={styles.row}
-                >
-                  <LayoutGrid size={20} color={theme.accent} />
-                  <Text style={[styles.rowText, { color: theme.text }]}>
-                    {t.chooseSplitApp}
-                  </Text>
-                </Pressable>
+                  },
+                  { showChevron: true }
+                )}
               </>
             ) : null}
           </View>
@@ -224,48 +254,35 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
           <View
             style={[styles.group, { backgroundColor: theme.surfaceSecondary }]}
           >
-            <Pressable
-              onPress={() => {
+            {renderRow(
+              Bookmark,
+              t.bookmarks,
+              () => {
                 onClose();
                 onOpenBookmarks();
-              }}
-              style={styles.row}
-            >
-              <Bookmark size={20} color={theme.accent} />
-              <Text style={[styles.rowText, { color: theme.text }]}>
-                {t.bookmarks}
-              </Text>
-            </Pressable>
-
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
-
-            <Pressable
-              onPress={() => {
+              },
+              { showChevron: true }
+            )}
+            {divider('bookmarks-divider')}
+            {renderRow(
+              Clock,
+              t.history,
+              () => {
                 onClose();
                 onOpenHistory();
-              }}
-              style={styles.row}
-            >
-              <Clock size={20} color={theme.accent} />
-              <Text style={[styles.rowText, { color: theme.text }]}>
-                {t.history}
-              </Text>
-            </Pressable>
-
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
-
-            <Pressable
-              onPress={() => {
+              },
+              { showChevron: true }
+            )}
+            {divider('history-divider')}
+            {renderRow(
+              Settings,
+              t.settings,
+              () => {
                 onClose();
                 onOpenSettings();
-              }}
-              style={styles.row}
-            >
-              <Settings size={20} color={theme.accent} />
-              <Text style={[styles.rowText, { color: theme.text }]}>
-                {t.settings}
-              </Text>
-            </Pressable>
+              },
+              { showChevron: true }
+            )}
           </View>
         </Pressable>
       </Pressable>
@@ -280,21 +297,22 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    borderTopWidth: 1,
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    paddingBottom: 34,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16,
+    paddingTop: 8,
     gap: 14,
   },
   handleBar: {
-    width: 38,
+    width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(148,163,184,0.4)',
     alignSelf: 'center',
-    marginBottom: 4,
+    marginBottom: 2,
   },
   header: {
     flexDirection: 'row',
@@ -303,26 +321,59 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   headerTitle: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '700',
   },
+  closeBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileGrid: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  tile: {
+    flex: 1,
+    minWidth: 0,
+    height: 72,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 4,
+  },
+  tileLabel: {
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
   group: {
-    borderRadius: 14,
+    borderRadius: 16,
     overflow: 'hidden',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 16,
-    height: 50,
+    gap: 12,
+    paddingHorizontal: 12,
+    height: 52,
+  },
+  rowIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   rowText: {
+    flex: 1,
     fontSize: 15,
     fontWeight: '500',
   },
   divider: {
     height: StyleSheet.hairlineWidth,
-    marginLeft: 50,
+    marginLeft: 56,
   },
 });

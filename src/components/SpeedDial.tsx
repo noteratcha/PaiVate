@@ -62,6 +62,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
   const removeSpeedDial = useBookmarksStore((s) => s.removeSpeedDial);
 
   const [query, setQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
   const [selectedCategory, setSelectedCategory] =
     useState<AppCategoryFilter>('all');
   const [modalVisible, setModalVisible] = useState(false);
@@ -161,6 +162,37 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
         <Text style={[styles.brandTitle, { color: theme.text }]}>
           {t.appName}
         </Text>
+      </View>
+
+      <View
+        style={[
+          styles.searchBox,
+          isCarLayout && styles.searchBoxCar,
+          {
+            backgroundColor: theme.surface,
+            borderColor: searchFocused ? theme.accent : theme.border,
+          },
+          !theme.isDark && styles.softShadow,
+        ]}
+      >
+        <Search size={isCarLayout ? 22 : 18} color={theme.textSecondary} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          onSubmitEditing={handleSearchSubmit}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setSearchFocused(false)}
+          placeholder={t.searchOrEnterUrl}
+          placeholderTextColor={theme.textSecondary}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="go"
+          style={[
+            styles.searchInput,
+            isCarLayout && styles.searchInputCar,
+            { color: theme.text },
+          ]}
+        />
       </View>
 
       {/* Flagship feature: Split Screen (PaiVate Pro) */}
@@ -298,35 +330,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
         </View>
       ) : null}
 
-      <View
-        style={[
-          styles.searchBox,
-          isCarLayout && styles.searchBoxCar,
-          {
-            backgroundColor: theme.surface,
-            borderColor: theme.border,
-          },
-        ]}
-      >
-        <Search size={isCarLayout ? 22 : 18} color={theme.textSecondary} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          onSubmitEditing={handleSearchSubmit}
-          placeholder={t.searchOrEnterUrl}
-          placeholderTextColor={theme.textSecondary}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="go"
-          style={[
-            styles.searchInput,
-            isCarLayout && styles.searchInputCar,
-            { color: theme.text },
-          ]}
-        />
-      </View>
-
-      <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>
+      <Text style={[styles.sectionLabel, isCarLayout && styles.sectionLabelCar, { color: theme.text }]}>
         {t.speedDialTitle}
       </Text>
 
@@ -351,7 +355,13 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
             key={item.id}
             onPress={() => onNavigate(item.url)}
             onLongPress={() => handleLongPress(item)}
-            style={[styles.tile, isCarLayout && styles.tileCar]}
+            accessibilityRole="button"
+            accessibilityLabel={item.title}
+            style={({ pressed }) => [
+              styles.tile,
+              isCarLayout && styles.tileCar,
+              pressed && styles.tilePressed,
+            ]}
           >
             <View
               style={[
@@ -361,6 +371,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
                   backgroundColor: theme.surface,
                   borderColor: theme.border,
                 },
+                !theme.isDark && styles.softShadow,
               ]}
             >
               <SiteIcon
@@ -385,7 +396,13 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
 
         <Pressable
           onPress={openAddModal}
-          style={[styles.tile, isCarLayout && styles.tileCar]}
+          accessibilityRole="button"
+          accessibilityLabel={t.addShortcut}
+          style={({ pressed }) => [
+            styles.tile,
+            isCarLayout && styles.tileCar,
+            pressed && styles.tilePressed,
+          ]}
         >
           <View
             style={[
@@ -510,9 +527,9 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
             <View style={styles.modalActions}>
               <Pressable
                 onPress={() => setModalVisible(false)}
-                style={[
+                style={({ pressed }) => [
                   styles.modalBtn,
-                  { backgroundColor: theme.surfaceSecondary },
+                  { backgroundColor: theme.surfaceSecondary, opacity: pressed ? 0.75 : 1 },
                 ]}
               >
                 <Text style={[styles.modalBtnText, { color: theme.text }]}>
@@ -521,7 +538,14 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
               </Pressable>
               <Pressable
                 onPress={handleSaveShortcut}
-                style={[styles.modalBtn, { backgroundColor: theme.accent }]}
+                disabled={!urlInput.trim()}
+                style={({ pressed }) => [
+                  styles.modalBtn,
+                  {
+                    backgroundColor: theme.accent,
+                    opacity: !urlInput.trim() ? 0.45 : pressed ? 0.8 : 1,
+                  },
+                ]}
               >
                 <Text style={[styles.modalBtnText, { color: '#FFFFFF' }]}>
                   {t.save}
@@ -543,7 +567,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 18,
     borderWidth: 1.5,
-    marginBottom: 18,
+    marginBottom: 24,
   },
   featureCardCar: {
     padding: 18,
@@ -618,8 +642,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     paddingHorizontal: 20,
-    paddingTop: 36,
+    paddingTop: 28,
     paddingBottom: 40,
   },
   contentCar: {
@@ -630,27 +657,36 @@ const styles = StyleSheet.create({
     paddingTop: 24,
   },
   brandHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 24,
+    justifyContent: 'center',
+    gap: 10,
+    marginBottom: 20,
   },
   logoBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 13,
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 10,
   },
   logoLetter: {
-    fontSize: 22,
+    fontSize: 16,
     fontWeight: '800',
-    letterSpacing: -0.8,
+    letterSpacing: -0.6,
   },
   brandTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    letterSpacing: -0.3,
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+  },
+  softShadow: {
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
   },
   privateCard: {
     flexDirection: 'row',
@@ -676,12 +712,12 @@ const styles = StyleSheet.create({
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 48,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
+    height: 52,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    paddingHorizontal: 16,
     gap: 10,
-    marginBottom: 28,
+    marginBottom: 16,
   },
   searchBoxCar: {
     height: 56,
@@ -696,40 +732,52 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   sectionLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 10,
-    letterSpacing: 0.2,
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 12,
+    letterSpacing: -0.2,
+  },
+  sectionLabelCar: {
+    fontSize: 19,
   },
   emptyCategoryHint: {
     fontSize: 13,
     marginBottom: 12,
   },
+  // Exact 4-column grid: each tile is 25% wide with inner padding, so
+  // columns line up on every screen width (no percentage + gap drift).
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 14,
+    marginHorizontal: -4,
   },
   gridCar: {
-    gap: 20,
+    marginHorizontal: -6,
   },
   tile: {
-    width: '21%',
+    width: '25%',
     alignItems: 'center',
-    marginBottom: 8,
+    paddingHorizontal: 4,
+    paddingVertical: 6,
+    borderRadius: 16,
   },
   tileCar: {
-    width: 108,
-    marginBottom: 12,
+    width: 120,
+    paddingHorizontal: 6,
+    paddingVertical: 8,
+  },
+  tilePressed: {
+    opacity: 0.6,
+    transform: [{ scale: 0.95 }],
   },
   tileIconBox: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    borderWidth: 1,
+    width: 60,
+    height: 60,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 6,
+    marginBottom: 7,
   },
   tileIconBoxCar: {
     width: 74,
@@ -737,24 +785,11 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginBottom: 8,
   },
-  favicon: {
-    width: 28,
-    height: 28,
-    borderRadius: 6,
-  },
-  faviconCar: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-  },
-  fallbackLetter: {
-    fontSize: 20,
-    fontWeight: '700',
-  },
   tileTitle: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: '600',
     textAlign: 'center',
+    maxWidth: '100%',
   },
   tileTitleCar: {
     fontSize: 14,
@@ -767,8 +802,11 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   modalCard: {
-    borderRadius: 18,
-    borderWidth: 1,
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
+    borderRadius: 22,
+    borderWidth: StyleSheet.hairlineWidth,
     padding: 20,
     gap: 12,
   },
@@ -783,8 +821,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   modalInput: {
-    height: 44,
-    borderRadius: 10,
+    height: 48,
+    borderRadius: 12,
     paddingHorizontal: 12,
     fontSize: 15,
   },
@@ -810,18 +848,19 @@ const styles = StyleSheet.create({
   },
   modalActions: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
     gap: 10,
-    marginTop: 6,
+    marginTop: 8,
   },
   modalBtn: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
+    flex: 1,
+    height: 46,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   modalBtnText: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '700',
   },
   quotaBanner: {
     flexDirection: 'row',
