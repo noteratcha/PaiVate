@@ -31,7 +31,8 @@ Write-Host "Staging PaiVate download site to $StageDir ..." -ForegroundColor Cya
 New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
 $DownloadsDir = Join-Path $StageDir "downloads"
 if (Test-Path -LiteralPath $DownloadsDir) {
-  Remove-Item -LiteralPath (Join-Path $DownloadsDir "*") -Force -ErrorAction SilentlyContinue
+  # -LiteralPath does not expand "*", so enumerate files explicitly (BUG-033)
+  Get-ChildItem -LiteralPath $DownloadsDir -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 }
 New-Item -ItemType Directory -Force -Path $DownloadsDir | Out-Null
 

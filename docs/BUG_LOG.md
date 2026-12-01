@@ -387,3 +387,13 @@
 - **อาการ & สาเหตุ:** หลัง `git commit` ขึ้น `fatal: bad object refs/desktop.ini` และ `geometric-repack failed` · `git fsck` แจ้ง `badRefContent` 5 ไฟล์ — Google Drive for Desktop วางไฟล์ตั้งค่าไอคอนโฟลเดอร์ `desktop.ini` ในทุกโฟลเดอร์ รวมถึงใน `.git/refs/` ซึ่ง git อ่านเป็น ref
 - **วิธีที่แก้ไขไปแล้ว:** ลบ `desktop.ini` เฉพาะใน `.git/refs/` (`find .git/refs -name desktop.ini -delete`) → `git fsck` ไม่มี `badRefContent` แล้ว · commit ไม่เสียหาย
 - **ข้อควรระวัง:** ถ้าเจออีกให้รันคำสั่งเดิม · ทางแก้ถาวร (ต้องให้เจ้าของตัดสินใจ): ย้าย repo ออกจาก Google Drive หรือตั้ง Drive ไม่ให้ซิงก์โฟลเดอร์ `.git`
+
+### BUG-033 — [Tooling] `deploy-download-site.ps1` ไม่ล้าง APK เก่าใน `downloads/` (อัปไฟล์เก่าขึ้น Vercel สะสม)
+- **วันที่ / AI:** 2026-12-01 · Claude Code (Opus 5.5)
+- **ไฟล์ที่เกี่ยวข้อง:** `scripts/deploy-download-site.ps1`
+- **สถานะ:** `Resolved ✅`
+- **อาการ & สาเหตุ:** โฟลเดอร์ staging `%LOCALAPPDATA%\PaiVate\download-site\downloads` มี APK `0741`, `2143`, `2211` ค้างพร้อมกัน → deploy อัปทุกไฟล์ (~42 MB ต่อไฟล์) · คำสั่ง `Remove-Item -LiteralPath (Join-Path $DownloadsDir "*")` ไม่ทำงาน เพราะ `-LiteralPath` ไม่ขยาย wildcard `*` (มองหาไฟล์ชื่อ `*` จริง ๆ) และ `-ErrorAction SilentlyContinue` กลบ error
+- **วิธีที่แก้ไขไปแล้ว:** เปลี่ยนเป็น `Get-ChildItem -LiteralPath $DownloadsDir -File | Remove-Item -Force` · ครั้งนี้ลบ APK เก่าด้วยมือแล้ว deploy ใหม่ (live เหลือ `PaiVate-v2026.1201.2211-android.apk` + `PaiVate-v1.0.0-unsigned.ipa`)
+- **ผลลัพธ์:** หน้า `https://paivate.vercel.app` แสดง `v2026.1201.2211 (Build #11)` · ลิงก์ APK 200 (44,588,594 ไบต์)
+- **ข้อควรระวัง:** ห้ามต่อท้ายคำสั่ง deploy ด้วย `| Select-Object -First N` — PowerShell หยุด pipeline แล้ว vercel ถูกตัดกลางการอัปโหลด (เกิดกับ Claude รอบนี้ ทำให้ deploy ครั้งแรกไม่ขึ้น ไม่ใช่บั๊กของสคริปต์)
+
