@@ -20,12 +20,20 @@ export interface TranslationStrings {
   done: string;
   close: string;
   open: string;
-  // Speed Dial
+  // Speed Dial & Categorized Apps
   speedDialTitle: string;
   addShortcut: string;
   editShortcut: string;
   shortcutTitle: string;
   shortcutUrl: string;
+  shortcutCategory: string;
+  categoryAll: string;
+  categoryMaps: string;
+  categoryVideo: string;
+  categoryStreaming: string;
+  categorySocial: string;
+  categoryOther: string;
+  emptyCategoryShortcuts: string;
   privateModeBannerTitle: string;
   privateModeBannerDesc: string;
   // Menu
@@ -206,11 +214,19 @@ const th: TranslationStrings = {
   done: 'เสร็จสิ้น',
   close: 'ปิด',
   open: 'เปิด',
-  speedDialTitle: 'ทางลัดเว็บโปรด',
+  speedDialTitle: 'เว็บแอปแยกหมวดหมู่',
   addShortcut: 'เพิ่มทางลัด',
   editShortcut: 'แก้ไขทางลัด',
   shortcutTitle: 'ชื่อเว็บไซต์',
   shortcutUrl: 'URL (เช่น wikipedia.org)',
+  shortcutCategory: 'หมวดหมู่',
+  categoryAll: 'ทั้งหมด',
+  categoryMaps: 'แผนที่ & เดินทาง',
+  categoryVideo: 'เพลง & วิดีโอ',
+  categoryStreaming: 'ดูหนัง & ซีรีส์',
+  categorySocial: 'โซเชียล & ค้นหา',
+  categoryOther: 'อื่น ๆ',
+  emptyCategoryShortcuts: 'ยังไม่มีเว็บแอปในหมวดนี้ แตะ + เพื่อเพิ่มทางลัด',
   privateModeBannerTitle: 'โหมดท่องเว็บส่วนตัว',
   privateModeBannerDesc:
     'ไม่บันทึกประวัติการเข้าชม แคช หรือคุกกี้ของแท็บนี้',
@@ -384,11 +400,19 @@ const en: TranslationStrings = {
   done: 'Done',
   close: 'Close',
   open: 'Open',
-  speedDialTitle: 'Speed Dial',
+  speedDialTitle: 'App Categories',
   addShortcut: 'Add Shortcut',
   editShortcut: 'Edit Shortcut',
   shortcutTitle: 'Site Name',
   shortcutUrl: 'URL (e.g. wikipedia.org)',
+  shortcutCategory: 'Category',
+  categoryAll: 'All',
+  categoryMaps: 'Maps & Travel',
+  categoryVideo: 'Music & Video',
+  categoryStreaming: 'Movies & Series',
+  categorySocial: 'Social & Search',
+  categoryOther: 'Others',
+  emptyCategoryShortcuts: 'No apps in this category yet. Tap + to add one.',
   privateModeBannerTitle: 'Private Browsing',
   privateModeBannerDesc:
     'History, cache, and cookies are never saved for this tab.',
@@ -562,11 +586,19 @@ const zh: TranslationStrings = {
   done: '完成',
   close: '关闭',
   open: '打开',
-  speedDialTitle: '常用快捷方式',
+  speedDialTitle: '分类应用导航',
   addShortcut: '添加快捷方式',
   editShortcut: '编辑快捷方式',
   shortcutTitle: '网站名称',
   shortcutUrl: '网址 (例如 wikipedia.org)',
+  shortcutCategory: '分类',
+  categoryAll: '全部',
+  categoryMaps: '地图与出行',
+  categoryVideo: '音乐与视频',
+  categoryStreaming: '影视剧集',
+  categorySocial: '社交与搜索',
+  categoryOther: '其他',
+  emptyCategoryShortcuts: '此分类暂无应用，点击 + 添加快捷方式。',
   privateModeBannerTitle: '无痕隐私浏览',
   privateModeBannerDesc:
     '此标签页不会保存浏览记录、缓存或 Cookie。',

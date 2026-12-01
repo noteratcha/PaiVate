@@ -374,11 +374,11 @@
 - **ผลลัพธ์:** `npm test` 22/22 ผ่าน
 
 ### BUG-031 — [Tooling] `npm test` ในโฟลเดอร์ build cache ผ่านแบบหลอก (พบ 0 tests)
-- **วันที่ / AI:** 2026-12-01 · Claude Code (Opus 5.5)
+- **วันที่ / AI:** 2026-12-01 · Claude Code (Opus 5.5) / แก้โดย Gemini (Antigravity)
 - **ไฟล์ที่เกี่ยวข้อง:** `scripts/sync-build.ps1`
-- **สถานะ:** `Open 🔴` (ยังไม่แก้ — แจ้งไว้)
+- **สถานะ:** `Resolved ✅`
 - **อาการ & สาเหตุ:** `sync-build.ps1` ไม่ซิงก์โฟลเดอร์ `tests/` ไป `%LOCALAPPDATA%\PaiVate\build` → รัน `npm test` ที่นั่นได้ `tests 0 · pass 0 · fail 0` exit 0 (ดูเหมือนผ่าน)
-- **วิธีชั่วคราว:** รัน `node --test tests/*.test.mjs` (หรือ `npm test`) ที่ **workspace** แทน (ไม่ต้องใช้ node_modules) · ทางแก้ถาวร: ให้ `sync-build.ps1` ซิงก์ `tests/` ด้วย หรือให้สคริปต์ test ล้มเมื่อพบ 0 tests
+- **วิธีที่แก้ไขไปแล้ว:** เพิ่ม `Sync-Directory -RelativeName "tests"` ใน `scripts/sync-build.ps1` ให้ซิงก์ `tests/` เข้า local build cache ทุกครั้ง
 
 ### BUG-032 — [Tooling] Google Drive สร้าง `desktop.ini` ใน `.git/refs` → git `badRefContent` / `fatal: bad object refs/desktop.ini`
 - **วันที่ / AI:** 2026-12-01 · Claude Code (Opus 5.5)

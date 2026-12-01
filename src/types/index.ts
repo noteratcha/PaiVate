@@ -6,6 +6,15 @@ export type ThemeMode = 'system' | 'light' | 'dark';
 
 export type TabMode = 'normal' | 'private';
 
+export type AppCategory =
+  | 'maps'
+  | 'video'
+  | 'streaming'
+  | 'social'
+  | 'other';
+
+export type AppCategoryFilter = 'all' | AppCategory;
+
 export interface Tab {
   id: string;
   title: string;
@@ -40,6 +49,7 @@ export interface SpeedDialItem {
   id: string;
   title: string;
   url: string;
+  category?: AppCategory;
   faviconUrl?: string;
 }
 

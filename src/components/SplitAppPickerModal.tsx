@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -20,9 +20,11 @@ import {
 } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
-import { SpeedDialItem, ThemePalette } from '../types';
+import { AppCategoryFilter, SpeedDialItem, ThemePalette } from '../types';
+import { filterSpeedDialByCategory } from '../utils/appCategories';
 import { isGoogleMapsUrl } from '../utils/mapsHelper';
 import { getDisplayHost } from '../utils/urlHelper';
+import { CategoryPillsBar } from './CategoryPillsBar';
 import { SiteIcon } from './SiteIcon';
 
 export type SplitTargetPane = 1 | 2;
@@ -80,11 +82,19 @@ export const SplitAppPickerModal: React.FC<SplitAppPickerModalProps> = ({
   const bookmarks = useBookmarksStore((s) => s.bookmarks);
 
   const [selectedPane, setSelectedPane] = useState<SplitTargetPane>(initialPane);
+  const [selectedCategory, setSelectedCategory] =
+    useState<AppCategoryFilter>('all');
   const [customInput, setCustomInput] = useState('');
+
+  const filteredSpeedDial = useMemo(
+    () => filterSpeedDialByCategory(speedDial, selectedCategory),
+    [speedDial, selectedCategory]
+  );
 
   useEffect(() => {
     if (visible) {
       setSelectedPane(initialPane);
+      setSelectedCategory('all');
       setCustomInput('');
     }
   }, [visible, initialPane]);
@@ -311,8 +321,17 @@ export const SplitAppPickerModal: React.FC<SplitAppPickerModalProps> = ({
                 {t.speedDialTitle}
               </Text>
 
+              <CategoryPillsBar
+                items={speedDial}
+                selected={selectedCategory}
+                isCarLayout={isCarLayout}
+                theme={theme}
+                t={t}
+                onSelect={setSelectedCategory}
+              />
+
               <View style={[styles.grid, isCarLayout && styles.gridCar]}>
-                {speedDial.map((item) => {
+                {filteredSpeedDial.map((item) => {
                   const isActive = matchesItemUrl(item.url, activeUrl);
                   return (
                     <Pressable

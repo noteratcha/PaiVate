@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Alert,
   Modal,
@@ -12,8 +12,21 @@ import {
 import { Clock, Columns2, Crown, Plus, Search, ShieldCheck, X } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
-import { AppLanguage, SpeedDialItem, ThemePalette } from '../types';
+import {
+  AppCategory,
+  AppCategoryFilter,
+  AppLanguage,
+  SpeedDialItem,
+  ThemePalette,
+} from '../types';
+import {
+  ALL_APP_CATEGORIES,
+  filterSpeedDialByCategory,
+  inferAppCategory,
+  resolveItemCategory,
+} from '../utils/appCategories';
 import { formatRemainingQuotaWithPrefix } from '../utils/dailyQuota';
+import { CategoryPillsBar, getCategoryLabel } from './CategoryPillsBar';
 import { SiteIcon } from './SiteIcon';
 
 interface SpeedDialProps {
@@ -49,10 +62,19 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
   const removeSpeedDial = useBookmarksStore((s) => s.removeSpeedDial);
 
   const [query, setQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] =
+    useState<AppCategoryFilter>('all');
   const [modalVisible, setModalVisible] = useState(false);
   const [editingItem, setEditingItem] = useState<SpeedDialItem | null>(null);
   const [titleInput, setTitleInput] = useState('');
   const [urlInput, setUrlInput] = useState('');
+  const [categoryInput, setCategoryInput] = useState<AppCategory>('other');
+  const [categoryManuallyChosen, setCategoryManuallyChosen] = useState(false);
+
+  const filteredSpeedDial = useMemo(
+    () => filterSpeedDialByCategory(speedDial, selectedCategory),
+    [speedDial, selectedCategory]
+  );
 
   const handleSearchSubmit = () => {
     const trimmed = query.trim();
@@ -65,6 +87,13 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
     setEditingItem(null);
     setTitleInput('');
     setUrlInput('');
+    if (selectedCategory !== 'all') {
+      setCategoryInput(selectedCategory);
+      setCategoryManuallyChosen(true);
+    } else {
+      setCategoryInput('other');
+      setCategoryManuallyChosen(false);
+    }
     setModalVisible(true);
   };
 
@@ -72,7 +101,21 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
     setEditingItem(item);
     setTitleInput(item.title);
     setUrlInput(item.url);
+    setCategoryInput(resolveItemCategory(item));
+    setCategoryManuallyChosen(true);
     setModalVisible(true);
+  };
+
+  const handleUrlInputChange = (text: string) => {
+    setUrlInput(text);
+    if (!categoryManuallyChosen) {
+      const normalized = /^https?:\/\//i.test(text.trim())
+        ? text.trim()
+        : text.trim()
+          ? `https://${text.trim()}`
+          : '';
+      setCategoryInput(inferAppCategory(normalized));
+    }
   };
 
   const handleLongPress = (item: SpeedDialItem) => {
@@ -90,9 +133,9 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
   const handleSaveShortcut = () => {
     if (!urlInput.trim()) return;
     if (editingItem) {
-      updateSpeedDial(editingItem.id, titleInput, urlInput);
+      updateSpeedDial(editingItem.id, titleInput, urlInput, categoryInput);
     } else {
-      addSpeedDial(titleInput, urlInput);
+      addSpeedDial(titleInput, urlInput, categoryInput);
     }
     setModalVisible(false);
   };
@@ -287,8 +330,23 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
         {t.speedDialTitle}
       </Text>
 
+      <CategoryPillsBar
+        items={speedDial}
+        selected={selectedCategory}
+        isCarLayout={isCarLayout}
+        theme={theme}
+        t={t}
+        onSelect={setSelectedCategory}
+      />
+
+      {filteredSpeedDial.length === 0 ? (
+        <Text style={[styles.emptyCategoryHint, { color: theme.textSecondary }]}>
+          {t.emptyCategoryShortcuts}
+        </Text>
+      ) : null}
+
       <View style={[styles.grid, isCarLayout && styles.gridCar]}>
-        {speedDial.map((item) => (
+        {filteredSpeedDial.map((item) => (
           <Pressable
             key={item.id}
             onPress={() => onNavigate(item.url)}
@@ -393,7 +451,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
 
             <TextInput
               value={urlInput}
-              onChangeText={setUrlInput}
+              onChangeText={handleUrlInputChange}
               placeholder={t.shortcutUrl}
               placeholderTextColor={theme.textSecondary}
               autoCapitalize="none"
@@ -407,6 +465,47 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
                 },
               ]}
             />
+
+            <Text style={[styles.modalCategoryLabel, { color: theme.textSecondary }]}>
+              {t.shortcutCategory}
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.modalCategoryRow}
+            >
+              {ALL_APP_CATEGORIES.map((cat) => {
+                const active = cat === categoryInput;
+                return (
+                  <Pressable
+                    key={cat}
+                    onPress={() => {
+                      setCategoryInput(cat);
+                      setCategoryManuallyChosen(true);
+                    }}
+                    style={[
+                      styles.modalCategoryChip,
+                      {
+                        backgroundColor: active
+                          ? theme.accent
+                          : theme.surfaceSecondary,
+                        borderColor: active ? theme.accent : theme.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.modalCategoryChipText,
+                        { color: active ? '#FFFFFF' : theme.text },
+                      ]}
+                    >
+                      {getCategoryLabel(cat, t)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
 
             <View style={styles.modalActions}>
               <Pressable
@@ -599,8 +698,12 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 13,
     fontWeight: '600',
-    marginBottom: 14,
+    marginBottom: 10,
     letterSpacing: 0.2,
+  },
+  emptyCategoryHint: {
+    fontSize: 13,
+    marginBottom: 12,
   },
   grid: {
     flexDirection: 'row',
@@ -684,6 +787,26 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 12,
     fontSize: 15,
+  },
+  modalCategoryLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  modalCategoryRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingVertical: 2,
+  },
+  modalCategoryChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  modalCategoryChipText: {
+    fontSize: 12.5,
+    fontWeight: '600',
   },
   modalActions: {
     flexDirection: 'row',

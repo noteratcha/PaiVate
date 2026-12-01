@@ -70,6 +70,13 @@ import {
   shouldTriggerFiveMinWarning,
 } from '../src/utils/dailyQuota.ts';
 import { getSiteIconMeta } from '../src/utils/siteIcon.ts';
+import {
+  CORE_APP_CATEGORIES,
+  DEFAULT_CATEGORIZED_SPEED_DIAL,
+  filterSpeedDialByCategory,
+  inferAppCategory,
+  upgradeSpeedDialToCategorized,
+} from '../src/utils/appCategories.ts';
 import { getTranslations } from '../src/i18n/translations.ts';
 
 describe('urlHelper', () => {
@@ -611,5 +618,58 @@ describe('app version consistency (app.json & package.json)', () => {
     assert.ok(blocked.includes('android.permission.SYSTEM_ALERT_WINDOW'));
     assert.ok(blocked.includes('android.permission.READ_EXTERNAL_STORAGE'));
     assert.ok(blocked.includes('android.permission.WRITE_EXTERNAL_STORAGE'));
+  });
+});
+
+describe('appCategories (Speed Dial & Split Picker category filtering & v2 migration)', () => {
+  it('classifies URLs into maps, video, streaming, social, and other accurately', () => {
+    assert.equal(inferAppCategory('https://www.google.com/maps'), 'maps');
+    assert.equal(inferAppCategory('https://www.waze.com/live-map'), 'maps');
+    assert.equal(inferAppCategory('https://m.youtube.com'), 'video');
+    assert.equal(inferAppCategory('https://music.youtube.com'), 'video');
+    assert.equal(inferAppCategory('https://open.spotify.com'), 'video');
+    assert.equal(inferAppCategory('https://www.tiktok.com'), 'video');
+    assert.equal(inferAppCategory('https://www.netflix.com'), 'streaming');
+    assert.equal(inferAppCategory('https://www.disneyplus.com'), 'streaming');
+    assert.equal(inferAppCategory('https://www.bilibili.tv'), 'streaming');
+    assert.equal(inferAppCategory('https://www.google.com'), 'social');
+    assert.equal(inferAppCategory('https://www.instagram.com'), 'social');
+    assert.equal(inferAppCategory('https://x.com'), 'social');
+    assert.equal(inferAppCategory('https://my-custom-intranet.local'), 'other');
+  });
+
+  it('populates all 4 core categories and upgrades existing v1 Speed Dial non-destructively', () => {
+    for (const cat of CORE_APP_CATEGORIES) {
+      const items = filterSpeedDialByCategory(DEFAULT_CATEGORIZED_SPEED_DIAL, cat);
+      assert.ok(items.length >= 2, `Category ${cat} should have at least 2 preset apps`);
+    }
+
+    const customUserList = [
+      { id: 'u1', title: 'My Company', url: 'https://company.example.com' },
+      { id: 'sd_youtube', title: 'YouTube Custom', url: 'https://m.youtube.com' },
+    ];
+    const upgraded = upgradeSpeedDialToCategorized(customUserList);
+    // Preserves custom shortcut first with inferred category 'other'
+    assert.equal(upgraded[0].id, 'u1');
+    assert.equal(upgraded[0].category, 'other');
+    // Preserves user's customized YouTube title without duplicating YouTube
+    assert.equal(upgraded[1].title, 'YouTube Custom');
+    assert.equal(upgraded[1].category, 'video');
+    assert.equal(
+      upgraded.filter((i) => i.url.includes('m.youtube.com')).length,
+      1
+    );
+    // Appends missing presets such as Disney+, Spotify, Waze
+    assert.ok(upgraded.some((i) => i.url.includes('disneyplus.com')));
+    assert.ok(upgraded.some((i) => i.url.includes('spotify.com')));
+    assert.ok(upgraded.some((i) => i.url.includes('waze.com')));
+
+    // Brand icons exist for newly added presets
+    assert.equal(getSiteIconMeta('https://music.youtube.com').label, 'YTM');
+    assert.equal(getSiteIconMeta('https://open.spotify.com').label, 'SP');
+    assert.equal(getSiteIconMeta('https://www.waze.com/live-map').label, 'WZ');
+    assert.equal(getSiteIconMeta('https://www.disneyplus.com').label, 'D+');
+    assert.equal(getSiteIconMeta('https://www.bilibili.tv').label, 'Bi');
+    assert.equal(getSiteIconMeta('https://www.instagram.com').label, 'IG');
   });
 });

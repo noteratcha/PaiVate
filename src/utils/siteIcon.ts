@@ -28,10 +28,15 @@ interface BrandRule {
 }
 
 const KNOWN_BRANDS: readonly BrandRule[] = [
+  { match: /^music\.youtube\.com$/i, label: 'YTM', bgColor: '#DC2626', textColor: '#FFFFFF' },
   { match: /(^|\.)youtube\.com$|(^|\.)youtu\.be$/i, label: 'YT', bgColor: '#EF4444', textColor: '#FFFFFF' },
+  { match: /(^|\.)spotify\.com$/i, label: 'SP', bgColor: '#16A34A', textColor: '#FFFFFF' },
+  { match: /(^|\.)waze\.com$/i, label: 'WZ', bgColor: '#0284C7', textColor: '#FFFFFF' },
   { match: /(^|\.)iq\.com$|(^|\.)iqiyi\.com$/i, label: 'iQ', bgColor: '#00BE06', textColor: '#FFFFFF' },
   { match: /(^|\.)viu\.com$/i, label: 'V', bgColor: '#F59E0B', textColor: '#111827' },
   { match: /(^|\.)hbomax\.com$|(^|\.)max\.com$/i, label: 'MAX', bgColor: '#111827', textColor: '#FFFFFF' },
+  { match: /(^|\.)disneyplus\.com$|(^|\.)hotstar\.com$/i, label: 'D+', bgColor: '#1E3A8A', textColor: '#FFFFFF' },
+  { match: /(^|\.)bilibili\.tv$|(^|\.)bilibili\.com$/i, label: 'Bi', bgColor: '#00A1D6', textColor: '#FFFFFF' },
   { match: /(^|\.)wetv\.vip$/i, label: 'We', bgColor: '#0284C7', textColor: '#FFFFFF' },
   { match: /(^|\.)netflix\.com$/i, label: 'N', bgColor: '#DC2626', textColor: '#FFFFFF' },
   { match: /(^|\.)google\.[a-z.]+$/i, label: 'G', bgColor: '#2563EB', textColor: '#FFFFFF' },
@@ -39,6 +44,7 @@ const KNOWN_BRANDS: readonly BrandRule[] = [
   { match: /(^|\.)wikipedia\.org$/i, label: 'W', bgColor: '#334155', textColor: '#FFFFFF' },
   { match: /(^|\.)github\.com$/i, label: 'GH', bgColor: '#1E293B', textColor: '#FFFFFF' },
   { match: /(^|\.)facebook\.com$|(^|\.)fb\.com$/i, label: 'f', bgColor: '#1877F2', textColor: '#FFFFFF' },
+  { match: /(^|\.)instagram\.com$/i, label: 'IG', bgColor: '#E1306C', textColor: '#FFFFFF' },
   { match: /(^|\.)line\.me$/i, label: 'L', bgColor: '#06C755', textColor: '#FFFFFF' },
   { match: /(^|\.)pantip\.com$/i, label: 'P', bgColor: '#4C1D95', textColor: '#FFFFFF' },
   { match: /(^|\.)tiktok\.com$/i, label: 'TT', bgColor: '#111827', textColor: '#FFFFFF' },

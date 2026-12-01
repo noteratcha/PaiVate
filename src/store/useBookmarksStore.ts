@@ -1,23 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { Bookmark, BookmarkFolder, SpeedDialItem } from '../types';
+import { AppCategory, Bookmark, BookmarkFolder, SpeedDialItem } from '../types';
+import {
+  DEFAULT_CATEGORIZED_SPEED_DIAL,
+  inferAppCategory,
+  resolveItemCategory,
+  upgradeSpeedDialToCategorized,
+} from '../utils/appCategories';
 import { generateId, getDisplayHost } from '../utils/urlHelper';
 
-function speedDialItem(id: string, title: string, url: string): SpeedDialItem {
-  return { id, title, url };
-}
-
-const DEFAULT_SPEED_DIAL: SpeedDialItem[] = [
-  speedDialItem('sd_google', 'Google', 'https://www.google.com'),
-  speedDialItem('sd_youtube', 'YouTube', 'https://m.youtube.com'),
-  speedDialItem('sd_iqiyi', 'iQIYI', 'https://www.iq.com'),
-  speedDialItem('sd_viu', 'Viu', 'https://www.viu.com'),
-  speedDialItem('sd_hbomax', 'HBO Max', 'https://www.hbomax.com'),
-  speedDialItem('sd_wetv', 'WeTV', 'https://wetv.vip'),
-  speedDialItem('sd_netflix', 'Netflix', 'https://www.netflix.com'),
-  speedDialItem('sd_googlemaps', 'Google Maps', 'https://www.google.com/maps'),
-];
+const DEFAULT_SPEED_DIAL: SpeedDialItem[] = DEFAULT_CATEGORIZED_SPEED_DIAL;
 
 /** Speed Dial URLs shipped before persist version 1 (used by `migrate`). */
 const LEGACY_DEFAULT_SPEED_DIAL_URLS = [
@@ -56,8 +49,13 @@ interface BookmarksState {
   addFolder: (name: string) => string;
   renameFolder: (id: string, name: string) => void;
   removeFolder: (id: string) => void;
-  addSpeedDial: (title: string, url: string) => void;
-  updateSpeedDial: (id: string, title: string, url: string) => void;
+  addSpeedDial: (title: string, url: string, category?: AppCategory) => void;
+  updateSpeedDial: (
+    id: string,
+    title: string,
+    url: string,
+    category?: AppCategory
+  ) => void;
   removeSpeedDial: (id: string) => void;
 }
 
@@ -150,7 +148,7 @@ export const useBookmarksStore = create<BookmarksState>()(
           ),
         })),
 
-      addSpeedDial: (title, url) => {
+      addSpeedDial: (title, url, category) => {
         const trimmedUrl = url.trim();
         if (!trimmedUrl) return;
         const normalizedUrl = /^https?:\/\//i.test(trimmedUrl)
@@ -160,11 +158,12 @@ export const useBookmarksStore = create<BookmarksState>()(
           id: generateId('sd'),
           title: title.trim() || getDisplayHost(normalizedUrl),
           url: normalizedUrl,
+          category: category ?? inferAppCategory(normalizedUrl),
         };
         set((state) => ({ speedDial: [...state.speedDial, item] }));
       },
 
-      updateSpeedDial: (id, title, url) => {
+      updateSpeedDial: (id, title, url, category) => {
         const trimmedUrl = url.trim();
         if (!trimmedUrl) return;
         const normalizedUrl = /^https?:\/\//i.test(trimmedUrl)
@@ -177,6 +176,11 @@ export const useBookmarksStore = create<BookmarksState>()(
                   ...item,
                   title: title.trim() || getDisplayHost(normalizedUrl),
                   url: normalizedUrl,
+                  category:
+                    category ??
+                    (normalizedUrl !== item.url
+                      ? inferAppCategory(normalizedUrl)
+                      : resolveItemCategory(item)),
                   faviconUrl: undefined,
                 }
               : item
@@ -192,15 +196,20 @@ export const useBookmarksStore = create<BookmarksState>()(
     {
       name: 'paivate-bookmarks-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 1,
-      // v0 -> v1: swap the old default Speed Dial for the streaming/maps set,
-      // but only if the user never customised it.
+      version: 2,
       migrate: (persistedState, version) => {
-        const state = persistedState as Partial<BookmarksState>;
-        if (version < 1 && isLegacyDefaultSpeedDial(state.speedDial)) {
-          return { ...state, speedDial: DEFAULT_SPEED_DIAL } as BookmarksState;
+        const state = (persistedState ?? {}) as Partial<BookmarksState>;
+        let nextSpeedDial = state.speedDial;
+        if (version < 1 && isLegacyDefaultSpeedDial(nextSpeedDial)) {
+          nextSpeedDial = DEFAULT_SPEED_DIAL;
         }
-        return state as BookmarksState;
+        if (version < 2) {
+          nextSpeedDial = upgradeSpeedDialToCategorized(nextSpeedDial);
+        }
+        return {
+          ...state,
+          speedDial: nextSpeedDial ?? DEFAULT_SPEED_DIAL,
+        } as BookmarksState;
       },
       onRehydrateStorage: () => (state) => {
         if (!state) return;
@@ -213,6 +222,7 @@ export const useBookmarksStore = create<BookmarksState>()(
         if (Array.isArray(state.speedDial)) {
           state.speedDial = state.speedDial.map((item) => ({
             ...item,
+            category: resolveItemCategory(item),
             faviconUrl: undefined,
           }));
         }
