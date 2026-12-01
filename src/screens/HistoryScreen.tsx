@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Alert,
   FlatList,
-  Image,
   Modal,
   Pressable,
   StyleSheet,
@@ -11,7 +10,8 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Clock, Globe, Search, Trash2, X } from 'lucide-react-native';
+import { Clock, Search, Trash2, X } from 'lucide-react-native';
+import { SiteIcon } from '../components/SiteIcon';
 import { TranslationStrings } from '../i18n/translations';
 import { useHistoryStore } from '../store/useHistoryStore';
 import { ThemePalette } from '../types';
@@ -159,14 +159,12 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                   { backgroundColor: theme.surfaceSecondary },
                 ]}
               >
-                {item.faviconUrl ? (
-                  <Image
-                    source={{ uri: item.faviconUrl }}
-                    style={styles.favicon}
-                  />
-                ) : (
-                  <Globe size={17} color={theme.textSecondary} />
-                )}
+                <SiteIcon
+                  url={item.url}
+                  title={item.title}
+                  size={24}
+                  emptyIconColor={theme.textSecondary}
+                />
               </View>
 
               <View style={styles.meta}>

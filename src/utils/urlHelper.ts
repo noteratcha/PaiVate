@@ -92,21 +92,14 @@ export function getDisplayHost(url: string): string {
   }
 }
 
-export function getFaviconUrl(url: string): string | undefined {
-  if (!url) {
-    return undefined;
-  }
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return undefined;
-    }
-    return `https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(
-      parsed.hostname
-    )}`;
-  } catch {
-    return undefined;
-  }
+/**
+ * Privacy-first favicon policy: PaiVate NEVER transmits visited hostnames to
+ * third-party favicon services (such as Google's s2/favicons API) in either
+ * Normal or Private mode. UI components render instant local badges via
+ * `<SiteIcon />` (`src/utils/siteIcon.ts`) with zero off-device leakage.
+ */
+export function getFaviconUrl(_url: string): string | undefined {
+  return undefined;
 }
 
 export function isExternalScheme(url: string): boolean {

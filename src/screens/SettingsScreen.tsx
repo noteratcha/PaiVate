@@ -40,7 +40,7 @@ import { useUsageQuotaStore } from '../store/useUsageQuotaStore';
 import { AppLanguage, SearchEngine, ThemeMode, ThemePalette } from '../types';
 import {
   DAILY_FREE_LIMIT_SECONDS,
-  formatRemainingQuotaShort,
+  formatRemainingQuotaWithPrefix,
   getRemainingSeconds,
 } from '../utils/dailyQuota';
 import { isPaywallActive, PAYWALL_ENABLED } from '../utils/premium';
@@ -240,7 +240,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       ? formattedExpiry
                         ? `${t.vipRenewsUntil} ${formattedExpiry}`
                         : t.vipBenefitUnlimited
-                      : `${t.dailyQuotaLabel}: ${t.dailyQuotaRemaining} ${formatRemainingQuotaShort(remainingSeconds, language)}`}
+                      : `${t.dailyQuotaLabel}: ${formatRemainingQuotaWithPrefix(t.dailyQuotaRemaining, remainingSeconds, language)}`}
                   </Text>
                 </View>
               </View>

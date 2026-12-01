@@ -121,8 +121,9 @@ PaiVate/
 6. **WebView Edge Cases:**
    - Keep custom URL scheme prompts (`tel:`, `mailto:`, `line://`, etc.), download confirmation prompts, and offline/HTTP 5xx error fallback views working cleanly.
 7. **Mandatory Version Bump on Every Code Change (Permanent Owner Rule — 2026-12-01):**
+   - **Version Format (Permanent):** `YYYY.MMDD.HHmm` (`0000.0000.0000`, local ICT time, e.g. `2026.1201.0710`).
    - Every time app source code (`src/`, `assets/`, `plugins/`, or `app.json`/`package.json` functional config) is updated, you **MUST** bump the app version before committing:
-     - Run `.\scripts\bump-version.ps1 -Type patch` (for bug fixes / small tweaks, e.g. `1.1.0 → 1.1.1`) or `-Type minor` (for new features, e.g. `1.1.0 → 1.2.0`).
+     - Run `.\scripts\bump-version.ps1` (generates current `YYYY.MMDD.HHmm` timestamp automatically, or pass `-SetVersion 2026.1201.0710`).
      - This updates `expo.version` in `app.json`, `version` in `package.json`, increments `expo.android.versionCode` (+1), and increments `expo.ios.buildNumber` (+1) together (verified by `npm test`).
      - Docs-only commits do not need a version bump.
      - Always verify `SettingsScreen` shows the version dynamically from `Constants.expoConfig?.version` and update `download-site/index.html` + `source.json` whenever publishing a new `.apk`/`.ipa` build.

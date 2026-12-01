@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Alert,
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -14,7 +13,8 @@ import { Clock, Columns2, Crown, Plus, Search, ShieldCheck, X } from 'lucide-rea
 import { TranslationStrings } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import { AppLanguage, SpeedDialItem, ThemePalette } from '../types';
-import { formatRemainingQuotaShort } from '../utils/dailyQuota';
+import { formatRemainingQuotaWithPrefix } from '../utils/dailyQuota';
+import { SiteIcon } from './SiteIcon';
 
 interface SpeedDialProps {
   isPrivate: boolean;
@@ -215,8 +215,11 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
                   remainingQuotaSeconds <= 300 ? theme.danger : theme.accent,
               }}
             >
-              {t.dailyQuotaRemaining}{' '}
-              {formatRemainingQuotaShort(remainingQuotaSeconds, language)}
+              {formatRemainingQuotaWithPrefix(
+                t.dailyQuotaRemaining,
+                remainingQuotaSeconds,
+                language
+              )}
             </Text>
           </Text>
           <View
@@ -302,16 +305,12 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
                 },
               ]}
             >
-              {item.faviconUrl ? (
-                <Image
-                  source={{ uri: item.faviconUrl }}
-                  style={[styles.favicon, isCarLayout && styles.faviconCar]}
-                />
-              ) : (
-                <Text style={[styles.fallbackLetter, { color: theme.accent }]}>
-                  {item.title.slice(0, 1).toUpperCase()}
-                </Text>
-              )}
+              <SiteIcon
+                url={item.url}
+                title={item.title}
+                size={isCarLayout ? 40 : 32}
+                emptyIconColor={theme.accent}
+              />
             </View>
             <Text
               numberOfLines={1}

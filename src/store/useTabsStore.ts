@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { Tab, TabMode } from '../types';
-import { generateId, getFaviconUrl } from '../utils/urlHelper';
+import { generateId } from '../utils/urlHelper';
 
 function buildNewTab(isPrivate: boolean, initialUrl = ''): Tab {
   const now = Date.now();
@@ -16,7 +16,7 @@ function buildNewTab(isPrivate: boolean, initialUrl = ''): Tab {
     canGoForward: false,
     isLoading: false,
     progress: 0,
-    faviconUrl: initialUrl ? getFaviconUrl(initialUrl) : undefined,
+    faviconUrl: undefined,
     createdAt: now,
     updatedAt: now,
   };
@@ -152,16 +152,10 @@ export const useTabsStore = create<TabsState>()(
         set((state) => ({
           tabs: state.tabs.map((tab) => {
             if (tab.id !== id) return tab;
-            const nextUrl = patch.url !== undefined ? patch.url : tab.url;
             return {
               ...tab,
               ...patch,
-              faviconUrl:
-                patch.url !== undefined
-                  ? nextUrl
-                    ? getFaviconUrl(nextUrl)
-                    : undefined
-                  : tab.faviconUrl,
+              faviconUrl: undefined,
               updatedAt: Date.now(),
             };
           }),
@@ -223,6 +217,11 @@ export const useTabsStore = create<TabsState>()(
           state.tabs = [fresh];
           state.activeTabId = fresh.id;
           state.activeMode = 'normal';
+        } else {
+          state.tabs = state.tabs.map((tab) => ({
+            ...tab,
+            faviconUrl: undefined,
+          }));
         }
       },
     }

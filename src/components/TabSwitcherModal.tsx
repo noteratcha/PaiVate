@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Alert,
   FlatList,
-  Image,
   Modal,
   Pressable,
   StyleSheet,
@@ -11,10 +10,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { Flame, Globe, Plus, Shield, X } from 'lucide-react-native';
+import { Flame, Plus, Shield, X } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { Tab, TabMode, ThemePalette } from '../types';
 import { getDisplayHost } from '../utils/urlHelper';
+import { SiteIcon } from './SiteIcon';
 
 interface TabSwitcherModalProps {
   visible: boolean;
@@ -124,14 +124,15 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
       >
         <View style={styles.cardHeader}>
           <View style={styles.cardTitleRow}>
-            {item.faviconUrl ? (
-              <Image
-                source={{ uri: item.faviconUrl }}
-                style={styles.cardFavicon}
-              />
-            ) : (
-              <Globe size={15} color={theme.textSecondary} />
-            )}
+            <SiteIcon
+              url={item.url}
+              title={item.title}
+              size={18}
+              isPrivate={item.isPrivate}
+              privateAccentColor={theme.accent}
+              privateBackgroundColor={theme.accentSoft}
+              emptyIconColor={theme.textSecondary}
+            />
             <Text
               numberOfLines={1}
               style={[styles.cardTitle, { color: theme.text }]}

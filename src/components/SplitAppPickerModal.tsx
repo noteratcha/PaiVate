@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -16,7 +15,6 @@ import {
   ArrowRight,
   Bookmark as BookmarkIcon,
   Check,
-  Globe,
   Search,
   X,
 } from 'lucide-react-native';
@@ -25,6 +23,7 @@ import { useBookmarksStore } from '../store/useBookmarksStore';
 import { SpeedDialItem, ThemePalette } from '../types';
 import { isGoogleMapsUrl } from '../utils/mapsHelper';
 import { getDisplayHost } from '../utils/urlHelper';
+import { SiteIcon } from './SiteIcon';
 
 export type SplitTargetPane = 1 | 2;
 
@@ -340,20 +339,12 @@ export const SplitAppPickerModal: React.FC<SplitAppPickerModalProps> = ({
                           },
                         ]}
                       >
-                        {item.faviconUrl ? (
-                          <Image
-                            source={{ uri: item.faviconUrl }}
-                            style={[
-                              styles.favicon,
-                              isCarLayout && styles.faviconCar,
-                            ]}
-                          />
-                        ) : (
-                          <Globe
-                            size={isCarLayout ? 26 : 22}
-                            color={theme.accent}
-                          />
-                        )}
+                        <SiteIcon
+                          url={item.url}
+                          title={item.title}
+                          size={isCarLayout ? 38 : 30}
+                          emptyIconColor={theme.accent}
+                        />
                         {isActive ? (
                           <View
                             style={[
@@ -420,12 +411,12 @@ export const SplitAppPickerModal: React.FC<SplitAppPickerModalProps> = ({
                             },
                           ]}
                         >
-                          {bm.faviconUrl ? (
-                            <Image
-                              source={{ uri: bm.faviconUrl }}
-                              style={styles.bookmarkFavicon}
-                            />
-                          ) : null}
+                          <SiteIcon
+                            url={bm.url}
+                            title={bm.title}
+                            size={18}
+                            emptyIconColor={theme.textSecondary}
+                          />
                           <Text
                             numberOfLines={1}
                             style={[

@@ -2,10 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { Bookmark, BookmarkFolder, SpeedDialItem } from '../types';
-import { generateId, getDisplayHost, getFaviconUrl } from '../utils/urlHelper';
+import { generateId, getDisplayHost } from '../utils/urlHelper';
 
 function speedDialItem(id: string, title: string, url: string): SpeedDialItem {
-  return { id, title, url, faviconUrl: getFaviconUrl(url) };
+  return { id, title, url };
 }
 
 const DEFAULT_SPEED_DIAL: SpeedDialItem[] = [
@@ -85,7 +85,6 @@ export const useBookmarksStore = create<BookmarksState>()(
             title: title.trim() || getDisplayHost(normalizedUrl),
             url: normalizedUrl,
             folderId,
-            faviconUrl: getFaviconUrl(normalizedUrl),
             createdAt: Date.now(),
           };
           return { bookmarks: [bookmark, ...state.bookmarks] };
@@ -105,7 +104,7 @@ export const useBookmarksStore = create<BookmarksState>()(
               ...bm,
               ...updates,
               url: nextUrl,
-              faviconUrl: getFaviconUrl(nextUrl),
+              faviconUrl: undefined,
             };
           }),
         })),
@@ -161,7 +160,6 @@ export const useBookmarksStore = create<BookmarksState>()(
           id: generateId('sd'),
           title: title.trim() || getDisplayHost(normalizedUrl),
           url: normalizedUrl,
-          faviconUrl: getFaviconUrl(normalizedUrl),
         };
         set((state) => ({ speedDial: [...state.speedDial, item] }));
       },
@@ -179,7 +177,7 @@ export const useBookmarksStore = create<BookmarksState>()(
                   ...item,
                   title: title.trim() || getDisplayHost(normalizedUrl),
                   url: normalizedUrl,
-                  faviconUrl: getFaviconUrl(normalizedUrl),
+                  faviconUrl: undefined,
                 }
               : item
           ),
@@ -203,6 +201,21 @@ export const useBookmarksStore = create<BookmarksState>()(
           return { ...state, speedDial: DEFAULT_SPEED_DIAL } as BookmarksState;
         }
         return state as BookmarksState;
+      },
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        if (Array.isArray(state.bookmarks)) {
+          state.bookmarks = state.bookmarks.map((bm) => ({
+            ...bm,
+            faviconUrl: undefined,
+          }));
+        }
+        if (Array.isArray(state.speedDial)) {
+          state.speedDial = state.speedDial.map((item) => ({
+            ...item,
+            faviconUrl: undefined,
+          }));
+        }
       },
     }
   )

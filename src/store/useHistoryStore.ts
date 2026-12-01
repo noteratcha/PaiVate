@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { HistoryItem } from '../types';
-import { generateId, getDisplayHost, getFaviconUrl } from '../utils/urlHelper';
+import { generateId, getDisplayHost } from '../utils/urlHelper';
 
 const MAX_HISTORY_ITEMS = 500;
 
@@ -62,7 +62,6 @@ export const useHistoryStore = create<HistoryState>()(
             title: cleanTitle,
             url: trimmedUrl,
             visitedAt: Date.now(),
-            faviconUrl: getFaviconUrl(trimmedUrl),
           };
 
           return {
@@ -81,6 +80,13 @@ export const useHistoryStore = create<HistoryState>()(
     {
       name: 'paivate-history-v1',
       storage: createJSONStorage(() => AsyncStorage),
+      onRehydrateStorage: () => (state) => {
+        if (!state?.items) return;
+        state.items = state.items.map((item) => ({
+          ...item,
+          faviconUrl: undefined,
+        }));
+      },
     }
   )
 );

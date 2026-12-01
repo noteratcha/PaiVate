@@ -272,3 +272,70 @@
   2. [รอบที่ 2 — Partial ⚠️] ใช้ Gradle `--init-script` (`androidComponents.finalizeDsl`, เขียนแบบ ASCII ไม่มี BOM) ย้าย `buildStagingDirectory` ไปที่ `%USERPROFILE%\.c\<shortName>` → ทำให้ `:react-native-worklets` และไลบรารีทั้งหมดผ่าน 517 tasks แต่ `:app:buildCMakeRelWithDebInfo` ยังติด `Filename longer than 260 characters` จากพาธสัมพัทธ์ `rnreanimated_autolinked_build/.../C_/Users/AomNote/AppData/Local/PaiVate/build/.../ComponentDescriptors.cpp.o`
   3. [แนวทางหลักที่เสถียร 100%] เพิ่มเวิร์กโฟลว์ฟรี `.github/workflows/build-android-apk.yml` (`runs-on: ubuntu-latest`, Node 24, **JDK 21** ตรงกับ Gradle 9.4.1 / AGP 9, `-PreactNativeArchitectures=arm64-v8a,armeabi-v7a`) เพื่อบิลด์ Release `.apk` บน Linux ที่ไม่มีข้อจำกัด Windows `MAX_PATH` *(หมายเหตุ: ถ้าต้องการบิลด์บนเครื่อง Windows โดยตรง ต้องย้ายโฟลเดอร์ build cache ไปพาธสั้นจริงเช่น `C:\pv` ไม่ใช่ `%LOCALAPPDATA%\PaiVate\build`)*
 - **ผลลัพธ์:** GitHub Actions Android Run #1 (`46441814849`) ผ่านทุกขั้นตอนใน 12 นาที 14 วินาที ได้ Artifact `PaiVate-Android-v1.0.0-apk` (17.45 MB) พร้อมติดตั้งบน TCL 60R 5G, Android ทั่วไป และกล่อง AION V AI Box! (และ iOS Run #3 `46442189248` ก็ผ่าน 100% ได้ `PaiVate-iOS-v1.0.0-unsigned-ipa` 10.12 MB!)
+
+---
+
+### BUG-022 — [P0 Play Policy & Private Leak] ส่งโดเมนที่เข้าชมออกไปยัง Google Favicon API (`google.com/s2/favicons`) แม้ในโหมด Private
+- **วันที่ / AI:** 2026-12-01 · Gemini (Antigravity)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/utils/urlHelper.ts`, `src/utils/siteIcon.ts`, `src/components/SiteIcon.tsx`, `src/store/useTabsStore.ts`, `src/store/useHistoryStore.ts`, `src/store/useBookmarksStore.ts`, `src/components/TabSwitcherModal.tsx`, `src/screens/HistoryScreen.tsx`, `src/screens/BookmarksScreen.tsx`, `src/components/SpeedDial.tsx`, `src/components/SplitAppPickerModal.tsx`
+- **สถานะ:** `Resolved ✅` (`v1.1.1`)
+- **อาการ & สาเหตุ:** ตรวจพบจาก `play-policy-insights` (Google Official Compliance Audit) ว่า `getFaviconUrl()` สร้าง URL `https://www.google.com/s2/favicons?sz=64&domain=...` ให้กับทุกแท็บ (รวมถึง `isPrivate: true`), ประวัติการเข้าชม และบุ๊กมาร์ก ทำให้ `<Image>` ยิง HTTPS ออกนอกเครื่องส่งชื่อโดเมนไปหา Google อัตโนมัติโดยไม่มีคำยินยอม ขัดทั้ง Google Play Prominent Disclosure Policy และกฎ Private Mode Isolation
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. ยกเลิกการเรียก `google.com/s2/favicons` ถาวร (`getFaviconUrl()` คืน `undefined`)
+  2. สร้าง `src/utils/siteIcon.ts` + `src/components/SiteIcon.tsx` แสดง Brand/Monogram badge แบบ Local 100% ออฟไลน์ (0 network requests; โหมด Private แสดงไอคอนโล่ม่วง) และเปลี่ยนทุกจอมาใช้ `<SiteIcon />`
+  3. เพิ่ม `onRehydrateStorage` ล้างค่า `faviconUrl` เก่าใน `useTabsStore`, `useHistoryStore`, `useBookmarksStore`
+- **ผลลัพธ์:** ปิดรอยรั่วโดเมน 100% ทั้ง Normal และ Private Mode และผ่าน unit test `tests/core.test.mjs` (`21/21`)
+
+---
+
+### BUG-023 — [P1 Play Policy & Private Leak] ขอสิทธิ์ GPS ทันทีโดยไม่มี Prominent In-App Disclosure + ลืมปิด `geolocationEnabled` ในโหมด Private ของจอ 1 (Split Screen)
+- **วันที่ / AI:** 2026-12-01 · Gemini (Antigravity)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/components/SplitMapsPane.tsx`, `src/components/BrowserView.tsx`, `src/i18n/translations.ts`
+- **สถานะ:** `Resolved ✅` (`2026.1201.0712`)
+- **อาการ & สาเหตุ:** ตรวจพบจาก `play-policy-insights` ว่า `SplitMapsPane.tsx` เรียก `PermissionsAndroid.requestMultiple` ทันทีใน `useEffect` โดยไม่มีหน้าแจ้งเตือนอธิบายวัตถุประสงค์ล่วงหน้า (Prominent Disclosure) และเปิด `geolocationEnabled` เกินขอบเขต (เปิดใน Private Mode และเปิดกับเว็บที่ไม่ใช่แผนที่ในแท็บปกติ/`BrowserView`)
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. เพิ่ม Modal Prominent In-App Disclosure 3 ภาษา (`th`/`en`/`zh`) แสดงอธิบายชัดเจนก่อนเรียก `PermissionsAndroid.requestMultiple` และเรียกเฉพาะเมื่อผู้ใช้กดปุ่มยินยอมเท่านั้น
+  2. จำกัด `geolocationEnabled` เฉพาะขอบเขตที่เปิดเผยในคำชี้แจงเท่านั้น (`!isPrivate && isMapsContext` ใน `SplitMapsPane.tsx` โดยอ้างอิง `liveUrl` จริง และ `!tab.isPrivate && containFullscreen && isGoogleMapsUrl(tab.url)` ใน `BrowserView.tsx`) และข้ามการขอสิทธิ์ Location ทั้งหมดในโหมด Private
+- **ผลลัพธ์:** `tsc --noEmit` 0 errors, ผ่าน i18n parity 3 ภาษา
+
+---
+
+### BUG-024 — [P1 Manifest Hygiene] สิทธิ์ส่วนเกิน (`SYSTEM_ALERT_WINDOW`, `READ/WRITE_EXTERNAL_STORAGE`) หลุดเข้ามาใน Release APK
+- **วันที่ / AI:** 2026-12-01 · Gemini (Antigravity)
+- **ไฟล์ที่เกี่ยวข้อง:** `app.json`, `tests/core.test.mjs`
+- **สถานะ:** `Resolved ✅` (`v1.1.1`)
+- **อาการ & สาเหตุ:** ตรวจจาก `aapt2 dump badging` และ `play-policy-insights` พบสิทธิ์ `SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE` ติดมาจาก transitive React Native/Expo template ทั้งที่ PaiVate ไม่ได้ใช้งาน
+- **วิธีที่แก้ไขไปแล้ว:** เพิ่ม `expo.android.blockedPermissions` ตัดทั้ง 3 สิทธิ์ใน `app.json` + เพิ่ม unit test ยืนยัน
+- **ผลลัพธ์:** รัน `npx expo prebuild --platform android --clean` ยืนยันทั้ง 3 สิทธิ์ได้ `tools:node="remove"` เรียบร้อย
+
+---
+
+### BUG-025 — [P1 Live Android QA] ป๊อปอัป Google Maps ไทยบน Android (`ใช้เว็บต่อไป`) ไม่ยอมปิดอัตโนมัติ
+- **วันที่ / AI:** 2026-12-01 · Gemini (Antigravity)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/utils/mapsHelper.ts`, `tests/core.test.mjs`
+- **สถานะ:** `Resolved ✅` (`v1.1.1`)
+- **อาการ & สาเหตุ:** ทดสอบจริงบน TCL 60R 5G (Android 15) พบ Google Maps ภาษาไทยแสดงปุ่ม **`ใช้เว็บต่อไป`** แต่ `STAY_ON_WEB_LABELS` ใน `mapsHelper.ts` ใส่ไว้เฉพาะ `'ใช้เว็บต่อ'` (ขาดคำว่า `ไป`) และตรวจแบบ exact match
+- **วิธีที่แก้ไขไปแล้ว:** เพิ่ม `'ใช้เว็บต่อไป'`, `'ดำเนินการต่อในเว็บ'`, `'Continue on web'`, `'Use web version'`, `'继续使用网页'` ใน `STAY_ON_WEB_LABELS` + เพิ่ม unit test
+- **ผลลัพธ์:** `MAPS_DISMISS_APP_PROMPT_JS` syntax check และ unit tests ผ่านครบ
+
+---
+
+### BUG-026 — [P2 Live QA Copy & UX] ข้อความโควต้าซ้อนคำ (`เหลือ หมดเวลาวันนี้`) + ปุ่มสมัคร VIP หล่นเลยขอบจอบน `720×1600`
+- **วันที่ / AI:** 2026-12-01 · Gemini (Antigravity)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/utils/dailyQuota.ts`, `src/screens/SettingsScreen.tsx`, `src/components/SpeedDial.tsx`, `src/components/PaywallModal.tsx`, `tests/core.test.mjs`
+- **สถานะ:** `Resolved ✅` (`v1.1.1`)
+- **อาการ & สาเหตุ:** ทดสอบจริงบน TCL 60R 5G พบ (1) เมื่อโควต้าเหลือ 0 แสดงข้อความซ้อน `"เหลือ หมดเวลาวันนี้"` / `"剩余 今日已用完"` / `"Left 0m left"` และ (2) เมื่อล็อกโควต้าบนจอ `720×1600` ปุ่มหลัก `"สมัคร VIP ตอนนี้"` หล่นใต้ขอบจอต้องเลื่อนลง
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. เพิ่ม `formatRemainingQuotaWithPrefix()` ใน `dailyQuota.ts` ละคำนำหน้าเมื่อโควต้าเป็น 0 และเปลี่ยนอังกฤษเป็น `'Limit reached'`, อัปเดต `SettingsScreen.tsx` & `SpeedDial.tsx`
+  2. ย้ายปุ่ม CTA หลัก + ปุ่มกู้คืนการซื้อใน `PaywallModal.tsx` ออกมาเป็น Sticky Footer ด้านล่างนอก `ScrollView`
+- **ผลลัพธ์:** `tsc --noEmit` 0 errors, unit tests `21/21` ผ่าน
+
+---
+
+### BUG-027 — [Tooling] `scripts/bump-version.ps1` แทนค่า `versionCode` พลาดเป็น `$13` เมื่อเลขเวอร์ชันเป็นตัวเลข
+- **วันที่ / AI:** 2026-12-01 · Gemini (Antigravity)
+- **ไฟล์ที่เกี่ยวข้อง:** `scripts/bump-version.ps1`, `app.json`
+- **สถานะ:** `Resolved ✅`
+- **อาการ & สาเหตุ:** PowerShell regex replacement `` "`$1$nextVersionCode" `` ถูกตีความเป็น backreference group `$13` แทน group `$1` ต่อด้วยเลข `3` ทำให้ `app.json` พังตอน `expo prebuild`
+- **วิธีที่แก้ไขไปแล้ว:** เปลี่ยนทุก group เป็นแบบมีปีกกา `` "`${1}$nextVersionCode" `` และเพิ่ม `ConvertFrom-Json` ตรวจสอบความถูกต้องของ JSON ก่อนเขียนไฟล์เสมอ
+- **ผลลัพธ์:** `app.json` (`v1.1.1`, `versionCode: 3`, `buildNumber: "3"`) และ `expo prebuild` ผ่าน 100%

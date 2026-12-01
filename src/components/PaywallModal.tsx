@@ -226,6 +226,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
         </View>
 
         <ScrollView
+          style={styles.flex}
           contentContainerStyle={[
             styles.scrollContent,
             isCarLayout && styles.scrollContentCar,
@@ -408,40 +409,8 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             })}
           </View>
 
-          {/* Primary CTA */}
-          <Pressable
-            onPress={() => void handleSubscribe()}
-            disabled={isSyncing}
-            style={({ pressed }) => [
-              styles.ctaButton,
-              {
-                backgroundColor: theme.accent,
-                opacity: pressed || isSyncing ? 0.85 : 1,
-              },
-            ]}
-          >
-            {isSyncing ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.ctaText}>
-                {t.vipSubscribeCta} · {getPriceDisplay(selectedItem)}
-              </Text>
-            )}
-          </Pressable>
-
-          {/* Restore + Legal Links (Google Play & Apple Store Mandatory) */}
+          {/* Legal Links & Notice (Google Play & Apple Store Mandatory) */}
           <View style={styles.footerActions}>
-            <Pressable
-              onPress={() => void handleRestore()}
-              disabled={isSyncing}
-              style={styles.restoreBtn}
-            >
-              <RotateCcw size={15} color={theme.accent} />
-              <Text style={[styles.restoreText, { color: theme.accent }]}>
-                {t.vipRestorePurchases}
-              </Text>
-            </Pressable>
-
             <View style={styles.legalLinksRow}>
               <Pressable onPress={() => void openLegalDocument('privacy')}>
                 <Text
@@ -467,6 +436,55 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             </Text>
           </View>
         </ScrollView>
+
+        {/* Sticky Primary CTA Footer (always visible above the fold on 720x1600+) */}
+        <View
+          style={[
+            styles.stickyFooter,
+            {
+              backgroundColor: theme.surface,
+              borderTopColor: theme.border,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.stickyFooterInner,
+              isCarLayout && styles.stickyFooterInnerCar,
+            ]}
+          >
+            <Pressable
+              onPress={() => void handleSubscribe()}
+              disabled={isSyncing}
+              style={({ pressed }) => [
+                styles.ctaButton,
+                {
+                  backgroundColor: theme.accent,
+                  opacity: pressed || isSyncing ? 0.85 : 1,
+                },
+              ]}
+            >
+              {isSyncing ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.ctaText}>
+                  {t.vipSubscribeCta} · {getPriceDisplay(selectedItem)}
+                </Text>
+              )}
+            </Pressable>
+
+            <Pressable
+              onPress={() => void handleRestore()}
+              disabled={isSyncing}
+              style={styles.restoreBtn}
+            >
+              <RotateCcw size={14} color={theme.accent} />
+              <Text style={[styles.restoreText, { color: theme.accent }]}>
+                {t.vipRestorePurchases}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
       </SafeAreaView>
     </Modal>
   );
@@ -474,6 +492,9 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
 const styles = StyleSheet.create({
   safeArea: {
+    flex: 1,
+  },
+  flex: {
     flex: 1,
   },
   header: {
@@ -673,7 +694,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   ctaButton: {
-    height: 54,
+    height: 52,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
@@ -688,6 +709,20 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
   },
+  stickyFooter: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 8,
+  },
+  stickyFooterInner: {
+    width: '100%',
+    gap: 4,
+  },
+  stickyFooterInnerCar: {
+    maxWidth: 680,
+    alignSelf: 'center',
+  },
   footerActions: {
     alignItems: 'center',
     gap: 10,
@@ -696,6 +731,7 @@ const styles = StyleSheet.create({
   restoreBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
     paddingVertical: 6,
     paddingHorizontal: 12,

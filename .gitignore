@@ -44,5 +44,6 @@ Thumbs.db
 
 # local vercel & binary mobile artifacts
 .vercel
+.scratch/
 download-site/downloads/*.ipa
 download-site/downloads/*.apk

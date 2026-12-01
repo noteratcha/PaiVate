@@ -209,10 +209,30 @@ export function formatRemainingQuotaShort(
   if (safe === 0) {
     if (lang === 'th') return 'หมดเวลาวันนี้';
     if (lang === 'zh') return '今日已用完';
-    return '0m left';
+    return 'Limit reached';
   }
   const mins = Math.ceil(safe / 60);
   if (lang === 'th') return `${mins} นาที`;
   if (lang === 'zh') return `${mins} 分钟`;
   return `${mins}m`;
+}
+
+/**
+ * Formats remaining quota with a localized "Left / เหลือ / 剩余" prefix ONLY
+ * when positive time remains, preventing awkward phrasing like "เหลือ หมดเวลาวันนี้"
+ * or "Left Limit reached" once the daily limit reaches 0.
+ */
+export function formatRemainingQuotaWithPrefix(
+  remainingPrefix: string,
+  remainingSeconds: number,
+  lang: 'th' | 'en' | 'zh'
+): string {
+  const shortText = formatRemainingQuotaShort(remainingSeconds, lang);
+  if (!Number.isFinite(remainingSeconds)) {
+    return shortText;
+  }
+  if (Math.max(0, Math.ceil(remainingSeconds)) === 0) {
+    return shortText;
+  }
+  return `${remainingPrefix} ${shortText}`;
 }

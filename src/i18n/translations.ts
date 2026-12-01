@@ -104,6 +104,10 @@ export interface TranslationStrings {
   mapsNavAppOnlyDesc: string;
   stayInSplitScreen: string;
   openGoogleMapsApp: string;
+  locationDisclosureTitle: string;
+  locationDisclosureBody: string;
+  locationDisclosureAgree: string;
+  locationDisclosureDecline: string;
   splitPickerTitle: string;
   splitPane1: string;
   splitPane2: string;
@@ -280,6 +284,11 @@ const th: TranslationStrings = {
   mapsNavAppOnlyDesc: 'ในโหมด 2 จอยังดูเส้นทางและตำแหน่งปัจจุบัน (จุดสีฟ้า) ได้ปกติ แต่หากต้องการเสียงบอกเลี้ยวสามารถเลือกเปิดแอป Google Maps ได้ทันที',
   stayInSplitScreen: 'อยู่ใน 2 จอต่อ',
   openGoogleMapsApp: 'เปิดแอป Google Maps',
+  locationDisclosureTitle: 'ขออนุญาตเข้าถึงตำแหน่งที่ตั้งสำหรับแผนที่',
+  locationDisclosureBody:
+    'PaiVate ต้องการเข้าถึงตำแหน่งที่ตั้งขณะเปิดแอป (Foreground Location) เพื่อแสดงจุดตำแหน่งปัจจุบันและเส้นทางบนหน้าเว็บแผนที่ (เช่น Google Maps) ในโหมดแบ่ง 2 จอเท่านั้น\n\nPaiVate ไม่ติดตามตำแหน่งเบื้องหลัง ไม่เก็บหรือส่งข้อมูลตำแหน่งไปยังเซิร์ฟเวอร์อื่น และปิดการเข้าถึงตำแหน่งอัตโนมัติในโหมดส่วนตัว',
+  locationDisclosureAgree: 'ยินยอมและดำเนินการต่อ',
+  locationDisclosureDecline: 'ไม่ใช่ตอนนี้',
   splitPickerTitle: 'เลือกแอปสำหรับโหมด 2 จอ',
   splitPane1: 'จอ 1',
   splitPane2: 'จอ 2',
@@ -453,6 +462,11 @@ const en: TranslationStrings = {
   mapsNavAppOnlyDesc: 'This pane still shows routes and your blue-dot location in Split Screen. If you need turn-by-turn voice guidance, you can open the Google Maps app now.',
   stayInSplitScreen: 'Stay in Split Screen',
   openGoogleMapsApp: 'Open Google Maps App',
+  locationDisclosureTitle: 'Location Access for Split-Screen Maps',
+  locationDisclosureBody:
+    'PaiVate requests foreground location access solely to display your current position and routes on web maps (such as Google Maps) in Split Screen.\n\nPaiVate never tracks your location in the background, never stores or shares location data on external servers, and automatically disables geolocation in Private Mode.',
+  locationDisclosureAgree: 'Agree & Continue',
+  locationDisclosureDecline: 'Not Now',
   splitPickerTitle: 'Choose Split Screen Apps',
   splitPane1: 'Screen 1',
   splitPane2: 'Screen 2',
@@ -626,6 +640,11 @@ const zh: TranslationStrings = {
   mapsNavAppOnlyDesc: '分屏模式中仍可正常查看路线与当前蓝点定位；如需语音播报导航，可直接切换打开 Google Maps 应用。',
   stayInSplitScreen: '继续留在分屏',
   openGoogleMapsApp: '打开 Google Maps 应用',
+  locationDisclosureTitle: '分屏地图位置权限说明',
+  locationDisclosureBody:
+    'PaiVate 仅在前台使用期间请求位置权限，用于在分屏模式下的网页地图（如 Google Maps）中显示您的当前位置和路线。\n\nPaiVate 不会在后台追踪位置，不会将位置数据存储或上传至外部服务器，且在无痕模式下会自动禁用定位。',
+  locationDisclosureAgree: '同意并继续',
+  locationDisclosureDecline: '暂不允许',
   splitPickerTitle: '选择分屏应用',
   splitPane1: '屏幕 1',
   splitPane2: '屏幕 2',

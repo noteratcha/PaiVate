@@ -9,6 +9,7 @@ import React, {
 import {
   Alert,
   Linking,
+  Modal,
   PermissionsAndroid,
   Platform,
   Pressable,
@@ -29,6 +30,7 @@ import {
   ArrowLeftRight,
   ChevronLeft,
   LayoutGrid,
+  MapPin,
   RotateCw,
   WifiOff,
   X,
@@ -57,6 +59,9 @@ import { getUserAgent } from '../utils/userAgents';
 
 /** Default start page of Pane 1 in Split Screen (user can switch to any web app). */
 export const SPLIT_PRIMARY_URL = DEFAULT_SPLIT_PRIMARY_URL;
+
+/** Remember if the user already responded to the location disclosure in this app session. */
+let locationDisclosureRespondedInSession = false;
 
 export interface SplitPaneHandle {
   goBack: () => void;
@@ -148,21 +153,26 @@ export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
       key: webViewKey,
       uri: url,
     });
+    const [liveUrl, setLiveUrl] = useState<string>(url);
     const [canGoBack, setCanGoBack] = useState(false);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [paneFullscreen, setPaneFullscreen] = useState(false);
+    const [locationDisclosureVisible, setLocationDisclosureVisible] =
+      useState(false);
 
     // Sync WebView source only on explicit user URL switch or Private/Burn remount (BUG-004).
     if (source.key !== webViewKey) {
       reportedUrlRef.current = null;
       currentUrlRef.current = url;
       setSource({ key: webViewKey, uri: url });
+      if (liveUrl !== url) setLiveUrl(url);
       if (loadError !== null) setLoadError(null);
       if (paneFullscreen) setPaneFullscreen(false);
       if (canGoBack) setCanGoBack(false);
     } else if (url !== source.uri && url !== reportedUrlRef.current) {
       currentUrlRef.current = url;
       setSource({ key: webViewKey, uri: url });
+      if (liveUrl !== url) setLiveUrl(url);
       if (loadError !== null) setLoadError(null);
       if (paneFullscreen) setPaneFullscreen(false);
     }
@@ -185,13 +195,14 @@ export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
       clearCache: () => webViewRef.current?.clearCache?.(true),
     }));
 
-    const isMapsContext =
-      isGoogleMapsUrl(url) || isGoogleMapsUrl(currentUrlRef.current);
+    const isMapsContext = isGoogleMapsUrl(liveUrl);
 
     useEffect(() => {
-      if (Platform.OS !== 'android' || !isMapsContext) return;
+      // Never request device location in Private Mode or outside web maps
+      if (Platform.OS !== 'android' || !isMapsContext || isPrivate) return;
+      if (locationDisclosureRespondedInSession) return;
       let active = true;
-      const ensureLocationPermission = async () => {
+      const checkLocationPermission = async () => {
         try {
           const fineGranted = await PermissionsAndroid.check(
             PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
@@ -199,22 +210,38 @@ export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
           const coarseGranted = await PermissionsAndroid.check(
             PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION
           );
-          // Accept either Precise or Approximate location (Android 12–16+)
+          // Show Prominent In-App Disclosure BEFORE invoking Android runtime permission prompt
           if (!fineGranted && !coarseGranted && active) {
-            await PermissionsAndroid.requestMultiple([
-              PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-              PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
-            ]);
+            setLocationDisclosureVisible(true);
           }
         } catch {
           // Non-fatal: Maps still works without blue dot on devices lacking GPS
         }
       };
-      void ensureLocationPermission();
+      void checkLocationPermission();
       return () => {
         active = false;
       };
-    }, [isMapsContext]);
+    }, [isMapsContext, isPrivate]);
+
+    const handleDeclineLocationDisclosure = () => {
+      locationDisclosureRespondedInSession = true;
+      setLocationDisclosureVisible(false);
+    };
+
+    const handleAgreeLocationDisclosure = async () => {
+      locationDisclosureRespondedInSession = true;
+      setLocationDisclosureVisible(false);
+      if (Platform.OS !== 'android' || isPrivate) return;
+      try {
+        await PermissionsAndroid.requestMultiple([
+          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+          PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
+        ]);
+      } catch {
+        // Non-fatal: Maps still works without blue dot on devices lacking GPS
+      }
+    };
 
     useEffect(
       () => () => {
@@ -380,6 +407,7 @@ export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
       if (nav.url) {
         reportedUrlRef.current = nav.url;
         currentUrlRef.current = nav.url;
+        setLiveUrl(nav.url);
         onUrlChange?.(nav.url);
       }
     };
@@ -481,7 +509,7 @@ export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
             sharedCookiesEnabled={!isPrivate}
             domStorageEnabled={!isPrivate}
             javaScriptEnabled
-            geolocationEnabled
+            geolocationEnabled={!isPrivate && isMapsContext}
             pullToRefreshEnabled
             allowsBackForwardNavigationGestures
             allowsInlineMediaPlayback
@@ -577,6 +605,75 @@ export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
             </View>
           </View>
         )}
+
+        {/* Google Play Prominent In-App Disclosure before Android location permission */}
+        <Modal
+          visible={locationDisclosureVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={handleDeclineLocationDisclosure}
+        >
+          <View style={styles.disclosureBackdrop}>
+            <View
+              style={[
+                styles.disclosureCard,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}
+            >
+              <View
+                style={[
+                  styles.disclosureIconWrap,
+                  { backgroundColor: theme.accentSoft },
+                ]}
+              >
+                <MapPin size={24} color={theme.accent} />
+              </View>
+              <Text style={[styles.disclosureTitle, { color: theme.text }]}>
+                {t.locationDisclosureTitle}
+              </Text>
+              <Text
+                style={[
+                  styles.disclosureBody,
+                  { color: theme.textSecondary },
+                ]}
+              >
+                {t.locationDisclosureBody}
+              </Text>
+              <View style={styles.disclosureActions}>
+                <Pressable
+                  onPress={handleDeclineLocationDisclosure}
+                  style={[
+                    styles.disclosureBtnSecondary,
+                    {
+                      backgroundColor: theme.surfaceSecondary,
+                      borderColor: theme.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.disclosureBtnSecondaryText,
+                      { color: theme.text },
+                    ]}
+                  >
+                    {t.locationDisclosureDecline}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => void handleAgreeLocationDisclosure()}
+                  style={[
+                    styles.disclosureBtnPrimary,
+                    { backgroundColor: theme.accent },
+                  ]}
+                >
+                  <Text style={styles.disclosureBtnPrimaryText}>
+                    {t.locationDisclosureAgree}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
       </View>
     );
   }
@@ -590,6 +687,62 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+  },
+  disclosureBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.58)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  disclosureCard: {
+    width: '100%',
+    maxWidth: 420,
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 20,
+    gap: 12,
+  },
+  disclosureIconWrap: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  disclosureTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  disclosureBody: {
+    fontSize: 13.5,
+    lineHeight: 20,
+  },
+  disclosureActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 10,
+    marginTop: 6,
+  },
+  disclosureBtnSecondary: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  disclosureBtnSecondaryText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  disclosureBtnPrimary: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+  },
+  disclosureBtnPrimaryText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
   floatLayer: {
     position: 'absolute',

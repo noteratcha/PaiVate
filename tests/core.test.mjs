@@ -64,10 +64,12 @@ import {
   DAILY_FREE_LIMIT_SECONDS,
   formatCountdownHMS,
   formatRemainingQuotaShort,
+  formatRemainingQuotaWithPrefix,
   getRemainingSeconds,
   isDailyQuotaExceeded,
   shouldTriggerFiveMinWarning,
 } from '../src/utils/dailyQuota.ts';
+import { getSiteIconMeta } from '../src/utils/siteIcon.ts';
 import { getTranslations } from '../src/i18n/translations.ts';
 
 describe('urlHelper', () => {
@@ -104,17 +106,23 @@ describe('urlHelper', () => {
     );
   });
 
-  it('detects HTTPS, display host, and favicons cleanly', () => {
+  it('detects HTTPS, display host, and privacy-first zero-leak favicons cleanly', () => {
     assert.equal(isSecureUrl('https://paivate.vercel.app'), true);
     assert.equal(isSecureUrl('HTTPS://EXAMPLE.COM'), true);
     assert.equal(isSecureUrl('http://example.com'), false);
     assert.equal(getDisplayHost('https://www.youtube.com/watch?v=abc'), 'youtube.com');
     assert.equal(getDisplayHost(''), '');
-    assert.equal(
-      getFaviconUrl('https://maps.google.com/maps'),
-      'https://www.google.com/s2/favicons?sz=64&domain=maps.google.com'
-    );
+    // Privacy-first: never construct external third-party favicon API URLs
+    assert.equal(getFaviconUrl('https://maps.google.com/maps'), undefined);
+    assert.equal(getFaviconUrl('https://example.com'), undefined);
     assert.equal(getFaviconUrl('about:blank'), undefined);
+
+    // Local offline site badges render crisp brand/monogram metadata
+    const mapsIcon = getSiteIconMeta('https://www.google.com/maps');
+    assert.equal(mapsIcon.isMaps, true);
+    assert.equal(getSiteIconMeta('https://m.youtube.com').label, 'YT');
+    assert.equal(getSiteIconMeta('https://www.iq.com').label, 'iQ');
+    assert.equal(getSiteIconMeta('https://unknown-site.example.org', 'ไปเวท').label, 'ไ');
   });
 
   it('classifies external schemes and downloadable file links', () => {
@@ -366,6 +374,11 @@ describe('mapsHelper (Google Maps detection & Android intent:// routing)', () =>
       classifyMapsNavigation('https://www.google.com/maps/place/Ubon', 'android'),
       { action: 'allow' }
     );
+
+    // Ensure Thai/English/Chinese Android Google Maps stay-on-web labels are covered
+    assert.ok(MAPS_DISMISS_APP_PROMPT_JS.includes('ใช้เว็บต่อไป'));
+    assert.ok(MAPS_DISMISS_APP_PROMPT_JS.includes('Keep using web'));
+    assert.ok(MAPS_DISMISS_APP_PROMPT_JS.includes('继续使用网页版'));
   });
 });
 
@@ -491,7 +504,17 @@ describe('dailyQuota (1-hour/day free timer & anti-tamper clock rollback)', () =
     assert.equal(formatRemainingQuotaShort(300, 'th'), '5 นาที');
     assert.equal(formatRemainingQuotaShort(300, 'en'), '5m');
     assert.equal(formatRemainingQuotaShort(300, 'zh'), '5 分钟');
+    assert.equal(formatRemainingQuotaShort(0, 'th'), 'หมดเวลาวันนี้');
+    assert.equal(formatRemainingQuotaShort(0, 'en'), 'Limit reached');
+    assert.equal(formatRemainingQuotaShort(0, 'zh'), '今日已用完');
     assert.equal(formatRemainingQuotaShort(Number.POSITIVE_INFINITY, 'zh'), '不限时');
+
+    // No duplicate "เหลือ / Left / 剩余" prefix once quota hits 0
+    assert.equal(formatRemainingQuotaWithPrefix('เหลือ', 300, 'th'), 'เหลือ 5 นาที');
+    assert.equal(formatRemainingQuotaWithPrefix('เหลือ', 0, 'th'), 'หมดเวลาวันนี้');
+    assert.equal(formatRemainingQuotaWithPrefix('Left', 0, 'en'), 'Limit reached');
+    assert.equal(formatRemainingQuotaWithPrefix('剩余', 0, 'zh'), '今日已用完');
+    assert.equal(formatRemainingQuotaWithPrefix('เหลือ', Number.POSITIVE_INFINITY, 'th'), 'ไม่จำกัด');
   });
 });
 
@@ -561,10 +584,17 @@ describe('app version consistency (app.json & package.json)', () => {
     const appJson = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
     const pkgJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
-    assert.match(appJson.expo.version, /^\d+\.\d+\.\d+$/);
+    // Owner format: YYYY.MMDD.HHmm (0000.0000.0000)
+    assert.match(appJson.expo.version, /^\d{4}\.\d{4}\.\d{4}$/);
     assert.equal(appJson.expo.version, pkgJson.version);
     assert.ok(Number.isInteger(appJson.expo.android.versionCode) && appJson.expo.android.versionCode >= 1);
     assert.match(String(appJson.expo.ios.buildNumber), /^\d+$/);
     assert.ok(Number(appJson.expo.ios.buildNumber) >= 1);
+
+    // Ensure unused transitive Android permissions stay blocked for Play Store hygiene
+    const blocked = appJson.expo.android.blockedPermissions ?? [];
+    assert.ok(blocked.includes('android.permission.SYSTEM_ALERT_WINDOW'));
+    assert.ok(blocked.includes('android.permission.READ_EXTERNAL_STORAGE'));
+    assert.ok(blocked.includes('android.permission.WRITE_EXTERNAL_STORAGE'));
   });
 });

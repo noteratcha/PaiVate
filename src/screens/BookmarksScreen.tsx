@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Alert,
   FlatList,
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -16,12 +15,12 @@ import {
   Bookmark as BookmarkIcon,
   Folder,
   FolderPlus,
-  Globe,
   Pencil,
   Plus,
   Trash2,
   X,
 } from 'lucide-react-native';
+import { SiteIcon } from '../components/SiteIcon';
 import { TranslationStrings } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import { Bookmark, ThemePalette } from '../types';
@@ -262,14 +261,12 @@ export const BookmarksScreen: React.FC<BookmarksScreenProps> = ({
                   { backgroundColor: theme.surfaceSecondary },
                 ]}
               >
-                {item.faviconUrl ? (
-                  <Image
-                    source={{ uri: item.faviconUrl }}
-                    style={styles.favicon}
-                  />
-                ) : (
-                  <Globe size={18} color={theme.textSecondary} />
-                )}
+                <SiteIcon
+                  url={item.url}
+                  title={item.title}
+                  size={26}
+                  emptyIconColor={theme.textSecondary}
+                />
               </View>
 
               <View style={styles.itemMeta}>

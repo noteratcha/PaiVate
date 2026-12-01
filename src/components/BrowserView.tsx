@@ -509,7 +509,9 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
           mediaPlaybackRequiresUserAction={!backgroundAudioEnabled}
           mixedContentMode="compatibility"
           javaScriptEnabled
-          geolocationEnabled={!tab.isPrivate}
+          geolocationEnabled={
+            !tab.isPrivate && containFullscreen && isGoogleMapsUrl(tab.url)
+          }
           domStorageEnabled={!tab.isPrivate}
           setSupportMultipleWindows={false}
           injectedJavaScriptBeforeContentLoaded={beforeContentJS}
