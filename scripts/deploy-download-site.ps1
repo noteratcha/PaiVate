@@ -30,6 +30,9 @@ Write-Host "Staging PaiVate download site to $StageDir ..." -ForegroundColor Cya
 
 New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
 $DownloadsDir = Join-Path $StageDir "downloads"
+if (Test-Path -LiteralPath $DownloadsDir) {
+  Remove-Item -LiteralPath (Join-Path $DownloadsDir "*") -Force -ErrorAction SilentlyContinue
+}
 New-Item -ItemType Directory -Force -Path $DownloadsDir | Out-Null
 
 # Mirror static site files (preserve .vercel link directory and downloads/)
@@ -63,18 +66,22 @@ if (-not $copiedAny) {
 
 Push-Location $StageDir
 try {
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = "Continue"
   if (-not (Test-Path -LiteralPath (Join-Path $StageDir ".vercel\project.json"))) {
     Write-Host "Linking Vercel project '$ProjectName' ..." -ForegroundColor Cyan
-    vercel link --project $ProjectName --yes
+    vercel link --project $ProjectName --scope noteratchas-projects --yes
     if ($LASTEXITCODE -ne 0) {
       throw "vercel link failed with exit code $LASTEXITCODE"
     }
   }
 
   Write-Host "Deploying to Vercel production ..." -ForegroundColor Cyan
-  vercel deploy --prod --yes
-  if ($LASTEXITCODE -ne 0) {
-    throw "vercel deploy failed with exit code $LASTEXITCODE"
+  vercel deploy --prod --scope noteratchas-projects --yes
+  $deployExit = $LASTEXITCODE
+  $ErrorActionPreference = $prevEap
+  if ($deployExit -ne 0) {
+    throw "vercel deploy failed with exit code $deployExit"
   }
 } finally {
   Pop-Location
