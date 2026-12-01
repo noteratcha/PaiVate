@@ -42,6 +42,8 @@ interface SplitAppPickerModalProps {
   onSelectPaneUrl: (pane: SplitTargetPane, rawInput: string) => void;
   onSwapSides: () => void;
   onLaunchGacSplit?: () => void;
+  /** Android only: open the native Google Maps / Waze app side by side. */
+  onLaunchNavSplit?: () => void;
 }
 
 function matchesItemUrl(itemUrl: string, currentUrl: string): boolean {
@@ -80,6 +82,7 @@ export const SplitAppPickerModal: React.FC<SplitAppPickerModalProps> = ({
   onSelectPaneUrl,
   onSwapSides,
   onLaunchGacSplit,
+  onLaunchNavSplit,
 }) => {
   const speedDial = useBookmarksStore((s) => s.speedDial);
   const bookmarks = useBookmarksStore((s) => s.bookmarks);
@@ -118,6 +121,53 @@ export const SplitAppPickerModal: React.FC<SplitAppPickerModalProps> = ({
     setCustomInput('');
     onClose();
   };
+
+  /** Banner that opens a native app in the adjacent Android Multi-Window pane. */
+  const renderLaunchBanner = (
+    iconUrl: string,
+    iconTitle: string,
+    title: string,
+    desc: string,
+    onPress: () => void
+  ) => (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      style={({ pressed }) => [
+        styles.gacBanner,
+        isCarLayout && styles.gacBannerCar,
+        {
+          backgroundColor: theme.surfaceSecondary,
+          borderColor: theme.accent,
+          opacity: pressed ? 0.85 : 1,
+        },
+      ]}
+    >
+      <SiteIcon url={iconUrl} title={iconTitle} size={isCarLayout ? 48 : 40} />
+      <View style={styles.gacBannerText}>
+        <Text
+          numberOfLines={1}
+          style={[
+            styles.gacBannerTitle,
+            isCarLayout && styles.gacBannerTitleCar,
+            { color: theme.text },
+          ]}
+        >
+          {title}
+        </Text>
+        <Text
+          numberOfLines={2}
+          style={[styles.gacBannerDesc, { color: theme.textSecondary }]}
+        >
+          {desc}
+        </Text>
+      </View>
+      <View style={[styles.gacBannerBtn, { backgroundColor: theme.accent }]}>
+        <Text style={styles.gacBannerBtnText}>{t.gacSplitActionBtn}</Text>
+      </View>
+    </Pressable>
+  );
 
   return (
     <Modal
@@ -318,59 +368,25 @@ export const SplitAppPickerModal: React.FC<SplitAppPickerModalProps> = ({
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.scrollContent}
             >
-              {onLaunchGacSplit ? (
-                <Pressable
-                  onPress={onLaunchGacSplit}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.gacSplitBannerTitle}
-                  style={({ pressed }) => [
-                    styles.gacBanner,
-                    isCarLayout && styles.gacBannerCar,
-                    {
-                      backgroundColor: theme.surfaceSecondary,
-                      borderColor: theme.accent,
-                      opacity: pressed ? 0.85 : 1,
-                    },
-                  ]}
-                >
-                  <SiteIcon
-                    url={GAC_SPLIT_SHORTCUT_URL}
-                    title="GAC"
-                    size={isCarLayout ? 48 : 40}
-                  />
-                  <View style={styles.gacBannerText}>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.gacBannerTitle,
-                        isCarLayout && styles.gacBannerTitleCar,
-                        { color: theme.text },
-                      ]}
-                    >
-                      {t.gacSplitBannerTitle}
-                    </Text>
-                    <Text
-                      numberOfLines={2}
-                      style={[
-                        styles.gacBannerDesc,
-                        { color: theme.textSecondary },
-                      ]}
-                    >
-                      {t.gacSplitBannerDesc}
-                    </Text>
-                  </View>
-                  <View
-                    style={[
-                      styles.gacBannerBtn,
-                      { backgroundColor: theme.accent },
-                    ]}
-                  >
-                    <Text style={styles.gacBannerBtnText}>
-                      {t.gacSplitActionBtn}
-                    </Text>
-                  </View>
-                </Pressable>
-              ) : null}
+              {onLaunchNavSplit
+                ? renderLaunchBanner(
+                    'https://maps.google.com',
+                    'Google Maps',
+                    t.navSplitBannerTitle,
+                    t.navSplitBannerDesc,
+                    onLaunchNavSplit
+                  )
+                : null}
+
+              {onLaunchGacSplit
+                ? renderLaunchBanner(
+                    GAC_SPLIT_SHORTCUT_URL,
+                    'GAC',
+                    t.gacSplitBannerTitle,
+                    t.gacSplitBannerDesc,
+                    onLaunchGacSplit
+                  )
+                : null}
 
               <Text
                 style={[styles.sectionLabel, { color: theme.textSecondary }]}

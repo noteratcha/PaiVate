@@ -72,6 +72,7 @@ import {
 import { getSiteIconMeta } from '../src/utils/siteIcon.ts';
 import {
   GAC_ANDROID_PACKAGES,
+  NAV_APP_ANDROID_PACKAGES,
   GAC_SPLIT_SHORTCUT_URL,
   isGacSplitShortcutUrl,
 } from '../src/utils/gacSplitHelper.ts';
@@ -597,6 +598,12 @@ describe('withAndroidCompatibility (Android 7–16+ manifest hardening)', () => 
       assert.ok(
         queryPkgs.includes(gacPkg),
         `AndroidManifest <queries> must declare ${gacPkg} for 2-screen split launch`
+      );
+    }
+    for (const navPkg of NAV_APP_ANDROID_PACKAGES) {
+      assert.ok(
+        queryPkgs.includes(navPkg),
+        `AndroidManifest <queries> must declare ${navPkg} for 2-screen nav app launch`
       );
     }
 

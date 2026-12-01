@@ -7,6 +7,9 @@ import {
   GAC_ANDROID_PACKAGES,
   GAC_IOS_APP_STORE_URL,
   GAC_PLAY_STORE_URL,
+  GOOGLE_MAPS_PLAY_STORE_URL,
+  NAV_APP_ANDROID_PACKAGES,
+  WAZE_PLAY_STORE_URL,
 } from '../utils/gacSplitHelper';
 
 interface PaiVateSplitLauncherNative {
@@ -93,6 +96,50 @@ export async function launchGacSplitScreen(t: TranslationStrings): Promise<void>
       text: t.openInSafari,
       onPress: () => {
         void Linking.openURL(GAC_IOS_APP_STORE_URL);
+      },
+    },
+    { text: t.cancel, style: 'cancel' },
+  ]);
+}
+
+/**
+ * Opens the first installed package from `candidates` in the adjacent
+ * Multi-Window pane. Returns `true` when Android accepted the launch.
+ */
+function launchFirstInstalledAdjacent(candidates: readonly string[]): boolean {
+  if (!nativeSplitLauncher) return false;
+  try {
+    const installedPkg = nativeSplitLauncher.findInstalledPackage(candidates);
+    if (!installedPkg) return false;
+    return nativeSplitLauncher.launchAdjacentApp(installedPkg) !== 'not_installed';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Android only: opens the native Google Maps app (or Waze as fallback)
+ * side-by-side with PaiVate, so navigation keeps real voice guidance that the
+ * Google Maps web pane cannot provide. When neither app is installed, offers
+ * 1-tap Google Play links.
+ */
+export function launchNavAppSplitScreen(t: TranslationStrings): void {
+  if (Platform.OS !== 'android') return;
+  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
+  if (launchFirstInstalledAdjacent(NAV_APP_ANDROID_PACKAGES)) return;
+
+  Alert.alert(t.navSplitNotInstalledTitle, t.navSplitNotInstalledDesc, [
+    {
+      text: t.navSplitDownloadMaps,
+      onPress: () => {
+        void Linking.openURL(GOOGLE_MAPS_PLAY_STORE_URL);
+      },
+    },
+    {
+      text: t.navSplitDownloadWaze,
+      onPress: () => {
+        void Linking.openURL(WAZE_PLAY_STORE_URL);
       },
     },
     { text: t.cancel, style: 'cancel' },

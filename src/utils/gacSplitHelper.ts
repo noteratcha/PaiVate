@@ -28,6 +28,23 @@ export const AION_PLAY_STORE_URL =
 export const GAC_IOS_APP_STORE_URL =
   'https://apps.apple.com/th/search?term=GAC%20AION';
 
+/**
+ * Native navigation apps that can be opened side-by-side with PaiVate
+ * (real app = voice guidance, which the Google Maps web pane lacks).
+ * Checked in priority order; every entry must also be listed in the Android
+ * `<queries>` of `plugins/withAndroidCompatibility.js` (Android 11+ visibility).
+ */
+export const NAV_APP_ANDROID_PACKAGES: readonly string[] = [
+  'com.google.android.apps.maps',
+  'com.waze',
+];
+
+export const GOOGLE_MAPS_PLAY_STORE_URL =
+  'https://play.google.com/store/apps/details?id=com.google.android.apps.maps';
+
+export const WAZE_PLAY_STORE_URL =
+  'https://play.google.com/store/apps/details?id=com.waze';
+
 export function isGacSplitShortcutUrl(rawUrl: string): boolean {
   const trimmed = rawUrl.trim().toLowerCase();
   return (

@@ -27,6 +27,7 @@ const QUERY_SCHEMES = [
 
 const QUERY_PACKAGES = [
   'com.google.android.apps.maps',
+  'com.waze',
   'com.gacmotor.trumpchi.intl',
   'com.aionauto.www',
   'br.com.gac.passenger.drivermachine',

@@ -38,7 +38,10 @@ import { TabSwitcherModal } from '../components/TabSwitcherModal';
 import { useCarPlaySync } from '../hooks/useCarPlaySync';
 import { useDailyQuotaTimer } from '../hooks/useDailyQuotaTimer';
 import { getTranslations } from '../i18n/translations';
-import { launchGacSplitScreen } from '../services/gacSplitService';
+import {
+  launchGacSplitScreen,
+  launchNavAppSplitScreen,
+} from '../services/gacSplitService';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import { useHistoryStore } from '../store/useHistoryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -238,6 +241,21 @@ export const MainBrowserScreen: React.FC = () => {
     }
     setSplitPickerPane(null);
     void launchGacSplitScreen(t);
+  }, [quota.isQuotaLocked, setSplitViewEnabled, splitViewEnabled, t]);
+
+  // Native Google Maps / Waze next to PaiVate (Android Multi-Window). Like
+  // GAC, PaiVate's own split closes so the browser keeps a full pane.
+  const handleLaunchNavSplit = useCallback(() => {
+    if (quota.isQuotaLocked) {
+      setSplitPickerPane(null);
+      setPaywallOpen(true);
+      return;
+    }
+    if (splitViewEnabled) {
+      setSplitViewEnabled(false);
+    }
+    setSplitPickerPane(null);
+    launchNavAppSplitScreen(t);
   }, [quota.isQuotaLocked, setSplitViewEnabled, splitViewEnabled, t]);
 
   const handleNavigate = useCallback(
@@ -865,6 +883,9 @@ export const MainBrowserScreen: React.FC = () => {
         onSelectPaneUrl={handleSelectSplitPaneUrl}
         onSwapSides={toggleSplitSwapped}
         onLaunchGacSplit={handleLaunchGacSplit}
+        onLaunchNavSplit={
+          Platform.OS === 'android' ? handleLaunchNavSplit : undefined
+        }
       />
     </SafeAreaView>
   );

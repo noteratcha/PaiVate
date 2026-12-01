@@ -209,6 +209,12 @@ export interface TranslationStrings {
   gacSplitDownloadAion: string;
   gacSplitIosTitle: string;
   gacSplitIosDesc: string;
+  navSplitBannerTitle: string;
+  navSplitBannerDesc: string;
+  navSplitNotInstalledTitle: string;
+  navSplitNotInstalledDesc: string;
+  navSplitDownloadMaps: string;
+  navSplitDownloadWaze: string;
 }
 
 const th: TranslationStrings = {
@@ -412,6 +418,12 @@ const th: TranslationStrings = {
   gacSplitDownloadAion: 'ดาวน์โหลดแอป AION',
   gacSplitIosTitle: 'เปิดแอป GAC / AION',
   gacSplitIosDesc: 'iPhone ไม่รองรับการแบ่ง 2 จอข้ามแอป ต้องการเปิดหน้าแอป GAC / AION บน App Store หรือไม่?',
+  navSplitBannerTitle: 'เปิดแอป Google Maps แบบ 2 จอ',
+  navSplitBannerDesc: 'ใช้แอปแผนที่จริงคู่กับ PaiVate — มีเสียงนำทาง (Google Maps หรือ Waze)',
+  navSplitNotInstalledTitle: 'ไม่พบแอปนำทาง',
+  navSplitNotInstalledDesc: 'ยังไม่ได้ติดตั้งแอป Google Maps หรือ Waze ในเครื่องนี้ ดาวน์โหลดจาก Google Play ได้เลย',
+  navSplitDownloadMaps: 'ดาวน์โหลด Google Maps',
+  navSplitDownloadWaze: 'ดาวน์โหลด Waze',
 };
 
 const en: TranslationStrings = {
@@ -615,6 +627,12 @@ const en: TranslationStrings = {
   gacSplitDownloadAion: 'Get AION App',
   gacSplitIosTitle: 'Open GAC / AION App',
   gacSplitIosDesc: 'iPhone does not support cross-app split screen. Open GAC / AION on the App Store instead?',
+  navSplitBannerTitle: 'Open Google Maps App Side by Side',
+  navSplitBannerDesc: 'Use the real maps app next to PaiVate — with voice guidance (Google Maps or Waze)',
+  navSplitNotInstalledTitle: 'No Navigation App Found',
+  navSplitNotInstalledDesc: 'Google Maps or Waze is not installed on this device. Get it from Google Play.',
+  navSplitDownloadMaps: 'Get Google Maps',
+  navSplitDownloadWaze: 'Get Waze',
 };
 
 const zh: TranslationStrings = {
@@ -818,6 +836,12 @@ const zh: TranslationStrings = {
   gacSplitDownloadAion: '下载 AION 应用',
   gacSplitIosTitle: '打开 GAC / AION 应用',
   gacSplitIosDesc: 'iPhone 不支持跨应用分屏，是否前往 App Store 查看 GAC / AION 应用？',
+  navSplitBannerTitle: '分屏打开 Google 地图应用',
+  navSplitBannerDesc: '在 PaiVate 旁使用真正的地图应用 — 支持语音导航（Google 地图或 Waze）',
+  navSplitNotInstalledTitle: '未找到导航应用',
+  navSplitNotInstalledDesc: '此设备尚未安装 Google 地图或 Waze，可前往 Google Play 下载。',
+  navSplitDownloadMaps: '下载 Google 地图',
+  navSplitDownloadWaze: '下载 Waze',
 };
 
 export function getTranslations(lang: AppLanguage): TranslationStrings {

@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Clock, Columns2, Crown, Plus, Search, ShieldCheck, X } from 'lucide-react-native';
+import { Clock, Columns2, Crown, Plus, ShieldCheck, X } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import {
@@ -61,8 +61,12 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
   const updateSpeedDial = useBookmarksStore((s) => s.updateSpeedDial);
   const removeSpeedDial = useBookmarksStore((s) => s.removeSpeedDial);
 
-  const [query, setQuery] = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
+  // The AddressBar above the home page is the single search / URL field,
+  // so Speed Dial no longer renders a second search box.
+  const [featureCardWidth, setFeatureCardWidth] = useState(0);
+  // Narrow panes (Android multi-window, Split column): stack the CTA under
+  // the text instead of squeezing the description into 4+ lines.
+  const featureCardNarrow = featureCardWidth > 0 && featureCardWidth < 420;
   const [selectedCategory, setSelectedCategory] =
     useState<AppCategoryFilter>('all');
   const [modalVisible, setModalVisible] = useState(false);
@@ -76,13 +80,6 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
     () => filterSpeedDialByCategory(speedDial, selectedCategory),
     [speedDial, selectedCategory]
   );
-
-  const handleSearchSubmit = () => {
-    const trimmed = query.trim();
-    if (!trimmed) return;
-    onNavigate(trimmed);
-    setQuery('');
-  };
 
   const openAddModal = () => {
     setEditingItem(null);
@@ -164,45 +161,16 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
         </Text>
       </View>
 
-      <View
-        style={[
-          styles.searchBox,
-          isCarLayout && styles.searchBoxCar,
-          {
-            backgroundColor: theme.surface,
-            borderColor: searchFocused ? theme.accent : theme.border,
-          },
-          !theme.isDark && styles.softShadow,
-        ]}
-      >
-        <Search size={isCarLayout ? 22 : 18} color={theme.textSecondary} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          onSubmitEditing={handleSearchSubmit}
-          onFocus={() => setSearchFocused(true)}
-          onBlur={() => setSearchFocused(false)}
-          placeholder={t.searchOrEnterUrl}
-          placeholderTextColor={theme.textSecondary}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="go"
-          style={[
-            styles.searchInput,
-            isCarLayout && styles.searchInputCar,
-            { color: theme.text },
-          ]}
-        />
-      </View>
-
       {/* Flagship feature: Split Screen (PaiVate Pro) */}
       <Pressable
         onPress={onToggleSplitView}
         accessibilityRole="button"
         accessibilityLabel={isSplitView ? t.exitSplitView : t.splitView}
+        onLayout={(e) => setFeatureCardWidth(e.nativeEvent.layout.width)}
         style={({ pressed }) => [
           styles.featureCard,
           isCarLayout && styles.featureCardCar,
+          featureCardNarrow && styles.featureCardNarrow,
           {
             backgroundColor: theme.accentSoft,
             borderColor: theme.accent,
@@ -249,6 +217,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
             style={[
               styles.featureButton,
               isCarLayout && styles.featureButtonCar,
+              featureCardNarrow && styles.featureButtonNarrow,
               { backgroundColor: theme.accent },
             ]}
           >
@@ -569,6 +538,13 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     marginBottom: 24,
   },
+  featureCardNarrow: {
+    flexWrap: 'wrap',
+  },
+  featureButtonNarrow: {
+    width: '100%',
+    alignItems: 'center',
+  },
   featureCardCar: {
     padding: 18,
     gap: 18,
@@ -708,28 +684,6 @@ const styles = StyleSheet.create({
   privateDesc: {
     fontSize: 13,
     lineHeight: 18,
-  },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 52,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    paddingHorizontal: 16,
-    gap: 10,
-    marginBottom: 16,
-  },
-  searchBoxCar: {
-    height: 56,
-    borderRadius: 16,
-    paddingHorizontal: 18,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 15,
-  },
-  searchInputCar: {
-    fontSize: 18,
   },
   sectionLabel: {
     fontSize: 16,
