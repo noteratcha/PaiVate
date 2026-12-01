@@ -366,7 +366,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
               <SiteIcon
                 url={item.url}
                 title={item.title}
-                size={isCarLayout ? 40 : 32}
+                size={isCarLayout ? 54 : 42}
                 emptyIconColor={theme.accent}
               />
             </View>

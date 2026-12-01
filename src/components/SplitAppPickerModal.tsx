@@ -361,7 +361,7 @@ export const SplitAppPickerModal: React.FC<SplitAppPickerModalProps> = ({
                         <SiteIcon
                           url={item.url}
                           title={item.title}
-                          size={isCarLayout ? 38 : 30}
+                          size={isCarLayout ? 48 : 38}
                           emptyIconColor={theme.accent}
                         />
                         {isActive ? (

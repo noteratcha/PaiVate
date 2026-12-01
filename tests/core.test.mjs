@@ -664,12 +664,20 @@ describe('appCategories (Speed Dial & Split Picker category filtering & v2 migra
     assert.ok(upgraded.some((i) => i.url.includes('spotify.com')));
     assert.ok(upgraded.some((i) => i.url.includes('waze.com')));
 
-    // Brand icons exist for newly added presets
-    assert.equal(getSiteIconMeta('https://music.youtube.com').label, 'YTM');
-    assert.equal(getSiteIconMeta('https://open.spotify.com').label, 'SP');
-    assert.equal(getSiteIconMeta('https://www.waze.com/live-map').label, 'WZ');
-    assert.equal(getSiteIconMeta('https://www.disneyplus.com').label, 'D+');
-    assert.equal(getSiteIconMeta('https://www.bilibili.tv').label, 'Bi');
-    assert.equal(getSiteIconMeta('https://www.instagram.com').label, 'IG');
+    // Every single built-in preset app resolves to a real multi-color vector SVG logo
+    for (const preset of DEFAULT_CATEGORIZED_SPEED_DIAL) {
+      const meta = getSiteIconMeta(preset.url, preset.title);
+      assert.ok(
+        meta.svgXml && meta.svgXml.startsWith('<svg') && meta.svgXml.endsWith('</svg>'),
+        `Preset ${preset.title} (${preset.url}) must have a real vector SVG logo`
+      );
+    }
+
+    assert.equal(getSiteIconMeta('https://music.youtube.com').brandId, 'ytmusic');
+    assert.equal(getSiteIconMeta('https://open.spotify.com').brandId, 'spotify');
+    assert.equal(getSiteIconMeta('https://www.waze.com/live-map').brandId, 'waze');
+    assert.equal(getSiteIconMeta('https://www.disneyplus.com').brandId, 'disneyplus');
+    assert.equal(getSiteIconMeta('https://www.bilibili.tv').brandId, 'bilibili');
+    assert.equal(getSiteIconMeta('https://www.instagram.com').brandId, 'instagram');
   });
 });

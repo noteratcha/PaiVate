@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Globe, MapPin, Shield } from 'lucide-react-native';
+import { SvgXml } from 'react-native-svg';
+import { Globe, Shield } from 'lucide-react-native';
 import { getSiteIconMeta } from '../utils/siteIcon';
 
 interface SiteIconProps {
@@ -14,11 +15,11 @@ interface SiteIconProps {
 }
 
 /**
- * Privacy-first local site icon badge.
+ * Authentic offline vector brand icon (`SvgXml` via `react-native-svg`) with
+ * clean monogram fallback for unknown custom domains.
  *
- * Renders crisp, instant brand/monogram badges purely on-device without issuing
- * any third-party favicon HTTP requests (zero browsing-history leakage in both
- * Normal and Private modes).
+ * Zero network requests, zero third-party domain leakage, 100% crisp at all
+ * densities on iOS, Android, and Car Screen Mode.
  */
 export const SiteIcon: React.FC<SiteIconProps> = ({
   url,
@@ -29,7 +30,7 @@ export const SiteIcon: React.FC<SiteIconProps> = ({
   privateBackgroundColor = 'rgba(139, 92, 246, 0.18)',
   emptyIconColor = '#64748B',
 }) => {
-  const radius = Math.max(4, Math.round(size * 0.28));
+  const radius = Math.max(4, Math.round(size * 0.24));
 
   if (isPrivate) {
     return (
@@ -54,6 +55,15 @@ export const SiteIcon: React.FC<SiteIconProps> = ({
   }
 
   const meta = getSiteIconMeta(url, title);
+
+  if (meta.svgXml) {
+    return (
+      <View style={{ width: size, height: size }}>
+        <SvgXml xml={meta.svgXml} width={size} height={size} />
+      </View>
+    );
+  }
+
   const fontSize =
     meta.label.length >= 3
       ? Math.max(8, Math.round(size * 0.34))
@@ -73,22 +83,18 @@ export const SiteIcon: React.FC<SiteIconProps> = ({
         },
       ]}
     >
-      {meta.isMaps ? (
-        <MapPin size={Math.round(size * 0.6)} color={meta.textColor} />
-      ) : (
-        <Text
-          numberOfLines={1}
-          style={[
-            styles.label,
-            {
-              color: meta.textColor,
-              fontSize,
-            },
-          ]}
-        >
-          {meta.label}
-        </Text>
-      )}
+      <Text
+        numberOfLines={1}
+        style={[
+          styles.label,
+          {
+            color: meta.textColor,
+            fontSize,
+          },
+        ]}
+      >
+        {meta.label}
+      </Text>
     </View>
   );
 };
