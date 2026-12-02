@@ -47,3 +47,6 @@ Thumbs.db
 .scratch/
 download-site/downloads/*.ipa
 download-site/downloads/*.apk
+
+# Apple CarPlay Developer Guide (copyrighted, ~24 MB) — keep local only
+docs/CarPlay-Developer-Guide.pdf
