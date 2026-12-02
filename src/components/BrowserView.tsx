@@ -55,6 +55,7 @@ import {
 } from '../utils/mediaHelper';
 import { isDownloadableUrl, isExternalScheme } from '../utils/urlHelper';
 import { getUserAgent } from '../utils/userAgents';
+import { openMapsUrlSideBySide } from '../services/gacSplitService';
 
 export interface BrowserViewHandle {
   goBack: () => void;
@@ -336,6 +337,8 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
               {
                 text: t.openGoogleMapsApp,
                 onPress: () => {
+                  // Android: native Maps next to PaiVate (voice guidance).
+                  if (openMapsUrlSideBySide(decision.externalUrl)) return;
                   void Linking.openURL(decision.externalUrl).catch(() => {
                     const retryUrl = decision.fallbackUrl || currentUrl;
                     if (retryUrl && retryUrl !== decision.externalUrl) {

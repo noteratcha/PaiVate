@@ -16,6 +16,7 @@ interface PaiVateSplitLauncherNative {
   findInstalledPackage(candidates: readonly string[]): string | null;
   isInMultiWindow(): boolean;
   launchAdjacentApp(packageName: string): string;
+  launchAdjacentUri(uri: string, packageName: string | null): string;
 }
 
 const nativeSplitLauncher =
@@ -144,4 +145,23 @@ export function launchNavAppSplitScreen(t: TranslationStrings): void {
     },
     { text: t.cancel, style: 'cancel' },
   ]);
+}
+
+/**
+ * Android only: opens a Google Maps URL (route / `google.navigation:` /
+ * `geo:`) in the native Google Maps app in the adjacent Multi-Window pane,
+ * so the user keeps PaiVate (e.g. YouTube) on screen and gets voice
+ * guidance. Returns `false` when not possible (iOS, Expo Go, no handler) so
+ * the caller can fall back to `Linking.openURL`.
+ */
+export function openMapsUrlSideBySide(url: string): boolean {
+  if (Platform.OS !== 'android' || !nativeSplitLauncher) return false;
+  try {
+    return (
+      nativeSplitLauncher.launchAdjacentUri(url, NAV_APP_ANDROID_PACKAGES[0]) ===
+      'launched'
+    );
+  } catch {
+    return false;
+  }
 }

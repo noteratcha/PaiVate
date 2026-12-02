@@ -56,6 +56,7 @@ import {
 } from '../utils/mediaHelper';
 import { isDownloadableUrl, isExternalScheme } from '../utils/urlHelper';
 import { getUserAgent } from '../utils/userAgents';
+import { openMapsUrlSideBySide } from '../services/gacSplitService';
 
 /** Default start page of Pane 1 in Split Screen (user can switch to any web app). */
 export const SPLIT_PRIMARY_URL = DEFAULT_SPLIT_PRIMARY_URL;
@@ -288,6 +289,13 @@ export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
       externalUrl: string,
       fallbackUrl: string | null
     ) => {
+      // Android: native Google Maps opens next to PaiVate with the same
+      // route (voice guidance); PaiVate's own split closes so the other
+      // pane (e.g. YouTube) fills PaiVate's half of the screen.
+      if (openMapsUrlSideBySide(externalUrl)) {
+        onClose();
+        return;
+      }
       void Linking.openURL(externalUrl).catch(() => {
         const retryUrl = fallbackUrl || currentUrlRef.current || url;
         if (retryUrl && retryUrl !== externalUrl) {

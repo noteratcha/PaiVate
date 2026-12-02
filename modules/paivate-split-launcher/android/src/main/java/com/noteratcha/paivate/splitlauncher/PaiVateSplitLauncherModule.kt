@@ -1,7 +1,9 @@
 package com.noteratcha.paivate.splitlauncher
 
 import android.content.Context
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -30,6 +32,35 @@ class PaiVateSplitLauncherModule : Module() {
         return@Function activity.isInMultiWindowMode
       }
       return@Function false
+    }
+
+    // Opens a URI (e.g. a Google Maps route / google.navigation:) in the
+    // adjacent Multi-Window pane, preferring `packageName` when it can handle
+    // it. Used so "Open Google Maps app" keeps PaiVate on screen and the
+    // native app gets the same destination with voice guidance.
+    Function("launchAdjacentUri") { uri: String, packageName: String? ->
+      val pm = context.packageManager
+      val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
+      if (!packageName.isNullOrBlank()) {
+        intent.setPackage(packageName)
+        if (intent.resolveActivity(pm) == null) {
+          intent.setPackage(null)
+        }
+      }
+      if (intent.resolveActivity(pm) == null) {
+        return@Function "not_resolvable"
+      }
+      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+        intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
+      }
+      try {
+        val activity = appContext.currentActivity
+        if (activity != null) activity.startActivity(intent) else context.startActivity(intent)
+      } catch (e: ActivityNotFoundException) {
+        return@Function "not_resolvable"
+      }
+      return@Function "launched"
     }
 
     Function("launchAdjacentApp") { packageName: String ->
