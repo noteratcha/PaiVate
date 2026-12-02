@@ -55,7 +55,11 @@ import {
 } from '../utils/mediaHelper';
 import { isDownloadableUrl, isExternalScheme } from '../utils/urlHelper';
 import { getUserAgent } from '../utils/userAgents';
-import { openMapsUrlSideBySide } from '../services/gacSplitService';
+import {
+  canOpenMapsSideBySide,
+  openMapsUrlSideBySide,
+  SIDE_BY_SIDE_LAUNCH_DELAY_MS,
+} from '../services/gacSplitService';
 
 export interface BrowserViewHandle {
   goBack: () => void;
@@ -337,8 +341,17 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
               {
                 text: t.openGoogleMapsApp,
                 onPress: () => {
-                  // Android: native Maps next to PaiVate (voice guidance).
-                  if (openMapsUrlSideBySide(decision.externalUrl)) return;
+                  // Android: native Maps next to PaiVate (voice guidance),
+                  // launched after the Alert has dismissed (BUG-036).
+                  if (canOpenMapsSideBySide()) {
+                    const externalUrl = decision.externalUrl;
+                    setTimeout(() => {
+                      if (!openMapsUrlSideBySide(externalUrl)) {
+                        void Linking.openURL(externalUrl).catch(() => undefined);
+                      }
+                    }, SIDE_BY_SIDE_LAUNCH_DELAY_MS);
+                    return;
+                  }
                   void Linking.openURL(decision.externalUrl).catch(() => {
                     const retryUrl = decision.fallbackUrl || currentUrl;
                     if (retryUrl && retryUrl !== decision.externalUrl) {

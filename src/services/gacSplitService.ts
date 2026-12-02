@@ -148,6 +148,19 @@ export function launchNavAppSplitScreen(t: TranslationStrings): void {
 }
 
 /**
+ * Delay between dismissing an Alert (and closing PaiVate's own split) and
+ * the adjacent launch. Launching while the AlertDialog still holds window
+ * focus makes Android ignore FLAG_ACTIVITY_LAUNCH_ADJACENT and open the app
+ * full screen (verified on TCL 60R 5G, BUG-036 round 3).
+ */
+export const SIDE_BY_SIDE_LAUNCH_DELAY_MS = 400;
+
+/** True when the native side-by-side launcher can be used (Android release builds). */
+export function canOpenMapsSideBySide(): boolean {
+  return Platform.OS === 'android' && nativeSplitLauncher !== null;
+}
+
+/**
  * Android only: opens a Google Maps URL (route / `google.navigation:` /
  * `geo:`) in the native Google Maps app in the adjacent Multi-Window pane,
  * so the user keeps PaiVate (e.g. YouTube) on screen and gets voice

@@ -56,7 +56,11 @@ import {
 } from '../utils/mediaHelper';
 import { isDownloadableUrl, isExternalScheme } from '../utils/urlHelper';
 import { getUserAgent } from '../utils/userAgents';
-import { openMapsUrlSideBySide } from '../services/gacSplitService';
+import {
+  canOpenMapsSideBySide,
+  openMapsUrlSideBySide,
+  SIDE_BY_SIDE_LAUNCH_DELAY_MS,
+} from '../services/gacSplitService';
 
 /** Default start page of Pane 1 in Split Screen (user can switch to any web app). */
 export const SPLIT_PRIMARY_URL = DEFAULT_SPLIT_PRIMARY_URL;
@@ -292,8 +296,16 @@ export const SplitMapsPane = forwardRef<SplitPaneHandle, SplitMapsPaneProps>(
       // Android: native Google Maps opens next to PaiVate with the same
       // route (voice guidance); PaiVate's own split closes so the other
       // pane (e.g. YouTube) fills PaiVate's half of the screen.
-      if (openMapsUrlSideBySide(externalUrl)) {
+      // Order matters (BUG-036): close PaiVate's split first and let the
+      // Alert finish dismissing, then launch — same order as the working
+      // "Google Maps app 2 screens" picker button.
+      if (canOpenMapsSideBySide()) {
         onClose();
+        setTimeout(() => {
+          if (!openMapsUrlSideBySide(externalUrl)) {
+            void Linking.openURL(externalUrl).catch(() => undefined);
+          }
+        }, SIDE_BY_SIDE_LAUNCH_DELAY_MS);
         return;
       }
       void Linking.openURL(externalUrl).catch(() => {
