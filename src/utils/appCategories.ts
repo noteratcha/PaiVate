@@ -84,44 +84,15 @@ export function filterSpeedDialByCategory<
 }
 
 /**
- * Curated default web apps organized across the 4 primary categories:
- * - Maps & Travel (`maps`)
- * - Music & Video (`video`)
- * - Movies & Series (`streaming`)
- * - Social & Search (`social`)
- *
- * Essential driving/entertainment apps are ordered first so the "All" view and
- * iOS CarPlay top-12 sync remain immediately useful.
+ * Home page apps (owner decision 2026-12-02): video apps only — YouTube,
+ * Netflix, WeTV, iQIYI, Viu. No Maps, GAC or other categories.
  */
 export const DEFAULT_CATEGORIZED_SPEED_DIAL: SpeedDialItem[] = [
-  // Essential top row (Maps/Car + Music/Video + Search)
-  { id: 'sd_googlemaps', title: 'Google Maps', url: 'https://www.google.com/maps', category: 'maps' },
-  { id: 'sd_gac', title: 'GAC (2 จอ)', url: 'paivate://launch-gac-split', category: 'maps' },
   { id: 'sd_youtube', title: 'YouTube', url: 'https://m.youtube.com', category: 'video' },
-  { id: 'sd_ytmusic', title: 'YT Music', url: 'https://music.youtube.com', category: 'video' },
-  { id: 'sd_google', title: 'Google', url: 'https://www.google.com', category: 'social' },
-
-  // Movies & Series (Streaming)
   { id: 'sd_netflix', title: 'Netflix', url: 'https://www.netflix.com', category: 'streaming' },
+  { id: 'sd_wetv', title: 'WeTV', url: 'https://wetv.vip', category: 'streaming' },
   { id: 'sd_iqiyi', title: 'iQIYI', url: 'https://www.iq.com', category: 'streaming' },
   { id: 'sd_viu', title: 'Viu', url: 'https://www.viu.com', category: 'streaming' },
-  { id: 'sd_wetv', title: 'WeTV', url: 'https://wetv.vip', category: 'streaming' },
-  { id: 'sd_hbomax', title: 'HBO Max', url: 'https://www.max.com', category: 'streaming' },
-  { id: 'sd_disneyplus', title: 'Disney+', url: 'https://www.disneyplus.com', category: 'streaming' },
-  { id: 'sd_bilibili', title: 'Bilibili', url: 'https://www.bilibili.tv', category: 'streaming' },
-
-  // Music & Video (continued)
-  { id: 'sd_spotify', title: 'Spotify', url: 'https://open.spotify.com', category: 'video' },
-  { id: 'sd_tiktok', title: 'TikTok', url: 'https://www.tiktok.com', category: 'video' },
-
-  // Maps & Travel (continued)
-  { id: 'sd_waze', title: 'Waze', url: 'https://www.waze.com/live-map', category: 'maps' },
-
-  // Social & Search (continued)
-  { id: 'sd_duckduckgo', title: 'DuckDuckGo', url: 'https://duckduckgo.com', category: 'social' },
-  { id: 'sd_facebook', title: 'Facebook', url: 'https://m.facebook.com', category: 'social' },
-  { id: 'sd_instagram', title: 'Instagram', url: 'https://www.instagram.com', category: 'social' },
-  { id: 'sd_x', title: 'X', url: 'https://x.com', category: 'social' },
 ];
 
 function normalizeShortcutKey(url: string): string {

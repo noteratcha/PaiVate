@@ -159,7 +159,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
   const benefits = [
     t.vipBenefitUnlimited,
-    t.vipBenefitSplit,
+    t.vipBenefitStreaming,
     t.vipBenefitCarMode,
     t.vipBenefitCrossDevice,
   ];

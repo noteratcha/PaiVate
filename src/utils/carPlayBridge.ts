@@ -8,15 +8,12 @@ export interface CarPlayLinkPayload {
 
 export interface CarPlaySyncPayload {
   language: AppLanguage;
-  splitViewEnabled: boolean;
   adBlockerEnabled: boolean;
   speedDial: CarPlayLinkPayload[];
   bookmarks: CarPlayLinkPayload[];
 }
 
-export type CarPlayDeepLinkAction =
-  | { type: 'open_url'; url: string }
-  | { type: 'toggle_split' };
+export type CarPlayDeepLinkAction = { type: 'open_url'; url: string };
 
 const MAX_CARPLAY_ITEMS = 12;
 
@@ -35,14 +32,12 @@ function isHttpUrl(raw: string): boolean {
  */
 export function buildCarPlaySyncPayload(input: {
   language: AppLanguage;
-  splitViewEnabled: boolean;
   adBlockerEnabled: boolean;
   speedDial: readonly SpeedDialItem[];
   bookmarks: readonly Bookmark[];
 }): CarPlaySyncPayload {
   return {
     language: input.language,
-    splitViewEnabled: input.splitViewEnabled,
     adBlockerEnabled: input.adBlockerEnabled,
     speedDial: input.speedDial
       .filter((item) => isHttpUrl(item.url))
@@ -77,13 +72,6 @@ export function parseCarPlayDeepLink(rawUrl: string): CarPlayDeepLinkAction | nu
       const target = parsed.searchParams.get('url')?.trim() ?? '';
       if (!isHttpUrl(target)) return null;
       return { type: 'open_url', url: target };
-    }
-
-    if (parsed.hostname === 'action') {
-      const name = parsed.searchParams.get('name');
-      if (name === 'toggle_split') {
-        return { type: 'toggle_split' };
-      }
     }
 
     return null;

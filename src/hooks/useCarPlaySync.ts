@@ -33,10 +33,8 @@ function getCarPlayNativeModule(): PaiVateCarPlayNativeModule | null {
  */
 export function useCarPlaySync(handlers: {
   onOpenUrl: (url: string) => void;
-  onToggleSplitView: () => void;
 }): void {
   const language = useSettingsStore((s) => s.language);
-  const splitViewEnabled = useSettingsStore((s) => s.splitViewEnabled);
   const adBlockerEnabled = useSettingsStore((s) => s.adBlockerEnabled);
   const speedDial = useBookmarksStore((s) => s.speedDial);
   const bookmarks = useBookmarksStore((s) => s.bookmarks);
@@ -51,7 +49,6 @@ export function useCarPlaySync(handlers: {
 
     const payload = buildCarPlaySyncPayload({
       language,
-      splitViewEnabled,
       adBlockerEnabled,
       speedDial,
       bookmarks,
@@ -62,7 +59,7 @@ export function useCarPlaySync(handlers: {
     } catch {
       // Non-fatal: CarPlay scene falls back to defaults if sync fails
     }
-  }, [language, splitViewEnabled, adBlockerEnabled, speedDial, bookmarks]);
+  }, [language, adBlockerEnabled, speedDial, bookmarks]);
 
   // 2. Listen for `paivate://` deep links triggered from CarPlay templates
   useEffect(() => {
@@ -70,8 +67,6 @@ export function useCarPlaySync(handlers: {
       if (!action) return;
       if (action.type === 'open_url') {
         handlersRef.current.onOpenUrl(action.url);
-      } else if (action.type === 'toggle_split') {
-        handlersRef.current.onToggleSplitView();
       }
     };
 

@@ -1,8 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { DEFAULT_SPLIT_PRIMARY_URL } from '../utils/mapsHelper';
-import { clampSplitRatio, DEFAULT_SPLIT_RATIO } from '../utils/splitRatio';
 import { AppLanguage, AppSettings, SearchEngine, ThemeMode } from '../types';
 
 interface SettingsState extends AppSettings {
@@ -21,10 +19,6 @@ interface SettingsState extends AppSettings {
   setPrivacyBlurEnabled: (enabled: boolean) => void;
   setBackgroundAudioEnabled: (enabled: boolean) => void;
   setCarModeEnabled: (enabled: boolean) => void;
-  setSplitViewEnabled: (enabled: boolean) => void;
-  toggleSplitSwapped: () => void;
-  setSplitRatio: (ratio: number) => void;
-  setSplitPrimaryUrl: (url: string) => void;
   incrementBlockedAds: () => void;
   resetBlockedAds: () => void;
 }
@@ -40,10 +34,6 @@ export const useSettingsStore = create<SettingsState>()(
       privacyBlurEnabled: true,
       backgroundAudioEnabled: true,
       carModeEnabled: false,
-      splitViewEnabled: false,
-      splitSwapped: false,
-      splitRatio: DEFAULT_SPLIT_RATIO,
-      splitPrimaryUrl: DEFAULT_SPLIT_PRIMARY_URL,
       blockedAdsCount: 0,
       hasHydrated: false,
 
@@ -56,15 +46,6 @@ export const useSettingsStore = create<SettingsState>()(
       setBackgroundAudioEnabled: (backgroundAudioEnabled) =>
         set({ backgroundAudioEnabled }),
       setCarModeEnabled: (carModeEnabled) => set({ carModeEnabled }),
-      setSplitViewEnabled: (splitViewEnabled) => set({ splitViewEnabled }),
-      toggleSplitSwapped: () =>
-        set((state) => ({ splitSwapped: !state.splitSwapped })),
-      setSplitRatio: (ratio) => set({ splitRatio: clampSplitRatio(ratio) }),
-      setSplitPrimaryUrl: (url) => {
-        const trimmed = url.trim();
-        if (!trimmed) return;
-        set({ splitPrimaryUrl: trimmed });
-      },
       incrementBlockedAds: () =>
         set((state) => ({ blockedAdsCount: state.blockedAdsCount + 1 })),
       resetBlockedAds: () => set({ blockedAdsCount: 0 }),

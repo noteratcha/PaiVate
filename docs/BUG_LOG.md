@@ -411,7 +411,7 @@
 ### BUG-035 — [Android · Split Screen] YouTube ในจอ 2 หยุดเล่นเอง (เล่นได้ ~5–10 วินาที) และหยุดทันทีตอนกดเข้าโหมดแบ่งจอ
 - **วันที่ / AI:** 2026-12-02 · Claude Code (Opus 5.5) — QA ผ่าน ADB บน TCL 60R 5G (`2026.1202.2007`)
 - **ไฟล์ที่เกี่ยวข้อง:** ยังไม่ระบุ (`src/screens/MainBrowserScreen.tsx`, `src/components/BrowserView.tsx`, `src/components/SplitMapsPane.tsx`, `src/utils/fullscreenHelper.ts` เป็นผู้ต้องสงสัย)
-- **สถานะ:** `Open 🔴`
+- **สถานะ:** `Closed — feature removed` (เจ้าของตัดโหมดแบ่ง 2 จอออกทั้งหมด 2026-12-02, `2026.1203.0000`) · ถ้านำแบ่งจอกลับมา ให้เริ่มจากหลักฐานด้านล่าง
 - **หลักฐาน (จาก `dumpsys audio` + `logcat`):**
   1. **ไม่แบ่งจอ:** YouTube (`m.youtube.com/watch?v=dQw4w9WgXcQ`) เล่นต่อเนื่อง 86 วินาที (21:26:49 → 21:28:15) ✅
   2. **กดเข้าโหมดแบ่งจอระหว่างเล่น:** เสียงหยุดทันที (21:28:15)
@@ -425,7 +425,7 @@
 ### BUG-036 — [Android] "เปิดแอป Google Maps" จากหน้าต่าง Start เปิด Maps **เต็มจอ** แทนที่จะแบ่งจอข้าง PaiVate
 - **วันที่ / AI:** 2026-12-02 · Claude Code (Opus 5.5) — QA บน TCL (`2026.1202.2007`)
 - **ไฟล์ที่เกี่ยวข้อง:** `modules/paivate-split-launcher/android/.../PaiVateSplitLauncherModule.kt` (`launchAdjacentUri`)
-- **สถานะ:** `Needs Retest 🔄` (รอบ 4)
+- **สถานะ:** `Closed — feature removed` (เจ้าของตัด Maps / แบ่ง 2 จอ / GAC ออก 2026-12-02 ก่อนได้ทดสอบรอบ 4 · native module `paivate-split-launcher` ถูกลบ)
 - **อาการ & สาเหตุ:** Maps เปิดพร้อมเส้นทางเดิมและเสียงนำทางถูกต้อง (`USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` เล่น 21:24:12) แต่เต็มจอ · `launchAdjacentUri` ใส่แค่ `NEW_TASK | LAUNCH_ADJACENT` → Android ใช้ task เดิมของ Maps (t78 ที่เปิดไว้ก่อน) แล้วดึงขึ้นมาเต็มจอ · ส่วน `launchAdjacentApp` (ปุ่ม "แอป Google Maps 2 จอ") ที่ใส่ `MULTIPLE_TASK` ด้วยเปิดข้างกันได้จริง
 - **วิธีที่แก้ไขไปแล้ว:**
   1. [รอบ 1 — Failed ❌ `2026.1202.2133`] เพิ่ม `FLAG_ACTIVITY_MULTIPLE_TASK` → ทดสอบบน TCL ยังเต็มจอ (`dumpsys activity`: Task #78 ของ Maps `mode=fullscreen`) · Maps เป็น single-task จึงไม่สร้าง task ใหม่ และ VIEW intent ผ่านตัวรับลิงก์ (dispatcher) ที่เปิดหน้าแผนที่ต่อโดยไม่ส่ง `LAUNCH_ADJACENT`

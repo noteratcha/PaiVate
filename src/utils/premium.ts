@@ -3,7 +3,7 @@
  *
  * Confirmed business rules:
  * - Free users: 1 hour (3,600s) of active app usage per day (resets at local midnight).
- * - VIP users: Unlimited usage across the whole app (Split Screen, Car Mode, etc.).
+ * - VIP users: Unlimited usage across the whole app (video apps, Car Mode, etc.).
  * - 4 paid plans:
  *   - Weekly:   ฿79  / week  (Google Play Subscription `paivate_vip` -> `weekly-base`)
  *   - Monthly:  ฿199 / month (Google Play Subscription `paivate_vip` -> `monthly-base`)
@@ -15,7 +15,7 @@
  * in Settings to test the 1-hour limit, 5-minute warning, and 4-tier Paywall live.
  */
 
-export type PremiumFeature = 'splitScreen' | 'unlimitedDailyUsage';
+export type PremiumFeature = 'unlimitedDailyUsage';
 
 export type VipPlan = 'free' | 'weekly' | 'monthly' | 'yearly' | 'lifetime';
 export type PaidVipPlan = Exclude<VipPlan, 'free'>;
@@ -119,7 +119,6 @@ export const VIP_PLAN_CATALOG: readonly VipPlanCatalogItem[] = [
 ] as const;
 
 const PREMIUM_FEATURES: ReadonlySet<PremiumFeature> = new Set<PremiumFeature>([
-  'splitScreen',
   'unlimitedDailyUsage',
 ]);
 

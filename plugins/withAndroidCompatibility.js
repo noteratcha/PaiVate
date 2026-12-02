@@ -25,13 +25,9 @@ const QUERY_SCHEMES = [
   'line',
 ];
 
-const QUERY_PACKAGES = [
-  'com.google.android.apps.maps',
-  'com.waze',
-  'com.gacmotor.trumpchi.intl',
-  'com.aionauto.www',
-  'br.com.gac.passenger.drivermachine',
-];
+// Package visibility for side-by-side launching was removed with Split
+// Screen / Maps / GAC (owner decision 2026-12-02).
+const QUERY_PACKAGES = [];
 
 const OPTIONAL_FEATURES = [
   'android.hardware.location',

@@ -196,7 +196,7 @@ export const useBookmarksStore = create<BookmarksState>()(
     {
       name: 'paivate-bookmarks-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 3,
+      version: 4,
       migrate: (persistedState, version) => {
         const state = (persistedState ?? {}) as Partial<BookmarksState>;
         let nextSpeedDial = state.speedDial;
@@ -205,6 +205,11 @@ export const useBookmarksStore = create<BookmarksState>()(
         }
         if (version < 3) {
           nextSpeedDial = upgradeSpeedDialToCategorized(nextSpeedDial);
+        }
+        // v4 (owner decision 2026-12-02): the home page shows only the video
+        // apps — replace any stored list (drops Maps, GAC and the rest).
+        if (version < 4) {
+          nextSpeedDial = DEFAULT_SPEED_DIAL.map((item) => ({ ...item }));
         }
         return {
           ...state,

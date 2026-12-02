@@ -12,7 +12,6 @@ private struct CarPlayLinkItem: Codable {
 
 private struct CarPlaySyncPayload: Codable {
   let language: String
-  let splitViewEnabled: Bool
   let adBlockerEnabled: Bool
   let speedDial: [CarPlayLinkItem]
   let bookmarks: [CarPlayLinkItem]
@@ -92,12 +91,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     return CarPlaySyncPayload(
       language: "th",
-      splitViewEnabled: false,
       adBlockerEnabled: true,
       speedDial: [
         CarPlayLinkItem(id: "sd_youtube", title: "YouTube", url: "https://m.youtube.com"),
-        CarPlayLinkItem(id: "sd_googlemaps", title: "Google Maps", url: "https://www.google.com/maps"),
-        CarPlayLinkItem(id: "sd_google", title: "Google", url: "https://www.google.com"),
+        CarPlayLinkItem(id: "sd_netflix", title: "Netflix", url: "https://www.netflix.com"),
+        CarPlayLinkItem(id: "sd_wetv", title: "WeTV", url: "https://wetv.vip"),
+        CarPlayLinkItem(id: "sd_iqiyi", title: "iQIYI", url: "https://www.iq.com"),
+        CarPlayLinkItem(id: "sd_viu", title: "Viu", url: "https://www.viu.com"),
       ],
       bookmarks: []
     )
@@ -174,19 +174,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       sectionIndexTitle: nil
     )
 
-    let splitItem = CPListItem(
-      text: tr(lang, th: "สลับโหมดแบ่ง 2 จอ (Split Screen)", en: "Toggle Split Screen", zh: "切换分屏模式"),
-      detailText: payload.splitViewEnabled
-        ? tr(lang, th: "สถานะ: เปิดอยู่ · แตะเพื่อปิด", en: "Active · tap to disable", zh: "已开启 · 点击关闭")
-        : tr(lang, th: "สถานะ: ปิดอยู่ · แตะเพื่อเปิดบน iPhone", en: "Off · tap to enable on iPhone", zh: "已关闭 · 点击在 iPhone 上开启"),
-      image: UIImage(systemName: "rectangle.split.2x1")
-    )
-    splitItem.handler = { [weak self] _, completion in
-      self?.openDeepLink(actionPath: "action", queryItems: [URLQueryItem(name: "name", value: "toggle_split")])
-      completion()
-    }
-
-    var quickItems: [CPListItem] = [splitItem]
+    var quickItems: [CPListItem] = []
 
     if isAudioEntitlement {
       let nowPlayingItem = CPListItem(
@@ -261,12 +249,6 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     let lang = payload.language
     return [
       CPInformationItem(
-        title: tr(lang, th: "แบ่ง 2 จอ (Split Screen)", en: "Split Screen", zh: "分屏模式"),
-        detail: payload.splitViewEnabled
-          ? tr(lang, th: "เปิดใช้งานอยู่", en: "Enabled", zh: "已开启")
-          : tr(lang, th: "ปิดอยู่", en: "Off", zh: "已关闭")
-      ),
-      CPInformationItem(
         title: tr(lang, th: "บล็อกโฆษณา", en: "Ad Blocker", zh: "广告拦截"),
         detail: payload.adBlockerEnabled
           ? tr(lang, th: "เปิดใช้งาน", en: "Enabled", zh: "已开启")
@@ -286,18 +268,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
   private func buildStatusTemplate(payload: CarPlaySyncPayload) -> CPInformationTemplate {
     let lang = payload.language
-    let toggleAction = CPTextButton(
-      title: tr(lang, th: "สลับโหมด 2 จอ", en: "Toggle Split Screen", zh: "切换分屏模式"),
-      textStyle: .confirm
-    ) { [weak self] _ in
-      self?.openDeepLink(actionPath: "action", queryItems: [URLQueryItem(name: "name", value: "toggle_split")])
-    }
-
     let template = CPInformationTemplate(
       title: "PaiVate",
       layout: .leading,
       items: buildStatusItems(payload: payload),
-      actions: [toggleAction]
+      actions: []
     )
     template.tabTitle = tr(lang, th: "สถานะ", en: "Status", zh: "状态")
     template.tabImage = UIImage(systemName: "car.fill")

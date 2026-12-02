@@ -70,12 +70,6 @@ export interface AppSettings {
   privacyBlurEnabled: boolean;
   backgroundAudioEnabled: boolean;
   carModeEnabled: boolean;
-  splitViewEnabled: boolean;
-  splitSwapped: boolean;
-  /** Fraction (0.25–0.75) of the split area given to the primary pane. */
-  splitRatio: number;
-  /** URL loaded in Split Screen Pane 1 (persisted for Normal mode). */
-  splitPrimaryUrl: string;
 }
 
 export interface ThemePalette {

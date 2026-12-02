@@ -15,7 +15,6 @@ import {
   SCROLL_DETECTION_INJECTED_JS,
   shouldBlockRequest,
 } from '../src/utils/adBlockRules.ts';
-import { clampSplitRatio, DEFAULT_SPLIT_RATIO } from '../src/utils/splitRatio.ts';
 import { MAX_MOUNTED_TABS, updateMountedTabPool } from '../src/utils/tabPool.ts';
 import {
   buildFindInPageJS,
@@ -71,15 +70,7 @@ import {
 } from '../src/utils/dailyQuota.ts';
 import { getSiteIconMeta } from '../src/utils/siteIcon.ts';
 import {
-  GAC_ANDROID_PACKAGES,
-  NAV_APP_ANDROID_PACKAGES,
-  GAC_SPLIT_SHORTCUT_URL,
-  isGacSplitShortcutUrl,
-} from '../src/utils/gacSplitHelper.ts';
-import {
-  CORE_APP_CATEGORIES,
   DEFAULT_CATEGORIZED_SPEED_DIAL,
-  filterSpeedDialByCategory,
   inferAppCategory,
   upgradeSpeedDialToCategorized,
 } from '../src/utils/appCategories.ts';
@@ -165,17 +156,6 @@ describe('adBlockRules', () => {
     assert.equal(shouldBlockRequest('https://paivate.vercel.app/'), false);
     assert.equal(shouldBlockRequest('tel:12345'), false);
     assert.equal(shouldBlockRequest('not a url'), false);
-  });
-});
-
-describe('splitRatio', () => {
-  it('clamps values to [0.25, 0.75] and falls back on non-finite numbers', () => {
-    assert.equal(DEFAULT_SPLIT_RATIO, 0.6);
-    assert.equal(clampSplitRatio(0.5), 0.5);
-    assert.equal(clampSplitRatio(0.1), 0.25);
-    assert.equal(clampSplitRatio(0.95), 0.75);
-    assert.equal(clampSplitRatio(Number.NaN), DEFAULT_SPLIT_RATIO);
-    assert.equal(clampSplitRatio(Number.POSITIVE_INFINITY), DEFAULT_SPLIT_RATIO);
   });
 });
 
@@ -284,7 +264,6 @@ describe('carPlayBridge (sync payload & deep link security)', () => {
 
     const payload = buildCarPlaySyncPayload({
       language: 'th',
-      splitViewEnabled: true,
       adBlockerEnabled: true,
       speedDial,
       bookmarks: [
@@ -316,10 +295,8 @@ describe('carPlayBridge (sync payload & deep link security)', () => {
       parseCarPlayDeepLink('paivate://open?url=https%3A%2F%2Fm.youtube.com%2Fwatch%3Fv%3D1'),
       { type: 'open_url', url: 'https://m.youtube.com/watch?v=1' }
     );
-    assert.deepEqual(
-      parseCarPlayDeepLink('paivate://action?name=toggle_split'),
-      { type: 'toggle_split' }
-    );
+    // Split Screen was removed: the old toggle action is no longer accepted.
+    assert.equal(parseCarPlayDeepLink('paivate://action?name=toggle_split'), null);
     assert.equal(parseCarPlayDeepLink('paivate://open?url=javascript:alert(1)'), null);
     assert.equal(parseCarPlayDeepLink('paivate://open?url=tel:0812345678'), null);
     assert.equal(parseCarPlayDeepLink('https://example.com'), null);
@@ -592,20 +569,10 @@ describe('withAndroidCompatibility (Android 7–16+ manifest hardening)', () => 
     assert.ok(querySchemes.includes('tel'));
     assert.ok(querySchemes.includes('line'));
 
-    const queryPkgs = manifest.queries[0].package.map((p) => p.$['android:name']);
-    assert.ok(queryPkgs.includes('com.google.android.apps.maps'));
-    for (const gacPkg of GAC_ANDROID_PACKAGES) {
-      assert.ok(
-        queryPkgs.includes(gacPkg),
-        `AndroidManifest <queries> must declare ${gacPkg} for 2-screen split launch`
-      );
-    }
-    for (const navPkg of NAV_APP_ANDROID_PACKAGES) {
-      assert.ok(
-        queryPkgs.includes(navPkg),
-        `AndroidManifest <queries> must declare ${navPkg} for 2-screen nav app launch`
-      );
-    }
+    // No package visibility any more (Split Screen / Maps / GAC removed).
+    const queryPkgs = (manifest.queries[0].package ?? []).map((p) => p.$['android:name']);
+    assert.ok(!queryPkgs.includes('com.gacmotor.trumpchi.intl'));
+    assert.ok(!queryPkgs.includes('com.waze'));
 
     const features = new Map(
       manifest['uses-feature'].map((f) => [f.$['android:name'], f.$['android:required']])
@@ -639,50 +606,21 @@ describe('app version consistency (app.json & package.json)', () => {
   });
 });
 
-describe('appCategories (Speed Dial & Split Picker category filtering & v2 migration)', () => {
-  it('classifies URLs into maps, video, streaming, social, and other accurately', () => {
-    assert.equal(inferAppCategory('https://www.google.com/maps'), 'maps');
-    assert.equal(inferAppCategory('https://www.waze.com/live-map'), 'maps');
+describe('appCategories (home page = video apps only)', () => {
+  it('classifies URLs into video and streaming categories', () => {
     assert.equal(inferAppCategory('https://m.youtube.com'), 'video');
-    assert.equal(inferAppCategory('https://music.youtube.com'), 'video');
-    assert.equal(inferAppCategory('https://open.spotify.com'), 'video');
-    assert.equal(inferAppCategory('https://www.tiktok.com'), 'video');
     assert.equal(inferAppCategory('https://www.netflix.com'), 'streaming');
-    assert.equal(inferAppCategory('https://www.disneyplus.com'), 'streaming');
-    assert.equal(inferAppCategory('https://www.bilibili.tv'), 'streaming');
-    assert.equal(inferAppCategory('https://www.google.com'), 'social');
-    assert.equal(inferAppCategory('https://www.instagram.com'), 'social');
-    assert.equal(inferAppCategory('https://x.com'), 'social');
+    assert.equal(inferAppCategory('https://wetv.vip'), 'streaming');
+    assert.equal(inferAppCategory('https://www.iq.com'), 'streaming');
+    assert.equal(inferAppCategory('https://www.viu.com'), 'streaming');
     assert.equal(inferAppCategory('https://my-custom-intranet.local'), 'other');
   });
 
-  it('populates all 4 core categories and upgrades existing v1 Speed Dial non-destructively', () => {
-    for (const cat of CORE_APP_CATEGORIES) {
-      const items = filterSpeedDialByCategory(DEFAULT_CATEGORIZED_SPEED_DIAL, cat);
-      assert.ok(items.length >= 2, `Category ${cat} should have at least 2 preset apps`);
-    }
-
-    const customUserList = [
-      { id: 'u1', title: 'My Company', url: 'https://company.example.com' },
-      { id: 'sd_youtube', title: 'YouTube Custom', url: 'https://m.youtube.com' },
-    ];
-    const upgraded = upgradeSpeedDialToCategorized(customUserList);
-    // Preserves custom shortcut first with inferred category 'other'
-    assert.equal(upgraded[0].id, 'u1');
-    assert.equal(upgraded[0].category, 'other');
-    // Preserves user's customized YouTube title without duplicating YouTube
-    assert.equal(upgraded[1].title, 'YouTube Custom');
-    assert.equal(upgraded[1].category, 'video');
-    assert.equal(
-      upgraded.filter((i) => i.url.includes('m.youtube.com')).length,
-      1
+  it('ships exactly YouTube, Netflix, WeTV, iQIYI and Viu with real SVG logos', () => {
+    assert.deepEqual(
+      DEFAULT_CATEGORIZED_SPEED_DIAL.map((item) => item.title),
+      ['YouTube', 'Netflix', 'WeTV', 'iQIYI', 'Viu']
     );
-    // Appends missing presets such as Disney+, Spotify, Waze
-    assert.ok(upgraded.some((i) => i.url.includes('disneyplus.com')));
-    assert.ok(upgraded.some((i) => i.url.includes('spotify.com')));
-    assert.ok(upgraded.some((i) => i.url.includes('waze.com')));
-
-    // Every single built-in preset app resolves to a real multi-color vector SVG logo
     for (const preset of DEFAULT_CATEGORIZED_SPEED_DIAL) {
       const meta = getSiteIconMeta(preset.url, preset.title);
       assert.ok(
@@ -690,25 +628,18 @@ describe('appCategories (Speed Dial & Split Picker category filtering & v2 migra
         `Preset ${preset.title} (${preset.url}) must have a real vector SVG logo`
       );
     }
-
-    assert.equal(getSiteIconMeta('https://music.youtube.com').brandId, 'ytmusic');
-    assert.equal(getSiteIconMeta('https://open.spotify.com').brandId, 'spotify');
-    assert.equal(getSiteIconMeta('https://www.waze.com/live-map').brandId, 'waze');
-    assert.equal(getSiteIconMeta('https://www.disneyplus.com').brandId, 'disneyplus');
-    assert.equal(getSiteIconMeta('https://www.bilibili.tv').brandId, 'bilibili');
-    assert.equal(getSiteIconMeta('https://www.instagram.com').brandId, 'instagram');
-    assert.equal(getSiteIconMeta(GAC_SPLIT_SHORTCUT_URL).brandId, 'gac');
+    assert.ok(!DEFAULT_CATEGORIZED_SPEED_DIAL.some((i) => /maps|gac|waze/i.test(i.url)));
   });
 
-  it('recognizes GAC 2-screen shortcut URLs and includes GAC in Maps & Travel presets', () => {
-    assert.equal(isGacSplitShortcutUrl(GAC_SPLIT_SHORTCUT_URL), true);
-    assert.equal(isGacSplitShortcutUrl('PAIVATE://LAUNCH-GAC-SPLIT'), true);
-    assert.equal(isGacSplitShortcutUrl('https://www.google.com'), false);
-    assert.equal(inferAppCategory(GAC_SPLIT_SHORTCUT_URL), 'maps');
-    assert.ok(
-      DEFAULT_CATEGORIZED_SPEED_DIAL.some(
-        (item) => item.url === GAC_SPLIT_SHORTCUT_URL && item.category === 'maps'
-      )
-    );
+  it('legacy upgrade keeps custom items and adds only the video presets', () => {
+    const upgraded = upgradeSpeedDialToCategorized([
+      { id: 'u1', title: 'My Company', url: 'https://company.example.com' },
+      { id: 'sd_youtube', title: 'YouTube Custom', url: 'https://m.youtube.com' },
+    ]);
+    assert.equal(upgraded[0].id, 'u1');
+    assert.equal(upgraded[1].title, 'YouTube Custom');
+    assert.equal(upgraded.filter((i) => i.url.includes('m.youtube.com')).length, 1);
+    assert.ok(upgraded.some((i) => i.url.includes('netflix.com')));
+    assert.ok(!upgraded.some((i) => i.url.includes('waze.com')));
   });
 });

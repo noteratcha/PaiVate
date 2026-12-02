@@ -2,7 +2,7 @@
   "expo": {
     "name": "PaiVate",
     "slug": "paivate",
-    "version": "2026.1202.2314",
+    "version": "2026.1203.0000",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -10,22 +10,20 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.noteratcha.paivate",
-      "buildNumber": "17",
+      "buildNumber": "18",
       "infoPlist": {
         "NSFaceIDUsageDescription": "PaiVate uses Face ID to lock and protect your browsing privacy.",
-        "NSLocationWhenInUseUsageDescription": "PaiVate uses your location so maps (e.g. Google Maps in Split Screen) can show where you are.",
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": ["audio"]
       }
     },
     "android": {
       "package": "com.noteratcha.paivate",
-      "versionCode": 17,
-      "permissions": [
-        "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION"
-      ],
+      "versionCode": 18,
+      "permissions": [],
       "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"

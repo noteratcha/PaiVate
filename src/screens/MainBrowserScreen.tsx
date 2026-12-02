@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BackHandler,
-  LayoutChangeEvent,
   Platform,
   Pressable,
   Share,
@@ -28,28 +27,15 @@ import { PageMenuModal } from '../components/PageMenuModal';
 import { PaywallModal } from '../components/PaywallModal';
 import { SiteInfoModal } from '../components/SiteInfoModal';
 import { SpeedDial } from '../components/SpeedDial';
-import {
-  SplitAppPickerModal,
-  SplitTargetPane,
-} from '../components/SplitAppPickerModal';
-import { SplitDivider } from '../components/SplitDivider';
-import { SplitMapsPane, SplitPaneHandle } from '../components/SplitMapsPane';
 import { TabSwitcherModal } from '../components/TabSwitcherModal';
 import { useCarPlaySync } from '../hooks/useCarPlaySync';
 import { useDailyQuotaTimer } from '../hooks/useDailyQuotaTimer';
 import { getTranslations } from '../i18n/translations';
-import {
-  launchGacSplitScreen,
-  launchNavAppSplitScreen,
-} from '../services/gacSplitService';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import { useHistoryStore } from '../store/useHistoryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useTabsStore } from '../store/useTabsStore';
 import { resolveTheme } from '../theme/colors';
-import { isGacSplitShortcutUrl } from '../utils/gacSplitHelper';
-import { DEFAULT_SPLIT_PRIMARY_URL } from '../utils/mapsHelper';
-import { clampSplitRatio } from '../utils/splitRatio';
 import { updateMountedTabPool } from '../utils/tabPool';
 import { resolveInputToUrl } from '../utils/urlHelper';
 import { BookmarksScreen } from './BookmarksScreen';
@@ -60,7 +46,6 @@ export const MainBrowserScreen: React.FC = () => {
   const systemScheme = useColorScheme();
   const { width, height } = useWindowDimensions();
   const browserRefs = useRef<Map<string, BrowserViewHandle>>(new Map());
-  const splitPaneRef = useRef<SplitPaneHandle | null>(null);
 
   // Stores
   const tabs = useTabsStore((s) => s.tabs);
@@ -85,30 +70,6 @@ export const MainBrowserScreen: React.FC = () => {
   const blockedAdsCount = useSettingsStore((s) => s.blockedAdsCount);
   const incrementBlockedAds = useSettingsStore((s) => s.incrementBlockedAds);
   const isCarLayout = carModeEnabled || (width >= 720 && width > height);
-  const splitViewEnabled = useSettingsStore((s) => s.splitViewEnabled);
-  const splitSwapped = useSettingsStore((s) => s.splitSwapped);
-  const setSplitViewEnabled = useSettingsStore((s) => s.setSplitViewEnabled);
-  const toggleSplitSwapped = useSettingsStore((s) => s.toggleSplitSwapped);
-  const splitRatio = useSettingsStore((s) => s.splitRatio);
-  const setSplitRatio = useSettingsStore((s) => s.setSplitRatio);
-  const splitPrimaryUrl = useSettingsStore((s) => s.splitPrimaryUrl);
-  const setSplitPrimaryUrl = useSettingsStore((s) => s.setSplitPrimaryUrl);
-  // Private Mode Screen 1 URL stays strictly in RAM (never persisted, wiped on Quick Burn).
-  const [privateSplitPrimaryUrl, setPrivateSplitPrimaryUrl] = useState<
-    string | null
-  >(null);
-  const [splitPrimaryLiveUrl, setSplitPrimaryLiveUrl] = useState<string>(
-    splitPrimaryUrl || DEFAULT_SPLIT_PRIMARY_URL
-  );
-  const [splitPrimaryCanGoBack, setSplitPrimaryCanGoBack] = useState(false);
-  const [splitPrimaryFullscreen, setSplitPrimaryFullscreen] = useState(false);
-  const [splitPickerPane, setSplitPickerPane] =
-    useState<SplitTargetPane | null>(null);
-  // Live ratio while the divider is being dragged; persisted on release.
-  const [dragSplitRatio, setDragSplitRatio] = useState<number | null>(null);
-  const [splitContainer, setSplitContainer] = useState({ width: 0, height: 0 });
-  const effectiveSplitRatio = clampSplitRatio(dragSplitRatio ?? splitRatio);
-  const isLandscape = width > height;
 
   const bookmarks = useBookmarksStore((s) => s.bookmarks);
   const addBookmark = useBookmarksStore((s) => s.addBookmark);
@@ -137,21 +98,11 @@ export const MainBrowserScreen: React.FC = () => {
   const [findMatch, setFindMatch] = useState({ current: 0, total: 0 });
   // Recently used tabs kept mounted so switching back preserves scroll & state.
   const [mountedTabIds, setMountedTabIds] = useState<string[]>([]);
-  // Site video "fullscreen" contained to the secondary pane (Split Screen).
-  const [paneFullscreen, setPaneFullscreen] = useState(false);
 
   const activeTab = useMemo(
     () => tabs.find((tab) => tab.id === activeTabId) ?? tabs[0],
     [tabs, activeTabId]
   );
-
-  const effectiveSplitPrimaryUrl = activeTab.isPrivate
-    ? privateSplitPrimaryUrl || DEFAULT_SPLIT_PRIMARY_URL
-    : splitPrimaryUrl || DEFAULT_SPLIT_PRIMARY_URL;
-
-  useEffect(() => {
-    setSplitPrimaryLiveUrl(effectiveSplitPrimaryUrl);
-  }, [effectiveSplitPrimaryUrl]);
 
   // Derived synchronously so closed or Quick-Burned tabs unmount immediately.
   const effectiveMountedTabIds = useMemo(
@@ -211,59 +162,21 @@ export const MainBrowserScreen: React.FC = () => {
   const t = useMemo(() => getTranslations(language), [language]);
 
   useEffect(() => {
-    setPaneFullscreen(false);
     setFindVisible(false);
     setFindQuery('');
     setFindMatch({ current: 0, total: 0 });
     setSiteInfoVisible(false);
   }, [activeTab.id]);
 
-  // Contained fullscreen only exists while a page is shown in Split Screen;
-  // never let a stale flag hide the bars elsewhere (BUG-016).
-  const paneFullscreenActive =
-    paneFullscreen && splitViewEnabled && Boolean(activeTab.url);
-  const barsShown =
-    (barsVisible || !activeTab.url || findVisible) && !paneFullscreenActive;
+  const barsShown = barsVisible || !activeTab.url || findVisible;
 
   const isCurrentPageBookmarked = useMemo(
     () => Boolean(activeTab.url) && bookmarks.some((b) => b.url === activeTab.url),
     [bookmarks, activeTab.url]
   );
 
-  const handleLaunchGacSplit = useCallback(() => {
-    if (quota.isQuotaLocked) {
-      setSplitPickerPane(null);
-      setPaywallOpen(true);
-      return;
-    }
-    if (splitViewEnabled) {
-      setSplitViewEnabled(false);
-    }
-    setSplitPickerPane(null);
-    void launchGacSplitScreen(t);
-  }, [quota.isQuotaLocked, setSplitViewEnabled, splitViewEnabled, t]);
-
-  // Native Google Maps / Waze next to PaiVate (Android Multi-Window). Like
-  // GAC, PaiVate's own split closes so the browser keeps a full pane.
-  const handleLaunchNavSplit = useCallback(() => {
-    if (quota.isQuotaLocked) {
-      setSplitPickerPane(null);
-      setPaywallOpen(true);
-      return;
-    }
-    if (splitViewEnabled) {
-      setSplitViewEnabled(false);
-    }
-    setSplitPickerPane(null);
-    launchNavAppSplitScreen(t);
-  }, [quota.isQuotaLocked, setSplitViewEnabled, splitViewEnabled, t]);
-
   const handleNavigate = useCallback(
     (rawInput: string) => {
-      if (isGacSplitShortcutUrl(rawInput)) {
-        handleLaunchGacSplit();
-        return;
-      }
       const resolvedUrl = resolveInputToUrl(rawInput, searchEngine);
       if (!resolvedUrl) return;
       if (findVisible) {
@@ -280,7 +193,6 @@ export const MainBrowserScreen: React.FC = () => {
       activeTab.id,
       closeFindInPage,
       findVisible,
-      handleLaunchGacSplit,
       searchEngine,
       updateTab,
     ]
@@ -306,14 +218,6 @@ export const MainBrowserScreen: React.FC = () => {
     },
     [activeTab.id]
   );
-
-  useEffect(() => {
-    if (!splitViewEnabled || !activeTab.url) setPaneFullscreen(false);
-    if (!splitViewEnabled) {
-      setSplitPrimaryFullscreen(false);
-      setSplitPickerPane(null);
-    }
-  }, [splitViewEnabled, activeTab.url]);
 
   // WebView callbacks are attributed to the tab that EMITTED them (BUG-014):
   // the tab is looked up fresh in the store, so a late event from a tab that
@@ -357,15 +261,6 @@ export const MainBrowserScreen: React.FC = () => {
     [updateTab]
   );
 
-  const handlePseudoFullscreenChange = useCallback(
-    (source: BrowserEventSource, active: boolean) => {
-      // Only the tab currently on screen may hide/show the bars.
-      if (source.tabId !== activeTab.id) return;
-      setPaneFullscreen(active);
-    },
-    [activeTab.id]
-  );
-
   const handleScrollDirection = useCallback((direction: 'up' | 'down') => {
     setBarsVisible(direction === 'up');
   }, []);
@@ -399,19 +294,6 @@ export const MainBrowserScreen: React.FC = () => {
     removeBookmarkByUrl,
   ]);
 
-  const handleToggleSplitView = useCallback(() => {
-    if (splitViewEnabled) {
-      setSplitViewEnabled(false);
-      return;
-    }
-    if (quota.isQuotaLocked) {
-      setPaywallOpen(true);
-      return;
-    }
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setSplitViewEnabled(true);
-  }, [quota.isQuotaLocked, setSplitViewEnabled, splitViewEnabled]);
-
   // CarPlay taps always route into a Normal tab (never Private Mode).
   const handleCarPlayOpenUrl = useCallback(
     (url: string) => {
@@ -438,66 +320,45 @@ export const MainBrowserScreen: React.FC = () => {
 
   useCarPlaySync({
     onOpenUrl: handleCarPlayOpenUrl,
-    onToggleSplitView: handleToggleSplitView,
   });
 
-  const handleSelectSplitPaneUrl = useCallback(
-    (pane: SplitTargetPane, rawInput: string) => {
-      if (isGacSplitShortcutUrl(rawInput)) {
-        handleLaunchGacSplit();
-        return;
-      }
-      const resolvedUrl = resolveInputToUrl(rawInput, searchEngine);
-      if (!resolvedUrl) return;
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      if (pane === 1) {
-        if (activeTab.isPrivate) {
-          setPrivateSplitPrimaryUrl(resolvedUrl);
-        } else {
-          setSplitPrimaryUrl(resolvedUrl);
-        }
-        setSplitPrimaryLiveUrl(resolvedUrl);
-        setSplitPrimaryFullscreen(false);
-        return;
-      }
-      handleNavigate(resolvedUrl);
-    },
-    [
-      activeTab.isPrivate,
-      handleLaunchGacSplit,
-      handleNavigate,
-      searchEngine,
-      setSplitPrimaryUrl,
-    ]
-  );
+  // Home = Speed Dial with the video apps (clears the current page).
+  const handleGoHome = useCallback(() => {
+    if (findVisible) closeFindInPage();
+    setBarsVisible(true);
+    if (!activeTab.url) return;
+    updateTab(activeTab.id, {
+      url: '',
+      title: activeTab.isPrivate ? t.privateTab : t.newTab,
+      canGoBack: false,
+      canGoForward: false,
+      isLoading: false,
+      progress: 0,
+    });
+  }, [
+    activeTab.id,
+    activeTab.isPrivate,
+    activeTab.url,
+    closeFindInPage,
+    findVisible,
+    t.newTab,
+    t.privateTab,
+    updateTab,
+  ]);
 
-  // Android hardware / gesture Back button: exit fullscreen -> close Find bar ->
-  // WebView goBack() -> Pane 1 goBack() -> return to Speed Dial -> OS exit.
+  // Android hardware / gesture Back button: close Find bar -> WebView
+  // goBack() -> return to Speed Dial -> OS exit.
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
-        if (paneFullscreenActive) {
-          getActiveBrowser()?.exitFullscreen();
-          setPaneFullscreen(false);
-          return true;
-        }
-        if (splitViewEnabled && splitPrimaryFullscreen) {
-          splitPaneRef.current?.exitFullscreen();
-          setSplitPrimaryFullscreen(false);
-          return true;
-        }
         if (findVisible) {
           closeFindInPage();
           return true;
         }
         if (activeTab.url && activeTab.canGoBack) {
           getActiveBrowser()?.goBack();
-          return true;
-        }
-        if (splitViewEnabled && splitPrimaryCanGoBack) {
-          splitPaneRef.current?.goBack();
           return true;
         }
         if (activeTab.url) {
@@ -524,10 +385,6 @@ export const MainBrowserScreen: React.FC = () => {
     closeFindInPage,
     findVisible,
     getActiveBrowser,
-    paneFullscreenActive,
-    splitPrimaryCanGoBack,
-    splitPrimaryFullscreen,
-    splitViewEnabled,
     t.newTab,
     t.privateTab,
     updateTab,
@@ -540,21 +397,14 @@ export const MainBrowserScreen: React.FC = () => {
         browserRefs.current.get(tab.id)?.clearCache();
       }
     }
-    if (activeTab.isPrivate) {
-      splitPaneRef.current?.clearCache();
-    }
     quickBurnPrivateTabs();
-    setPrivateSplitPrimaryUrl(null);
-    setSplitPrimaryFullscreen(false);
     setFindVisible(false);
     setFindQuery('');
     setFindMatch({ current: 0, total: 0 });
     setSiteInfoVisible(false);
     setBarsVisible(true);
-  }, [activeTab.isPrivate, quickBurnPrivateTabs]);
+  }, [quickBurnPrivateTabs]);
 
-  // In Split Screen the bars live inside the secondary column so the map
-  // pane gets the full screen height.
   const addressBar = (
     <>
       <AddressBar
@@ -576,7 +426,7 @@ export const MainBrowserScreen: React.FC = () => {
         }}
       />
       <FindInPageBar
-        visible={findVisible && Boolean(activeTab.url) && !paneFullscreenActive}
+        visible={findVisible && Boolean(activeTab.url)}
         query={findQuery}
         currentMatch={findMatch.current}
         totalMatches={findMatch.total}
@@ -593,16 +443,14 @@ export const MainBrowserScreen: React.FC = () => {
 
   const bottomToolbar = (
     <BottomToolbar
-      isSplitView={splitViewEnabled}
+      isHome={!activeTab.url}
       tabCount={currentModeTabCount}
       isPrivate={activeTab.isPrivate}
       isCarLayout={isCarLayout}
-      compact={splitViewEnabled}
       visible
       theme={theme}
       t={t}
-      onToggleSplitView={handleToggleSplitView}
-      onOpenSplitPicker={() => setSplitPickerPane(2)}
+      onGoHome={handleGoHome}
       onOpenTabs={() => setTabsModalVisible(true)}
       onOpenMenu={() => setMenuVisible(true)}
     />
@@ -648,128 +496,54 @@ export const MainBrowserScreen: React.FC = () => {
         </View>
       ) : null}
 
-      {splitViewEnabled ? null : addressBar}
+      {addressBar}
 
-      <View
-        style={[
-          styles.content,
-          splitViewEnabled && {
-            flexDirection: isLandscape
-              ? splitSwapped
-                ? 'row-reverse'
-                : 'row'
-              : splitSwapped
-                ? 'column-reverse'
-                : 'column',
-          },
-          { backgroundColor: theme.background },
-        ]}
-        onLayout={(event: LayoutChangeEvent) => {
-          const { width: w, height: h } = event.nativeEvent.layout;
-          setSplitContainer({ width: w, height: h });
-        }}
-      >
-        {splitViewEnabled ? (
-          <>
-            <View style={{ flex: effectiveSplitRatio }}>
-              <SplitMapsPane
-                ref={splitPaneRef}
-                url={effectiveSplitPrimaryUrl}
-                isPrivate={activeTab.isPrivate}
-                privateBurnCounter={privateBurnCounter}
+      <View style={[styles.content, { backgroundColor: theme.background }]}>
+        {mountedTabs.map((tab) => {
+          const isActive = tab.id === activeTab.id && Boolean(activeTab.url);
+          return (
+            <View
+              key={tab.id}
+              pointerEvents={isActive ? 'auto' : 'none'}
+              style={
+                isActive ? styles.mountedPaneActive : styles.mountedPaneHidden
+              }
+            >
+              <BrowserView
+                ref={(handle) => setBrowserRef(tab.id, handle)}
+                tab={tab}
                 adBlockerEnabled={adBlockerEnabled}
                 backgroundAudioEnabled={backgroundAudioEnabled}
-                isCarLayout={isCarLayout}
+                privateBurnCounter={privateBurnCounter}
                 theme={theme}
                 t={t}
-                onUrlChange={setSplitPrimaryLiveUrl}
-                onCanGoBackChange={setSplitPrimaryCanGoBack}
-                onPseudoFullscreenChange={setSplitPrimaryFullscreen}
+                onNavigationChange={handleNavigationChange}
+                onLoadProgress={handleLoadProgress}
+                onScrollDirection={isActive ? handleScrollDirection : NOOP_SCROLL}
                 onAdBlocked={incrementBlockedAds}
-                onOpenAppPicker={() => setSplitPickerPane(1)}
-                onSwapSides={toggleSplitSwapped}
-                onClose={() => setSplitViewEnabled(false)}
+                onFindInPageResult={handleFindInPageResult}
               />
             </View>
-            <SplitDivider
-              isHorizontal={isLandscape}
-              containerSize={isLandscape ? splitContainer.width : splitContainer.height}
-              ratio={effectiveSplitRatio}
-              inverted={splitSwapped}
+          );
+        })}
+        {activeTab.url ? null : (
+          <View style={styles.mountedPaneActive}>
+            <SpeedDial
+              isPrivate={activeTab.isPrivate}
               isCarLayout={isCarLayout}
+              showQuotaBanner={quota.paywallActive && !quota.isPremium}
+              remainingQuotaSeconds={quota.remainingSeconds}
+              language={language}
               theme={theme}
-              accessibilityLabel={t.splitDividerLabel}
-              onRatioChange={setDragSplitRatio}
-              onRatioCommit={(ratio) => {
-                setSplitRatio(ratio);
-                setDragSplitRatio(null);
-              }}
+              t={t}
+              onNavigate={handleNavigate}
+              onOpenPaywall={() => setPaywallOpen(true)}
             />
-          </>
-        ) : null}
-        <View
-          style={
-            splitViewEnabled ? { flex: 1 - effectiveSplitRatio } : styles.content
-          }
-        >
-          {splitViewEnabled ? addressBar : null}
-          <View style={styles.content}>
-            {mountedTabs.map((tab) => {
-              const isActive = tab.id === activeTab.id && Boolean(activeTab.url);
-              return (
-                <View
-                  key={tab.id}
-                  pointerEvents={isActive ? 'auto' : 'none'}
-                  style={
-                    isActive
-                      ? styles.mountedPaneActive
-                      : styles.mountedPaneHidden
-                  }
-                >
-                  <BrowserView
-                    ref={(handle) => setBrowserRef(tab.id, handle)}
-                    tab={tab}
-                    adBlockerEnabled={adBlockerEnabled}
-                    backgroundAudioEnabled={backgroundAudioEnabled}
-                    privateBurnCounter={privateBurnCounter}
-                    theme={theme}
-                    t={t}
-                    onNavigationChange={handleNavigationChange}
-                    onLoadProgress={handleLoadProgress}
-                    onScrollDirection={
-                      isActive ? handleScrollDirection : NOOP_SCROLL
-                    }
-                    onAdBlocked={incrementBlockedAds}
-                    containFullscreen={isActive && splitViewEnabled}
-                    onPseudoFullscreenChange={handlePseudoFullscreenChange}
-                    onFindInPageResult={handleFindInPageResult}
-                  />
-                </View>
-              );
-            })}
-            {activeTab.url ? null : (
-              <View style={styles.mountedPaneActive}>
-                <SpeedDial
-                  isPrivate={activeTab.isPrivate}
-                  isCarLayout={isCarLayout}
-                  isSplitView={splitViewEnabled}
-                  showQuotaBanner={quota.paywallActive && !quota.isPremium}
-                  remainingQuotaSeconds={quota.remainingSeconds}
-                  language={language}
-                  theme={theme}
-                  t={t}
-                  onNavigate={handleNavigate}
-                  onToggleSplitView={handleToggleSplitView}
-                  onOpenPaywall={() => setPaywallOpen(true)}
-                />
-              </View>
-            )}
           </View>
-          {splitViewEnabled ? bottomToolbar : null}
-        </View>
+        )}
       </View>
 
-      {splitViewEnabled ? null : bottomToolbar}
+      {bottomToolbar}
 
       <TabSwitcherModal
         visible={tabsModalVisible}
@@ -797,12 +571,9 @@ export const MainBrowserScreen: React.FC = () => {
         hasUrl={Boolean(activeTab.url)}
         isBookmarked={isCurrentPageBookmarked}
         isDesktopMode={activeTab.isDesktopMode}
-        isSplitView={splitViewEnabled}
         theme={theme}
         t={t}
         onClose={() => setMenuVisible(false)}
-        onToggleSplitView={handleToggleSplitView}
-        onOpenSplitPicker={() => setSplitPickerPane(1)}
         onShare={() => void handleShare()}
         onToggleBookmark={handleToggleBookmark}
         onToggleDesktopMode={() => toggleDesktopMode(activeTab.id)}
@@ -869,23 +640,6 @@ export const MainBrowserScreen: React.FC = () => {
           setPaywallOpen(false);
           setSettingsVisible(true);
         }}
-      />
-
-      <SplitAppPickerModal
-        visible={splitPickerPane !== null}
-        initialPane={splitPickerPane ?? 1}
-        pane1Url={splitPrimaryLiveUrl}
-        pane2Url={activeTab.url}
-        isCarLayout={isCarLayout}
-        theme={theme}
-        t={t}
-        onClose={() => setSplitPickerPane(null)}
-        onSelectPaneUrl={handleSelectSplitPaneUrl}
-        onSwapSides={toggleSplitSwapped}
-        onLaunchGacSplit={handleLaunchGacSplit}
-        onLaunchNavSplit={
-          Platform.OS === 'android' ? handleLaunchNavSplit : undefined
-        }
       />
     </SafeAreaView>
   );

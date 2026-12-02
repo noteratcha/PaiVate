@@ -6,8 +6,6 @@ import {
   BookmarkCheck,
   ChevronRight,
   Clock,
-  Columns2,
-  LayoutGrid,
   Monitor,
   RotateCw,
   Search,
@@ -24,12 +22,9 @@ interface PageMenuModalProps {
   hasUrl: boolean;
   isBookmarked: boolean;
   isDesktopMode: boolean;
-  isSplitView: boolean;
   theme: ThemePalette;
   t: TranslationStrings;
   onClose: () => void;
-  onToggleSplitView: () => void;
-  onOpenSplitPicker?: () => void;
   onShare: () => void;
   onToggleBookmark: () => void;
   onToggleDesktopMode: () => void;
@@ -47,12 +42,9 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
   hasUrl,
   isBookmarked,
   isDesktopMode,
-  isSplitView,
   theme,
   t,
   onClose,
-  onToggleSplitView,
-  onOpenSplitPicker,
   onShare,
   onToggleBookmark,
   onToggleDesktopMode,
@@ -222,34 +214,6 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
               })}
             </View>
           ) : null}
-
-          <View
-            style={[styles.group, { backgroundColor: theme.surfaceSecondary }]}
-          >
-            {renderRow(
-              Columns2,
-              isSplitView ? t.exitSplitView : t.splitView,
-              () => {
-                onToggleSplitView();
-                onClose();
-              },
-              { active: isSplitView }
-            )}
-            {isSplitView && onOpenSplitPicker ? (
-              <>
-                {divider('split-divider')}
-                {renderRow(
-                  LayoutGrid,
-                  t.chooseSplitApp,
-                  () => {
-                    onClose();
-                    onOpenSplitPicker();
-                  },
-                  { showChevron: true }
-                )}
-              </>
-            ) : null}
-          </View>
 
           <View
             style={[styles.group, { backgroundColor: theme.surfaceSecondary }]}

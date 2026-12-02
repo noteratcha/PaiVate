@@ -55,11 +55,6 @@ import {
 } from '../utils/mediaHelper';
 import { isDownloadableUrl, isExternalScheme } from '../utils/urlHelper';
 import { getUserAgent } from '../utils/userAgents';
-import {
-  canOpenMapsSideBySide,
-  openMapsUrlSideBySide,
-  SIDE_BY_SIDE_LAUNCH_DELAY_MS,
-} from '../services/gacSplitService';
 
 export interface BrowserViewHandle {
   goBack: () => void;
@@ -90,9 +85,13 @@ interface BrowserViewProps {
   onLoadProgress: (source: BrowserEventSource, progress: number) => void;
   onScrollDirection: (direction: 'up' | 'down') => void;
   onAdBlocked: () => void;
-  /** Split Screen: keep site fullscreen (e.g. YouTube) inside this pane. */
-  containFullscreen: boolean;
-  onPseudoFullscreenChange: (source: BrowserEventSource, active: boolean) => void;
+  /**
+   * Keep site fullscreen (e.g. YouTube) inside this view instead of the
+   * native player. Was used by Split Screen (removed 2026-12-02); off by
+   * default, which also disables the Google Maps hand-off flow below.
+   */
+  containFullscreen?: boolean;
+  onPseudoFullscreenChange?: (source: BrowserEventSource, active: boolean) => void;
   onFindInPageResult?: (
     source: BrowserEventSource,
     current: number,
@@ -174,8 +173,8 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
       onLoadProgress,
       onScrollDirection,
       onAdBlocked,
-      containFullscreen,
-      onPseudoFullscreenChange,
+      containFullscreen = false,
+      onPseudoFullscreenChange = NOOP_PSEUDO_FULLSCREEN,
       onFindInPageResult,
     },
     ref
@@ -341,17 +340,6 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
               {
                 text: t.openGoogleMapsApp,
                 onPress: () => {
-                  // Android: native Maps next to PaiVate (voice guidance),
-                  // launched after the Alert has dismissed (BUG-036).
-                  if (canOpenMapsSideBySide()) {
-                    const externalUrl = decision.externalUrl;
-                    setTimeout(() => {
-                      if (!openMapsUrlSideBySide(externalUrl)) {
-                        void Linking.openURL(externalUrl).catch(() => undefined);
-                      }
-                    }, SIDE_BY_SIDE_LAUNCH_DELAY_MS);
-                    return;
-                  }
                   void Linking.openURL(decision.externalUrl).catch(() => {
                     const retryUrl = decision.fallbackUrl || currentUrl;
                     if (retryUrl && retryUrl !== decision.externalUrl) {
@@ -527,9 +515,9 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
           mediaPlaybackRequiresUserAction={!backgroundAudioEnabled}
           mixedContentMode="compatibility"
           javaScriptEnabled
-          geolocationEnabled={
-            !tab.isPrivate && containFullscreen && isGoogleMapsUrl(tab.url)
-          }
+          // No location access: the Maps Split Screen pane that needed it
+          // was removed (2026-12-02).
+          geolocationEnabled={false}
           domStorageEnabled={!tab.isPrivate}
           setSupportMultipleWindows={false}
           injectedJavaScriptBeforeContentLoaded={beforeContentJS}
@@ -616,3 +604,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+
+function NOOP_PSEUDO_FULLSCREEN(): void {
+  // Split Screen removed: nothing listens for contained fullscreen.
+}

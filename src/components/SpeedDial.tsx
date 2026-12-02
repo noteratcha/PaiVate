@@ -1,150 +1,45 @@
-import React, { useMemo, useState } from 'react';
-import {
-  Alert,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { Clock, Columns2, Crown, Plus, ShieldCheck, X } from 'lucide-react-native';
+import React from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Clock, Crown, ShieldCheck } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
-import {
-  AppCategory,
-  AppCategoryFilter,
-  AppLanguage,
-  SpeedDialItem,
-  ThemePalette,
-} from '../types';
-import {
-  ALL_APP_CATEGORIES,
-  filterSpeedDialByCategory,
-  inferAppCategory,
-  resolveItemCategory,
-} from '../utils/appCategories';
+import { AppLanguage, ThemePalette } from '../types';
 import { formatRemainingQuotaWithPrefix } from '../utils/dailyQuota';
-import { CategoryPillsBar, getCategoryLabel } from './CategoryPillsBar';
 import { SiteIcon } from './SiteIcon';
 
 interface SpeedDialProps {
   isPrivate: boolean;
   isCarLayout?: boolean;
-  isSplitView: boolean;
   showQuotaBanner?: boolean;
   remainingQuotaSeconds?: number;
   language?: AppLanguage;
   theme: ThemePalette;
   t: TranslationStrings;
   onNavigate: (input: string) => void;
-  onToggleSplitView: () => void;
   onOpenPaywall?: () => void;
 }
 
+/**
+ * Home page: the fixed set of video apps (YouTube, Netflix, WeTV, iQIYI,
+ * Viu). Owner decision 2026-12-02 — no Split Screen, Maps or GAC.
+ */
 export const SpeedDial: React.FC<SpeedDialProps> = ({
   isPrivate,
   isCarLayout = false,
-  isSplitView,
   showQuotaBanner = false,
   remainingQuotaSeconds = 3600,
   language = 'th',
   theme,
   t,
   onNavigate,
-  onToggleSplitView,
   onOpenPaywall,
 }) => {
   const speedDial = useBookmarksStore((s) => s.speedDial);
-  const addSpeedDial = useBookmarksStore((s) => s.addSpeedDial);
-  const updateSpeedDial = useBookmarksStore((s) => s.updateSpeedDial);
-  const removeSpeedDial = useBookmarksStore((s) => s.removeSpeedDial);
-
-  // The AddressBar above the home page is the single search / URL field,
-  // so Speed Dial no longer renders a second search box.
-  const [featureCardWidth, setFeatureCardWidth] = useState(0);
-  // Narrow panes (Android multi-window, Split column): stack the CTA under
-  // the text instead of squeezing the description into 4+ lines.
-  const featureCardNarrow = featureCardWidth > 0 && featureCardWidth < 420;
-  const [selectedCategory, setSelectedCategory] =
-    useState<AppCategoryFilter>('all');
-  const [modalVisible, setModalVisible] = useState(false);
-  const [editingItem, setEditingItem] = useState<SpeedDialItem | null>(null);
-  const [titleInput, setTitleInput] = useState('');
-  const [urlInput, setUrlInput] = useState('');
-  const [categoryInput, setCategoryInput] = useState<AppCategory>('other');
-  const [categoryManuallyChosen, setCategoryManuallyChosen] = useState(false);
-
-  const filteredSpeedDial = useMemo(
-    () => filterSpeedDialByCategory(speedDial, selectedCategory),
-    [speedDial, selectedCategory]
-  );
-
-  const openAddModal = () => {
-    setEditingItem(null);
-    setTitleInput('');
-    setUrlInput('');
-    if (selectedCategory !== 'all') {
-      setCategoryInput(selectedCategory);
-      setCategoryManuallyChosen(true);
-    } else {
-      setCategoryInput('other');
-      setCategoryManuallyChosen(false);
-    }
-    setModalVisible(true);
-  };
-
-  const openEditModal = (item: SpeedDialItem) => {
-    setEditingItem(item);
-    setTitleInput(item.title);
-    setUrlInput(item.url);
-    setCategoryInput(resolveItemCategory(item));
-    setCategoryManuallyChosen(true);
-    setModalVisible(true);
-  };
-
-  const handleUrlInputChange = (text: string) => {
-    setUrlInput(text);
-    if (!categoryManuallyChosen) {
-      const normalized = /^https?:\/\//i.test(text.trim())
-        ? text.trim()
-        : text.trim()
-          ? `https://${text.trim()}`
-          : '';
-      setCategoryInput(inferAppCategory(normalized));
-    }
-  };
-
-  const handleLongPress = (item: SpeedDialItem) => {
-    Alert.alert(item.title, item.url, [
-      { text: t.edit, onPress: () => openEditModal(item) },
-      {
-        text: t.delete,
-        style: 'destructive',
-        onPress: () => removeSpeedDial(item.id),
-      },
-      { text: t.cancel, style: 'cancel' },
-    ]);
-  };
-
-  const handleSaveShortcut = () => {
-    if (!urlInput.trim()) return;
-    if (editingItem) {
-      updateSpeedDial(editingItem.id, titleInput, urlInput, categoryInput);
-    } else {
-      addSpeedDial(titleInput, urlInput, categoryInput);
-    }
-    setModalVisible(false);
-  };
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: theme.background }]}
-      contentContainerStyle={[
-        styles.content,
-        isCarLayout && styles.contentCar,
-      ]}
+      contentContainerStyle={[styles.content, isCarLayout && styles.contentCar]}
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.brandHeader}>
@@ -160,78 +55,6 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
           {t.appName}
         </Text>
       </View>
-
-      {/* Flagship feature: Split Screen (PaiVate Pro) */}
-      <Pressable
-        onPress={onToggleSplitView}
-        accessibilityRole="button"
-        accessibilityLabel={isSplitView ? t.exitSplitView : t.splitView}
-        onLayout={(e) => setFeatureCardWidth(e.nativeEvent.layout.width)}
-        style={({ pressed }) => [
-          styles.featureCard,
-          isCarLayout && styles.featureCardCar,
-          featureCardNarrow && styles.featureCardNarrow,
-          {
-            backgroundColor: theme.accentSoft,
-            borderColor: theme.accent,
-            opacity: pressed ? 0.85 : 1,
-          },
-        ]}
-      >
-        <View
-          style={[
-            styles.featureIcon,
-            isCarLayout && styles.featureIconCar,
-            { backgroundColor: theme.accent },
-          ]}
-        >
-          <Columns2 size={isCarLayout ? 30 : 24} color="#FFFFFF" />
-        </View>
-        <View style={styles.featureText}>
-          <View style={styles.featureTitleRow}>
-            <Text
-              style={[
-                styles.featureTitle,
-                isCarLayout && styles.featureTitleCar,
-                { color: theme.text },
-              ]}
-            >
-              {t.splitFeatureTitle}
-            </Text>
-            <View style={[styles.proBadge, { backgroundColor: theme.accent }]}>
-              <Text style={styles.proBadgeText}>{t.proBadge}</Text>
-            </View>
-          </View>
-          <Text
-            style={[
-              styles.featureDesc,
-              isCarLayout && styles.featureDescCar,
-              { color: theme.textSecondary },
-            ]}
-          >
-            {isSplitView ? t.splitFeatureActive : t.splitFeatureDesc}
-          </Text>
-        </View>
-        {isSplitView ? null : (
-          <View
-            style={[
-              styles.featureButton,
-              isCarLayout && styles.featureButtonCar,
-              featureCardNarrow && styles.featureButtonNarrow,
-              { backgroundColor: theme.accent },
-            ]}
-          >
-            <Text
-              style={[
-                styles.featureButtonText,
-                isCarLayout && styles.featureButtonTextCar,
-              ]}
-            >
-              {t.splitFeatureStart}
-            </Text>
-          </View>
-        )}
-      </Pressable>
 
       {showQuotaBanner && onOpenPaywall ? (
         <Pressable
@@ -281,10 +104,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
         <View
           style={[
             styles.privateCard,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.accent,
-            },
+            { backgroundColor: theme.surface, borderColor: theme.accent },
           ]}
         >
           <ShieldCheck size={22} color={theme.accent} />
@@ -299,31 +119,21 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
         </View>
       ) : null}
 
-      <Text style={[styles.sectionLabel, isCarLayout && styles.sectionLabelCar, { color: theme.text }]}>
+      <Text
+        style={[
+          styles.sectionLabel,
+          isCarLayout && styles.sectionLabelCar,
+          { color: theme.text },
+        ]}
+      >
         {t.speedDialTitle}
       </Text>
 
-      <CategoryPillsBar
-        items={speedDial}
-        selected={selectedCategory}
-        isCarLayout={isCarLayout}
-        theme={theme}
-        t={t}
-        onSelect={setSelectedCategory}
-      />
-
-      {filteredSpeedDial.length === 0 ? (
-        <Text style={[styles.emptyCategoryHint, { color: theme.textSecondary }]}>
-          {t.emptyCategoryShortcuts}
-        </Text>
-      ) : null}
-
       <View style={[styles.grid, isCarLayout && styles.gridCar]}>
-        {filteredSpeedDial.map((item) => (
+        {speedDial.map((item) => (
           <Pressable
             key={item.id}
             onPress={() => onNavigate(item.url)}
-            onLongPress={() => handleLongPress(item)}
             accessibilityRole="button"
             accessibilityLabel={item.title}
             style={({ pressed }) => [
@@ -336,10 +146,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
               style={[
                 styles.tileIconBox,
                 isCarLayout && styles.tileIconBoxCar,
-                {
-                  backgroundColor: theme.surface,
-                  borderColor: theme.border,
-                },
+                { backgroundColor: theme.surface, borderColor: theme.border },
                 !theme.isDark && styles.softShadow,
               ]}
             >
@@ -362,258 +169,12 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
             </Text>
           </Pressable>
         ))}
-
-        <Pressable
-          onPress={openAddModal}
-          accessibilityRole="button"
-          accessibilityLabel={t.addShortcut}
-          style={({ pressed }) => [
-            styles.tile,
-            isCarLayout && styles.tileCar,
-            pressed && styles.tilePressed,
-          ]}
-        >
-          <View
-            style={[
-              styles.tileIconBox,
-              isCarLayout && styles.tileIconBoxCar,
-              {
-                backgroundColor: theme.surfaceSecondary,
-                borderColor: theme.border,
-                borderStyle: 'dashed',
-              },
-            ]}
-          >
-            <Plus size={isCarLayout ? 28 : 22} color={theme.textSecondary} />
-          </View>
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.tileTitle,
-              isCarLayout && styles.tileTitleCar,
-              { color: theme.textSecondary },
-            ]}
-          >
-            {t.addShortcut}
-          </Text>
-        </Pressable>
       </View>
-
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setModalVisible(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View
-            style={[
-              styles.modalCard,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: theme.text }]}>
-                {editingItem ? t.editShortcut : t.addShortcut}
-              </Text>
-              <Pressable onPress={() => setModalVisible(false)} hitSlop={8}>
-                <X size={20} color={theme.textSecondary} />
-              </Pressable>
-            </View>
-
-            <TextInput
-              value={titleInput}
-              onChangeText={setTitleInput}
-              placeholder={t.shortcutTitle}
-              placeholderTextColor={theme.textSecondary}
-              style={[
-                styles.modalInput,
-                {
-                  backgroundColor: theme.surfaceSecondary,
-                  color: theme.text,
-                },
-              ]}
-            />
-
-            <TextInput
-              value={urlInput}
-              onChangeText={handleUrlInputChange}
-              placeholder={t.shortcutUrl}
-              placeholderTextColor={theme.textSecondary}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              style={[
-                styles.modalInput,
-                {
-                  backgroundColor: theme.surfaceSecondary,
-                  color: theme.text,
-                },
-              ]}
-            />
-
-            <Text style={[styles.modalCategoryLabel, { color: theme.textSecondary }]}>
-              {t.shortcutCategory}
-            </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.modalCategoryRow}
-            >
-              {ALL_APP_CATEGORIES.map((cat) => {
-                const active = cat === categoryInput;
-                return (
-                  <Pressable
-                    key={cat}
-                    onPress={() => {
-                      setCategoryInput(cat);
-                      setCategoryManuallyChosen(true);
-                    }}
-                    style={[
-                      styles.modalCategoryChip,
-                      {
-                        backgroundColor: active
-                          ? theme.accent
-                          : theme.surfaceSecondary,
-                        borderColor: active ? theme.accent : theme.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.modalCategoryChipText,
-                        { color: active ? '#FFFFFF' : theme.text },
-                      ]}
-                    >
-                      {getCategoryLabel(cat, t)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-
-            <View style={styles.modalActions}>
-              <Pressable
-                onPress={() => setModalVisible(false)}
-                style={({ pressed }) => [
-                  styles.modalBtn,
-                  { backgroundColor: theme.surfaceSecondary, opacity: pressed ? 0.75 : 1 },
-                ]}
-              >
-                <Text style={[styles.modalBtnText, { color: theme.text }]}>
-                  {t.cancel}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={handleSaveShortcut}
-                disabled={!urlInput.trim()}
-                style={({ pressed }) => [
-                  styles.modalBtn,
-                  {
-                    backgroundColor: theme.accent,
-                    opacity: !urlInput.trim() ? 0.45 : pressed ? 0.8 : 1,
-                  },
-                ]}
-              >
-                <Text style={[styles.modalBtnText, { color: '#FFFFFF' }]}>
-                  {t.save}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  featureCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    padding: 14,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    marginBottom: 24,
-  },
-  featureCardNarrow: {
-    flexWrap: 'wrap',
-  },
-  featureButtonNarrow: {
-    width: '100%',
-    alignItems: 'center',
-  },
-  featureCardCar: {
-    padding: 18,
-    gap: 18,
-    borderRadius: 22,
-  },
-  featureIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  featureIconCar: {
-    width: 60,
-    height: 60,
-    borderRadius: 18,
-  },
-  featureText: {
-    flex: 1,
-    gap: 4,
-  },
-  featureTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  featureTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  featureTitleCar: {
-    fontSize: 21,
-  },
-  proBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  proBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-  },
-  featureDesc: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  featureDescCar: {
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  featureButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 12,
-  },
-  featureButtonCar: {
-    paddingHorizontal: 20,
-    paddingVertical: 13,
-  },
-  featureButtonText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  featureButtonTextCar: {
-    fontSize: 17,
-  },
   container: {
     flex: 1,
   },
@@ -694,10 +255,6 @@ const styles = StyleSheet.create({
   sectionLabelCar: {
     fontSize: 19,
   },
-  emptyCategoryHint: {
-    fontSize: 13,
-    marginBottom: 12,
-  },
   // Exact 4-column grid: each tile is 25% wide with inner padding, so
   // columns line up on every screen width (no percentage + gap drift).
   grid: {
@@ -748,73 +305,6 @@ const styles = StyleSheet.create({
   tileTitleCar: {
     fontSize: 14,
     fontWeight: '600',
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 460,
-    alignSelf: 'center',
-    borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 20,
-    gap: 12,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  modalTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  modalInput: {
-    height: 48,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    fontSize: 15,
-  },
-  modalCategoryLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  modalCategoryRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingVertical: 2,
-  },
-  modalCategoryChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  modalCategoryChipText: {
-    fontSize: 12.5,
-    fontWeight: '600',
-  },
-  modalActions: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 8,
-  },
-  modalBtn: {
-    flex: 1,
-    height: 46,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
   },
   quotaBanner: {
     flexDirection: 'row',

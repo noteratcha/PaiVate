@@ -22,25 +22,12 @@ export interface TranslationStrings {
   open: string;
   // Speed Dial & Categorized Apps
   speedDialTitle: string;
-  addShortcut: string;
-  editShortcut: string;
-  shortcutTitle: string;
-  shortcutUrl: string;
-  shortcutCategory: string;
-  categoryAll: string;
-  categoryMaps: string;
-  categoryVideo: string;
-  categoryStreaming: string;
-  categorySocial: string;
-  categoryOther: string;
-  emptyCategoryShortcuts: string;
   privateModeBannerTitle: string;
   privateModeBannerDesc: string;
   // Menu
   menu: string;
-  toolbarSplit: string;
+  toolbarHome: string;
   toolbarTabs: string;
-  toolbarApps: string;
   quickBookmark: string;
   quickBookmarked: string;
   quickDesktop: string;
@@ -105,31 +92,10 @@ export interface TranslationStrings {
   backgroundAudioDesc: string;
   carMode: string;
   carModeDesc: string;
-  splitView: string;
-  exitSplitView: string;
-  swapSplitSides: string;
-  splitDividerLabel: string;
-  splitFeatureTitle: string;
-  splitFeatureDesc: string;
-  splitFeatureStart: string;
-  splitFeatureActive: string;
-  proBadge: string;
-  premiumRequiredTitle: string;
-  premiumRequiredDesc: string;
   mapsNavAppOnlyTitle: string;
   mapsNavAppOnlyDesc: string;
   stayInSplitScreen: string;
   openGoogleMapsApp: string;
-  locationDisclosureTitle: string;
-  locationDisclosureBody: string;
-  locationDisclosureAgree: string;
-  locationDisclosureDecline: string;
-  splitPickerTitle: string;
-  splitPane1: string;
-  splitPane2: string;
-  chooseSplitApp: string;
-  splitPickerCustomPlaceholder: string;
-  splitPickerBookmarks: string;
   goBack: string;
   // VIP Billing & Daily 1-Hour Quota
   vipSection: string;
@@ -161,7 +127,7 @@ export interface TranslationStrings {
   vipBadgeOneTime: string;
   vipSave87: string;
   vipBenefitUnlimited: string;
-  vipBenefitSplit: string;
+  vipBenefitStreaming: string;
   vipBenefitCarMode: string;
   vipBenefitCrossDevice: string;
   vipSubscribeCta: string;
@@ -199,22 +165,6 @@ export interface TranslationStrings {
   downloadFileMessage: string;
   openInSafari: string;
   noOpenTabs: string;
-  // GAC / AION 2-Screen Split Launcher
-  gacSplitBannerTitle: string;
-  gacSplitBannerDesc: string;
-  gacSplitActionBtn: string;
-  gacSplitNotInstalledTitle: string;
-  gacSplitNotInstalledDesc: string;
-  gacSplitDownloadGac: string;
-  gacSplitDownloadAion: string;
-  gacSplitIosTitle: string;
-  gacSplitIosDesc: string;
-  navSplitBannerTitle: string;
-  navSplitBannerDesc: string;
-  navSplitNotInstalledTitle: string;
-  navSplitNotInstalledDesc: string;
-  navSplitDownloadMaps: string;
-  navSplitDownloadWaze: string;
 }
 
 const th: TranslationStrings = {
@@ -238,26 +188,13 @@ const th: TranslationStrings = {
   done: 'เสร็จสิ้น',
   close: 'ปิด',
   open: 'เปิด',
-  speedDialTitle: 'เว็บแอปแยกหมวดหมู่',
-  addShortcut: 'เพิ่มทางลัด',
-  editShortcut: 'แก้ไขทางลัด',
-  shortcutTitle: 'ชื่อเว็บไซต์',
-  shortcutUrl: 'URL (เช่น wikipedia.org)',
-  shortcutCategory: 'หมวดหมู่',
-  categoryAll: 'ทั้งหมด',
-  categoryMaps: 'แผนที่ & เดินทาง',
-  categoryVideo: 'เพลง & วิดีโอ',
-  categoryStreaming: 'ดูหนัง & ซีรีส์',
-  categorySocial: 'โซเชียล & ค้นหา',
-  categoryOther: 'อื่น ๆ',
-  emptyCategoryShortcuts: 'ยังไม่มีเว็บแอปในหมวดนี้ แตะ + เพื่อเพิ่มทางลัด',
+  speedDialTitle: 'ดูหนัง & วิดีโอ',
   privateModeBannerTitle: 'โหมดท่องเว็บส่วนตัว',
   privateModeBannerDesc:
     'ไม่บันทึกประวัติการเข้าชม แคช หรือคุกกี้ของแท็บนี้',
   menu: 'เมนู',
-  toolbarSplit: 'แบ่งจอ',
+  toolbarHome: 'หน้าแรก',
   toolbarTabs: 'แท็บ',
-  toolbarApps: 'เลือกแอป',
   quickBookmark: 'บุ๊กมาร์ก',
   quickBookmarked: 'บันทึกแล้ว',
   quickDesktop: 'เดสก์ท็อป',
@@ -317,32 +254,10 @@ const th: TranslationStrings = {
   backgroundAudioDesc: 'เล่นเสียงจากเว็บต่อเมื่อล็อกจอ และรองรับส่งภาพ/เสียงผ่าน AirPlay (CarPlay)',
   carMode: 'โหมดหน้าจอรถ (Landscape / ปุ่มใหญ่)',
   carModeDesc: 'ขยายปุ่มกดและแถบควบคุมให้แตะง่ายบนจอรถขนาดใหญ่ (เปิดอัตโนมัติเมื่อจอแนวนอนกว้าง)',
-  splitView: 'แบ่ง 2 จอ (เลือกเว็บแอปอิสระ)',
-  exitSplitView: 'ปิดโหมด 2 จอ',
-  swapSplitSides: 'สลับฝั่งจอ',
-  splitDividerLabel: 'ลากเพื่อปรับขนาดจอ',
-  splitFeatureTitle: 'แบ่ง 2 จอ',
-  splitFeatureDesc: 'เปิด 2 เว็บแอปพร้อมกันในจอเดียว เลือกเปลี่ยนจอ 1 และจอ 2 ได้อิสระ',
-  splitFeatureStart: 'เริ่มใช้งาน',
-  splitFeatureActive: 'กำลังใช้งาน · แตะเพื่อปิด',
-  proBadge: 'PRO',
-  premiumRequiredTitle: 'ฟีเจอร์สำหรับสมาชิก PaiVate Pro',
-  premiumRequiredDesc: 'สมัครสมาชิก PaiVate Pro เพื่อใช้งานแบ่ง 2 จอ',
   mapsNavAppOnlyTitle: 'นำทางพร้อมเสียงมีเฉพาะในแอป Google Maps',
   mapsNavAppOnlyDesc: 'ในโหมด 2 จอยังดูเส้นทางและตำแหน่งปัจจุบัน (จุดสีฟ้า) ได้ปกติ หากต้องการเสียงบอกเลี้ยว ให้เปิดแอป Google Maps — บน Android แอปจะเปิดข้าง PaiVate พร้อมเส้นทางเดิม ดู YouTube ต่อได้',
   stayInSplitScreen: 'อยู่ใน 2 จอต่อ',
   openGoogleMapsApp: 'เปิดแอป Google Maps',
-  locationDisclosureTitle: 'ขออนุญาตเข้าถึงตำแหน่งที่ตั้งสำหรับแผนที่',
-  locationDisclosureBody:
-    'PaiVate ต้องการเข้าถึงตำแหน่งที่ตั้งขณะเปิดแอป (Foreground Location) เพื่อแสดงจุดตำแหน่งปัจจุบันและเส้นทางบนหน้าเว็บแผนที่ (เช่น Google Maps) ในโหมดแบ่ง 2 จอเท่านั้น\n\nPaiVate ไม่ติดตามตำแหน่งเบื้องหลัง ไม่เก็บหรือส่งข้อมูลตำแหน่งไปยังเซิร์ฟเวอร์อื่น และปิดการเข้าถึงตำแหน่งอัตโนมัติในโหมดส่วนตัว',
-  locationDisclosureAgree: 'ยินยอมและดำเนินการต่อ',
-  locationDisclosureDecline: 'ไม่ใช่ตอนนี้',
-  splitPickerTitle: 'เลือกแอปสำหรับโหมด 2 จอ',
-  splitPane1: 'จอ 1',
-  splitPane2: 'จอ 2',
-  chooseSplitApp: 'เปลี่ยนแอปจอ 1 / จอ 2',
-  splitPickerCustomPlaceholder: 'พิมพ์ชื่อเว็บหรือคำค้นหาสำหรับจอนี้...',
-  splitPickerBookmarks: 'บุ๊กมาร์กของคุณ',
   goBack: 'ย้อนกลับ',
   vipSection: 'สมาชิก PaiVate VIP',
   vipBadge: 'VIP',
@@ -373,7 +288,7 @@ const th: TranslationStrings = {
   vipBadgeOneTime: 'จ่ายครั้งเดียวจบ',
   vipSave87: 'เฉลี่ยเพียง ฿25/เดือน',
   vipBenefitUnlimited: 'ใช้งานไม่จำกัดเวลา 24 ชม./วัน (ไม่ติดจำกัด 1 ชม.)',
-  vipBenefitSplit: 'แบ่ง 2 จอเลือกเว็บแอปอิสระทั้งจอ 1 และจอ 2',
+  vipBenefitStreaming: 'ดู YouTube, Netflix, WeTV, iQIYI, Viu ได้ต่อเนื่อง พร้อมปิดโฆษณาและเปิดเสียงอัตโนมัติ',
   vipBenefitCarMode: 'โหมดหน้าจอรถ (AION V / Car Screen) เต็มรูปแบบ',
   vipBenefitCrossDevice: 'ตรวจสอบการชำระเงินและต่ออายุอัตโนมัติ (รองรับสูงสุด 3 เครื่อง)',
   vipSubscribeCta: 'สมัคร VIP ตอนนี้',
@@ -409,21 +324,6 @@ const th: TranslationStrings = {
   downloadFileMessage: 'ต้องการเปิดลิงก์ไฟล์นี้ในเบราว์เซอร์ของระบบหรือไม่?',
   openInSafari: 'เปิดภายนอก',
   noOpenTabs: 'ไม่มีแท็บที่เปิดอยู่',
-  gacSplitBannerTitle: 'เปิดคู่แอป GAC แบบ 2 จอ',
-  gacSplitBannerDesc: 'เปิดแอป GAC / AION คู่กับ PaiVate เพื่อดูแบตเตอรี่และลมล้อสด ๆ ข้างกัน',
-  gacSplitActionBtn: 'เปิด 2 จอ',
-  gacSplitNotInstalledTitle: 'ยังไม่ได้ติดตั้งแอป GAC / AION',
-  gacSplitNotInstalledDesc: 'กรุณาติดตั้งแอป GAC หรือ AION จาก Google Play ก่อน เพื่อให้เปิดคู่ 2 จอดูแบตเตอรี่และลมยางได้',
-  gacSplitDownloadGac: 'ดาวน์โหลดแอป GAC',
-  gacSplitDownloadAion: 'ดาวน์โหลดแอป AION',
-  gacSplitIosTitle: 'เปิดแอป GAC / AION',
-  gacSplitIosDesc: 'iPhone ไม่รองรับการแบ่ง 2 จอข้ามแอป ต้องการเปิดหน้าแอป GAC / AION บน App Store หรือไม่?',
-  navSplitBannerTitle: 'แอป Google Maps 2 จอ',
-  navSplitBannerDesc: 'ใช้แอปแผนที่จริงคู่กับ PaiVate — มีเสียงนำทาง (Google Maps หรือ Waze)',
-  navSplitNotInstalledTitle: 'ไม่พบแอปนำทาง',
-  navSplitNotInstalledDesc: 'ยังไม่ได้ติดตั้งแอป Google Maps หรือ Waze ในเครื่องนี้ ดาวน์โหลดจาก Google Play ได้เลย',
-  navSplitDownloadMaps: 'ดาวน์โหลด Google Maps',
-  navSplitDownloadWaze: 'ดาวน์โหลด Waze',
 };
 
 const en: TranslationStrings = {
@@ -447,26 +347,13 @@ const en: TranslationStrings = {
   done: 'Done',
   close: 'Close',
   open: 'Open',
-  speedDialTitle: 'App Categories',
-  addShortcut: 'Add Shortcut',
-  editShortcut: 'Edit Shortcut',
-  shortcutTitle: 'Site Name',
-  shortcutUrl: 'URL (e.g. wikipedia.org)',
-  shortcutCategory: 'Category',
-  categoryAll: 'All',
-  categoryMaps: 'Maps & Travel',
-  categoryVideo: 'Music & Video',
-  categoryStreaming: 'Movies & Series',
-  categorySocial: 'Social & Search',
-  categoryOther: 'Others',
-  emptyCategoryShortcuts: 'No apps in this category yet. Tap + to add one.',
+  speedDialTitle: 'Movies & Video',
   privateModeBannerTitle: 'Private Browsing',
   privateModeBannerDesc:
     'History, cache, and cookies are never saved for this tab.',
   menu: 'Menu',
-  toolbarSplit: 'Split',
+  toolbarHome: 'Home',
   toolbarTabs: 'Tabs',
-  toolbarApps: 'Apps',
   quickBookmark: 'Bookmark',
   quickBookmarked: 'Saved',
   quickDesktop: 'Desktop',
@@ -526,32 +413,10 @@ const en: TranslationStrings = {
   backgroundAudioDesc: 'Keep web audio playing when locked and enable AirPlay media (CarPlay)',
   carMode: 'Car Screen Mode (Large Touch UI)',
   carModeDesc: 'Larger buttons and widescreen layout for car displays (auto-enabled on wide landscape)',
-  splitView: 'Split Screen (2 Apps Side by Side)',
-  exitSplitView: 'Exit Split Screen',
-  swapSplitSides: 'Swap sides',
-  splitDividerLabel: 'Drag to resize panes',
-  splitFeatureTitle: 'Split Screen',
-  splitFeatureDesc: 'Run any two web apps side by side and switch Screen 1 or Screen 2 freely.',
-  splitFeatureStart: 'Start',
-  splitFeatureActive: 'Active · tap to close',
-  proBadge: 'PRO',
-  premiumRequiredTitle: 'PaiVate Pro feature',
-  premiumRequiredDesc: 'Subscribe to PaiVate Pro to use Split Screen.',
   mapsNavAppOnlyTitle: 'Voice navigation is only in the Google Maps app',
   mapsNavAppOnlyDesc: 'This pane still shows routes and your blue-dot location in Split Screen. For turn-by-turn voice guidance, open the Google Maps app — on Android it opens next to PaiVate with the same route, so you can keep watching YouTube.',
   stayInSplitScreen: 'Stay in Split Screen',
   openGoogleMapsApp: 'Open Google Maps App',
-  locationDisclosureTitle: 'Location Access for Split-Screen Maps',
-  locationDisclosureBody:
-    'PaiVate requests foreground location access solely to display your current position and routes on web maps (such as Google Maps) in Split Screen.\n\nPaiVate never tracks your location in the background, never stores or shares location data on external servers, and automatically disables geolocation in Private Mode.',
-  locationDisclosureAgree: 'Agree & Continue',
-  locationDisclosureDecline: 'Not Now',
-  splitPickerTitle: 'Choose Split Screen Apps',
-  splitPane1: 'Screen 1',
-  splitPane2: 'Screen 2',
-  chooseSplitApp: 'Switch Screen 1 / Screen 2 App',
-  splitPickerCustomPlaceholder: 'Enter a website or search for this screen...',
-  splitPickerBookmarks: 'Your Bookmarks',
   goBack: 'Go Back',
   vipSection: 'PaiVate VIP Membership',
   vipBadge: 'VIP',
@@ -582,7 +447,7 @@ const en: TranslationStrings = {
   vipBadgeOneTime: 'Pay Once Forever',
   vipSave87: 'Only ~฿25/month',
   vipBenefitUnlimited: 'Unlimited 24/7 daily usage (removes 1 hr/day cap)',
-  vipBenefitSplit: 'Flexible 2-screen Split View for Screen 1 & Screen 2',
+  vipBenefitStreaming: 'Keep watching YouTube, Netflix, WeTV, iQIYI and Viu with ad blocking and auto sound',
   vipBenefitCarMode: 'Full Car Screen Mode (AION V / widescreen UI)',
   vipBenefitCrossDevice: 'Automatic payment & renewal verification (up to 3 devices)',
   vipSubscribeCta: 'Unlock VIP Now',
@@ -618,21 +483,6 @@ const en: TranslationStrings = {
   downloadFileMessage: 'Open this file link in the system browser?',
   openInSafari: 'Open Externally',
   noOpenTabs: 'No open tabs',
-  gacSplitBannerTitle: 'Open GAC App Side-by-Side',
-  gacSplitBannerDesc: 'Launch the official GAC / AION app next to PaiVate in Android 2-screen mode to view live battery & tire pressure.',
-  gacSplitActionBtn: 'Split 2-Screen',
-  gacSplitNotInstalledTitle: 'GAC / AION App Not Installed',
-  gacSplitNotInstalledDesc: 'Install the official GAC or AION app from Google Play first to open it side-by-side for live battery and tire pressure.',
-  gacSplitDownloadGac: 'Get GAC App',
-  gacSplitDownloadAion: 'Get AION App',
-  gacSplitIosTitle: 'Open GAC / AION App',
-  gacSplitIosDesc: 'iPhone does not support cross-app split screen. Open GAC / AION on the App Store instead?',
-  navSplitBannerTitle: 'Google Maps App Side by Side',
-  navSplitBannerDesc: 'Use the real maps app next to PaiVate — with voice guidance (Google Maps or Waze)',
-  navSplitNotInstalledTitle: 'No Navigation App Found',
-  navSplitNotInstalledDesc: 'Google Maps or Waze is not installed on this device. Get it from Google Play.',
-  navSplitDownloadMaps: 'Get Google Maps',
-  navSplitDownloadWaze: 'Get Waze',
 };
 
 const zh: TranslationStrings = {
@@ -656,26 +506,13 @@ const zh: TranslationStrings = {
   done: '完成',
   close: '关闭',
   open: '打开',
-  speedDialTitle: '分类应用导航',
-  addShortcut: '添加快捷方式',
-  editShortcut: '编辑快捷方式',
-  shortcutTitle: '网站名称',
-  shortcutUrl: '网址 (例如 wikipedia.org)',
-  shortcutCategory: '分类',
-  categoryAll: '全部',
-  categoryMaps: '地图与出行',
-  categoryVideo: '音乐与视频',
-  categoryStreaming: '影视剧集',
-  categorySocial: '社交与搜索',
-  categoryOther: '其他',
-  emptyCategoryShortcuts: '此分类暂无应用，点击 + 添加快捷方式。',
+  speedDialTitle: '影视与视频',
   privateModeBannerTitle: '无痕隐私浏览',
   privateModeBannerDesc:
     '此标签页不会保存浏览记录、缓存或 Cookie。',
   menu: '菜单',
-  toolbarSplit: '分屏',
+  toolbarHome: '首页',
   toolbarTabs: '标签',
-  toolbarApps: '应用',
   quickBookmark: '书签',
   quickBookmarked: '已收藏',
   quickDesktop: '桌面版',
@@ -735,32 +572,10 @@ const zh: TranslationStrings = {
   backgroundAudioDesc: '锁屏后继续播放网页音频，并支持 AirPlay / CarPlay',
   carMode: '车机大屏模式 (横屏 / 大按钮)',
   carModeDesc: '放大按钮和控制栏以适配车载大屏 (宽屏横屏时自动开启)',
-  splitView: '分屏模式 (自由双开网页应用)',
-  exitSplitView: '退出分屏模式',
-  swapSplitSides: '互换左右/上下屏',
-  splitDividerLabel: '拖动调整分屏比例',
-  splitFeatureTitle: '分屏模式',
-  splitFeatureDesc: '同屏运行两个网页应用，屏幕 1 与屏幕 2 可自由切换任意网站。',
-  splitFeatureStart: '立即开启',
-  splitFeatureActive: '分屏已开启 · 点击关闭',
-  proBadge: 'PRO',
-  premiumRequiredTitle: 'PaiVate Pro 专属功能',
-  premiumRequiredDesc: '订阅 PaiVate Pro 即可解锁分屏模式。',
   mapsNavAppOnlyTitle: '语音导航仅限 Google Maps 应用内使用',
   mapsNavAppOnlyDesc: '分屏模式中仍可正常查看路线与当前蓝点定位；如需语音播报导航，请打开 Google Maps 应用——在 Android 上会在 PaiVate 旁打开并沿用同一路线，可继续观看 YouTube。',
   stayInSplitScreen: '继续留在分屏',
   openGoogleMapsApp: '打开 Google Maps 应用',
-  locationDisclosureTitle: '分屏地图位置权限说明',
-  locationDisclosureBody:
-    'PaiVate 仅在前台使用期间请求位置权限，用于在分屏模式下的网页地图（如 Google Maps）中显示您的当前位置和路线。\n\nPaiVate 不会在后台追踪位置，不会将位置数据存储或上传至外部服务器，且在无痕模式下会自动禁用定位。',
-  locationDisclosureAgree: '同意并继续',
-  locationDisclosureDecline: '暂不允许',
-  splitPickerTitle: '选择分屏应用',
-  splitPane1: '屏幕 1',
-  splitPane2: '屏幕 2',
-  chooseSplitApp: '切换屏幕 1 / 屏幕 2 应用',
-  splitPickerCustomPlaceholder: '输入此屏幕要打开的网址或关键词...',
-  splitPickerBookmarks: '我的书签',
   goBack: '返回',
   vipSection: 'PaiVate VIP 会员',
   vipBadge: 'VIP',
@@ -791,7 +606,7 @@ const zh: TranslationStrings = {
   vipBadgeOneTime: '买断永久使用',
   vipSave87: '折合每月约 ฿25',
   vipBenefitUnlimited: '每日 24 小时不限时使用 (解除每日 1 小时限制)',
-  vipBenefitSplit: '分屏模式自由切换屏幕 1 与屏幕 2 任意网页应用',
+  vipBenefitStreaming: '畅看 YouTube、Netflix、WeTV、爱奇艺、Viu，并自动拦截广告、自动开启声音',
   vipBenefitCarMode: '完整车机大屏模式 (适配 AION V / 车载宽屏)',
   vipBenefitCrossDevice: '自动校验支付与续费状态 (支持最多 3 台设备)',
   vipSubscribeCta: '立即开通 VIP',
@@ -827,21 +642,6 @@ const zh: TranslationStrings = {
   downloadFileMessage: '是否使用系统浏览器打开此文件链接？',
   openInSafari: '外部打开',
   noOpenTabs: '暂无已打开的标签页',
-  gacSplitBannerTitle: '双屏同开 GAC 埃安应用',
-  gacSplitBannerDesc: '使用安卓分屏模式在 PaiVate 旁并排打开 GAC / AION 官方应用，实时查看电量与胎压。',
-  gacSplitActionBtn: '双屏打开',
-  gacSplitNotInstalledTitle: '尚未安装 GAC / AION 应用',
-  gacSplitNotInstalledDesc: '请先从 Google Play 安装 GAC 或 AION 官方应用，即可开启双屏查看电量与胎压。',
-  gacSplitDownloadGac: '下载 GAC 应用',
-  gacSplitDownloadAion: '下载 AION 应用',
-  gacSplitIosTitle: '打开 GAC / AION 应用',
-  gacSplitIosDesc: 'iPhone 不支持跨应用分屏，是否前往 App Store 查看 GAC / AION 应用？',
-  navSplitBannerTitle: '分屏 Google 地图应用',
-  navSplitBannerDesc: '在 PaiVate 旁使用真正的地图应用 — 支持语音导航（Google 地图或 Waze）',
-  navSplitNotInstalledTitle: '未找到导航应用',
-  navSplitNotInstalledDesc: '此设备尚未安装 Google 地图或 Waze，可前往 Google Play 下载。',
-  navSplitDownloadMaps: '下载 Google 地图',
-  navSplitDownloadWaze: '下载 Waze',
 };
 
 export function getTranslations(lang: AppLanguage): TranslationStrings {
