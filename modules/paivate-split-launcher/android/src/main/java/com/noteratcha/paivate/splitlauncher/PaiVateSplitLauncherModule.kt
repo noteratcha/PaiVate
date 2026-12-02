@@ -4,12 +4,19 @@ import android.content.Context
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.Build
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 class PaiVateSplitLauncherModule : Module() {
+  companion object {
+    /** Time for the adjacent launcher task to settle before the route is delivered. */
+    private const val ROUTE_DELIVERY_DELAY_MS = 900L
+  }
+
   private val context: Context
     get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
@@ -50,16 +57,40 @@ class PaiVateSplitLauncherModule : Module() {
       if (intent.resolveActivity(pm) == null) {
         return@Function "not_resolvable"
       }
-      // MULTIPLE_TASK is required: without it Android reuses the app's
-      // existing task (e.g. Maps opened earlier) and brings it FULL SCREEN
-      // instead of placing it adjacent (verified on TCL 60R 5G, BUG-036).
-      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-        intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
+      val activity = appContext.currentActivity
+      val starter: (Intent) -> Unit = { i ->
+        if (activity != null) activity.startActivity(i) else context.startActivity(i)
       }
+
+      // Two steps (BUG-036): a VIEW intent goes through the app's link
+      // dispatcher, which re-launches the map screen in its existing task
+      // FULL SCREEN and drops LAUNCH_ADJACENT. So first open the app's own
+      // launcher activity adjacent (proven to split on TCL 60R 5G), then
+      // deliver the route into that now-adjacent task.
+      val targetPkg = intent.`package`
+      val launcher = if (targetPkg != null) pm.getLaunchIntentForPackage(targetPkg) else null
       try {
-        val activity = appContext.currentActivity
-        if (activity != null) activity.startActivity(intent) else context.startActivity(intent)
+        if (launcher != null) {
+          launcher.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            launcher.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
+          }
+          starter(launcher)
+          intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+          Handler(Looper.getMainLooper()).postDelayed({
+            try {
+              starter(intent)
+            } catch (e: ActivityNotFoundException) {
+              // App vanished between the two steps: nothing else to do.
+            }
+          }, ROUTE_DELIVERY_DELAY_MS)
+        } else {
+          intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
+          }
+          starter(intent)
+        }
       } catch (e: ActivityNotFoundException) {
         return@Function "not_resolvable"
       }

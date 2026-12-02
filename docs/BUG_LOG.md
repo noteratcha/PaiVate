@@ -425,8 +425,10 @@
 ### BUG-036 — [Android] "เปิดแอป Google Maps" จากหน้าต่าง Start เปิด Maps **เต็มจอ** แทนที่จะแบ่งจอข้าง PaiVate
 - **วันที่ / AI:** 2026-12-02 · Claude Code (Opus 5.5) — QA บน TCL (`2026.1202.2007`)
 - **ไฟล์ที่เกี่ยวข้อง:** `modules/paivate-split-launcher/android/.../PaiVateSplitLauncherModule.kt` (`launchAdjacentUri`)
-- **สถานะ:** `Needs Retest 🔄`
+- **สถานะ:** `Needs Retest 🔄` (รอบ 2)
 - **อาการ & สาเหตุ:** Maps เปิดพร้อมเส้นทางเดิมและเสียงนำทางถูกต้อง (`USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` เล่น 21:24:12) แต่เต็มจอ · `launchAdjacentUri` ใส่แค่ `NEW_TASK | LAUNCH_ADJACENT` → Android ใช้ task เดิมของ Maps (t78 ที่เปิดไว้ก่อน) แล้วดึงขึ้นมาเต็มจอ · ส่วน `launchAdjacentApp` (ปุ่ม "แอป Google Maps 2 จอ") ที่ใส่ `MULTIPLE_TASK` ด้วยเปิดข้างกันได้จริง
-- **วิธีที่แก้ไขไปแล้ว:** เพิ่ม `FLAG_ACTIVITY_MULTIPLE_TASK` ให้เหมือน `launchAdjacentApp` (`2026.1202.2133`)
-- **ผลลัพธ์:** รอ APK ใหม่ทดสอบ
+- **วิธีที่แก้ไขไปแล้ว:**
+  1. [รอบ 1 — Failed ❌ `2026.1202.2133`] เพิ่ม `FLAG_ACTIVITY_MULTIPLE_TASK` → ทดสอบบน TCL ยังเต็มจอ (`dumpsys activity`: Task #78 ของ Maps `mode=fullscreen`) · Maps เป็น single-task จึงไม่สร้าง task ใหม่ และ VIEW intent ผ่านตัวรับลิงก์ (dispatcher) ที่เปิดหน้าแผนที่ต่อโดยไม่ส่ง `LAUNCH_ADJACENT`
+  2. [รอบ 2 — `2026.1202.2208`] 2 ขั้น: เปิด **launcher intent** ของ Maps แบบ adjacent ก่อน (แบบเดียวกับ `launchAdjacentApp` ที่ทดสอบแล้วว่าแบ่งจอได้ — ย้าย task เดิมเข้าจอข้าง ๆ) → รอ 900 ms → ส่ง VIEW intent (เส้นทาง) เข้า task ที่แบ่งจออยู่แล้ว
+- **ผลลัพธ์:** รอ APK ใหม่ทดสอบ · ห้ามกลับไปใช้แค่ `MULTIPLE_TASK` (รอบ 1 ไม่ได้ผล)
 
