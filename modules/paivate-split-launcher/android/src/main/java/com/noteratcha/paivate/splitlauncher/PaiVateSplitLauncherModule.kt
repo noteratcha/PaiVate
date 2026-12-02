@@ -67,8 +67,13 @@ class PaiVateSplitLauncherModule : Module() {
       // FULL SCREEN and drops LAUNCH_ADJACENT. So first open the app's own
       // launcher activity adjacent (proven to split on TCL 60R 5G), then
       // deliver the route into that now-adjacent task.
-      val targetPkg = intent.`package`
-      val launcher = if (targetPkg != null) pm.getLaunchIntentForPackage(targetPkg) else null
+      // Use the PREFERRED app's launcher even when the URL itself is handled
+      // by someone else: Google Maps web "Start" links are `https://secure…`
+      // dynamic links resolved by Google Play services, which then starts
+      // Maps single-task FULL SCREEN (logcat on TCL 60R 5G, BUG-036 round 4).
+      // Maps already sitting in the adjacent pane keeps that pane when the
+      // link is delivered afterwards.
+      val launcher = if (!packageName.isNullOrBlank()) pm.getLaunchIntentForPackage(packageName) else null
       try {
         if (launcher != null) {
           launcher.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
