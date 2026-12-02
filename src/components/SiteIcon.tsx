@@ -1,6 +1,5 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
 import { Globe, Shield } from 'lucide-react-native';
 import { getSiteIconMeta } from '../utils/siteIcon';
 
@@ -15,11 +14,8 @@ interface SiteIconProps {
 }
 
 /**
- * Authentic offline vector brand icon (`SvgXml` via `react-native-svg`) with
- * clean monogram fallback for unknown custom domains.
- *
- * Zero network requests, zero third-party domain leakage, 100% crisp at all
- * densities on iOS, Android, and Car Screen Mode.
+ * Neutral offline monogram badge for any site. No third-party brand logos
+ * (Google Play Impersonation / IP policies) and zero network requests.
  */
 export const SiteIcon: React.FC<SiteIconProps> = ({
   url,
@@ -56,13 +52,6 @@ export const SiteIcon: React.FC<SiteIconProps> = ({
 
   const meta = getSiteIconMeta(url, title);
 
-  if (meta.svgXml) {
-    return (
-      <View style={{ width: size, height: size }}>
-        <SvgXml xml={meta.svgXml} width={size} height={size} />
-      </View>
-    );
-  }
 
   const fontSize =
     meta.label.length >= 3

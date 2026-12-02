@@ -53,7 +53,11 @@ import {
   AUTO_UNMUTE_INJECTED_JS,
   BACKGROUND_AUDIO_INJECTED_JS,
 } from '../utils/mediaHelper';
-import { isDownloadableUrl, isExternalScheme } from '../utils/urlHelper';
+import {
+  isDownloadableUrl,
+  isExternalScheme,
+  isYouTubeUrl,
+} from '../utils/urlHelper';
 import { getUserAgent } from '../utils/userAgents';
 
 export interface BrowserViewHandle {
@@ -403,8 +407,14 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
         return false;
       }
 
-      // 3. Ad & Tracker domain blocker
-      if (adBlockerEnabled && shouldBlockRequest(targetUrl)) {
+      // 3. Ad & Tracker domain blocker — never on YouTube pages (its ads are
+      // part of YouTube's Terms of Service; Google Play policy).
+      if (
+        adBlockerEnabled &&
+        !isYouTubeUrl(reportedUrlRef.current || tab.url) &&
+        !isYouTubeUrl(targetUrl) &&
+        shouldBlockRequest(targetUrl)
+      ) {
         onAdBlocked();
         return false;
       }

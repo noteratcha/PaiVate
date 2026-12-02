@@ -1,11 +1,22 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Clock, Crown, ShieldCheck } from 'lucide-react-native';
+import React, { useState } from 'react';
+import {
+  Alert,
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { Clock, Crown, Plus, ShieldCheck, X } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
-import { AppLanguage, ThemePalette } from '../types';
+import { AppLanguage, SpeedDialItem, ThemePalette } from '../types';
 import { formatRemainingQuotaWithPrefix } from '../utils/dailyQuota';
 import { SiteIcon } from './SiteIcon';
+import LOGO from '../../assets/splash-icon.png';
 
 interface SpeedDialProps {
   isPrivate: boolean;
@@ -20,8 +31,10 @@ interface SpeedDialProps {
 }
 
 /**
- * Home page: the fixed set of video apps (YouTube, Netflix, WeTV, iQIYI,
- * Viu). Owner decision 2026-12-02 — no Split Screen, Maps or GAC.
+ * Home page shortcuts. Defaults are the video sites (YouTube, Netflix, WeTV,
+ * iQIYI, Viu); users can add, edit and remove shortcuts like any browser.
+ * Icons are neutral monograms — no third-party brand logos (Google Play
+ * Impersonation / IP policies, 2026-12-03).
  */
 export const SpeedDial: React.FC<SpeedDialProps> = ({
   isPrivate,
@@ -35,6 +48,50 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
   onOpenPaywall,
 }) => {
   const speedDial = useBookmarksStore((s) => s.speedDial);
+  const addSpeedDial = useBookmarksStore((s) => s.addSpeedDial);
+  const updateSpeedDial = useBookmarksStore((s) => s.updateSpeedDial);
+  const removeSpeedDial = useBookmarksStore((s) => s.removeSpeedDial);
+
+  const [modalVisible, setModalVisible] = useState(false);
+  const [editingItem, setEditingItem] = useState<SpeedDialItem | null>(null);
+  const [titleInput, setTitleInput] = useState('');
+  const [urlInput, setUrlInput] = useState('');
+
+  const openAddModal = () => {
+    setEditingItem(null);
+    setTitleInput('');
+    setUrlInput('');
+    setModalVisible(true);
+  };
+
+  const openEditModal = (item: SpeedDialItem) => {
+    setEditingItem(item);
+    setTitleInput(item.title);
+    setUrlInput(item.url);
+    setModalVisible(true);
+  };
+
+  const handleLongPress = (item: SpeedDialItem) => {
+    Alert.alert(item.title, item.url, [
+      { text: t.edit, onPress: () => openEditModal(item) },
+      {
+        text: t.delete,
+        style: 'destructive',
+        onPress: () => removeSpeedDial(item.id),
+      },
+      { text: t.cancel, style: 'cancel' },
+    ]);
+  };
+
+  const handleSaveShortcut = () => {
+    if (!urlInput.trim()) return;
+    if (editingItem) {
+      updateSpeedDial(editingItem.id, titleInput, urlInput);
+    } else {
+      addSpeedDial(titleInput, urlInput);
+    }
+    setModalVisible(false);
+  };
 
   return (
     <ScrollView
@@ -43,14 +100,11 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.brandHeader}>
-        <View
-          style={[
-            styles.logoBadge,
-            { backgroundColor: theme.accentSoft, borderColor: theme.accent },
-          ]}
-        >
-          <Text style={[styles.logoLetter, { color: theme.accent }]}>PV</Text>
-        </View>
+        <Image
+          source={LOGO}
+          style={styles.logoImage}
+          accessibilityIgnoresInvertColors
+        />
         <Text style={[styles.brandTitle, { color: theme.text }]}>
           {t.appName}
         </Text>
@@ -134,6 +188,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
           <Pressable
             key={item.id}
             onPress={() => onNavigate(item.url)}
+            onLongPress={() => handleLongPress(item)}
             accessibilityRole="button"
             accessibilityLabel={item.title}
             style={({ pressed }) => [
@@ -169,7 +224,125 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
             </Text>
           </Pressable>
         ))}
+
+        <Pressable
+          onPress={openAddModal}
+          accessibilityRole="button"
+          accessibilityLabel={t.addShortcut}
+          style={({ pressed }) => [
+            styles.tile,
+            isCarLayout && styles.tileCar,
+            pressed && styles.tilePressed,
+          ]}
+        >
+          <View
+            style={[
+              styles.tileIconBox,
+              isCarLayout && styles.tileIconBoxCar,
+              {
+                backgroundColor: theme.surfaceSecondary,
+                borderColor: theme.border,
+                borderStyle: 'dashed',
+              },
+            ]}
+          >
+            <Plus size={isCarLayout ? 28 : 22} color={theme.textSecondary} />
+          </View>
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.tileTitle,
+              isCarLayout && styles.tileTitleCar,
+              { color: theme.textSecondary },
+            ]}
+          >
+            {t.addShortcut}
+          </Text>
+        </Pressable>
       </View>
+
+      <Modal
+        visible={modalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.modalCard,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+          >
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>
+                {editingItem ? t.editShortcut : t.addShortcut}
+              </Text>
+              <Pressable
+                onPress={() => setModalVisible(false)}
+                hitSlop={8}
+                accessibilityLabel={t.close}
+              >
+                <X size={20} color={theme.textSecondary} />
+              </Pressable>
+            </View>
+            <TextInput
+              value={titleInput}
+              onChangeText={setTitleInput}
+              placeholder={t.shortcutTitle}
+              placeholderTextColor={theme.textSecondary}
+              style={[
+                styles.modalInput,
+                { backgroundColor: theme.surfaceSecondary, color: theme.text },
+              ]}
+            />
+            <TextInput
+              value={urlInput}
+              onChangeText={setUrlInput}
+              placeholder={t.shortcutUrl}
+              placeholderTextColor={theme.textSecondary}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              style={[
+                styles.modalInput,
+                { backgroundColor: theme.surfaceSecondary, color: theme.text },
+              ]}
+            />
+            <View style={styles.modalActions}>
+              <Pressable
+                onPress={() => setModalVisible(false)}
+                style={({ pressed }) => [
+                  styles.modalBtn,
+                  {
+                    backgroundColor: theme.surfaceSecondary,
+                    opacity: pressed ? 0.75 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.modalBtnText, { color: theme.text }]}>
+                  {t.cancel}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={handleSaveShortcut}
+                disabled={!urlInput.trim()}
+                style={({ pressed }) => [
+                  styles.modalBtn,
+                  {
+                    backgroundColor: theme.accent,
+                    opacity: !urlInput.trim() ? 0.45 : pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.modalBtnText, { color: '#FFFFFF' }]}>
+                  {t.save}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };
@@ -200,18 +373,9 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 20,
   },
-  logoBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoLetter: {
-    fontSize: 16,
-    fontWeight: '800',
-    letterSpacing: -0.6,
+  logoImage: {
+    width: 44,
+    height: 44,
   },
   brandTitle: {
     fontSize: 22,
@@ -331,5 +495,52 @@ const styles = StyleSheet.create({
   quotaVipText: {
     fontSize: 11,
     fontWeight: '800',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
+    borderRadius: 22,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 20,
+    gap: 12,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  modalInput: {
+    height: 48,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    fontSize: 15,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 8,
+  },
+  modalBtn: {
+    flex: 1,
+    height: 46,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
   },
 });

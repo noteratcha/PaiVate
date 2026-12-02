@@ -131,3 +131,26 @@ export function isDownloadableUrl(url: string): boolean {
 export function generateId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 }
+
+/**
+ * YouTube hosts. PaiVate must not block YouTube's ads, force its sound on or
+ * keep it playing in the background (YouTube Terms of Service / Google Play
+ * Device and Network Abuse policy, owner decision 2026-12-03).
+ */
+const YOUTUBE_HOST_PATTERN =
+  /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i;
+
+export function isYouTubeUrl(url: string): boolean {
+  try {
+    return YOUTUBE_HOST_PATTERN.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * First statement for injected page scripts: stop on YouTube pages.
+ * (Inside a TS template literal write `\\.` so the page gets `\.` — BUG-010.)
+ */
+export const SKIP_ON_YOUTUBE_JS = `if (/(^|\\.)(youtube\\.com|youtu\\.be|youtube-nocookie\\.com)$/i.test(location.hostname)) return;`;
+

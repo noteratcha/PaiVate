@@ -121,11 +121,13 @@ describe('urlHelper', () => {
     assert.equal(getFaviconUrl('https://example.com'), undefined);
     assert.equal(getFaviconUrl('about:blank'), undefined);
 
-    // Local offline site badges render crisp brand/monogram metadata
-    const mapsIcon = getSiteIconMeta('https://www.google.com/maps');
-    assert.equal(mapsIcon.isMaps, true);
-    assert.equal(getSiteIconMeta('https://m.youtube.com').label, 'YT');
-    assert.equal(getSiteIconMeta('https://www.iq.com').label, 'iQ');
+    // Neutral offline monogram badges only — no third-party brand logos
+    const yt = getSiteIconMeta('https://m.youtube.com', 'YouTube');
+    assert.equal(yt.svgXml, null);
+    assert.equal(yt.brandId, null);
+    assert.equal(yt.label, 'Y');
+    assert.notEqual(yt.bgColor.toUpperCase(), '#FF0000');
+    assert.equal(getSiteIconMeta('https://www.netflix.com', 'Netflix').svgXml, null);
     assert.equal(getSiteIconMeta('https://unknown-site.example.org', 'ไปเวท').label, 'ไ');
   });
 
@@ -300,6 +302,24 @@ describe('carPlayBridge (sync payload & deep link security)', () => {
     assert.equal(parseCarPlayDeepLink('paivate://open?url=javascript:alert(1)'), null);
     assert.equal(parseCarPlayDeepLink('paivate://open?url=tel:0812345678'), null);
     assert.equal(parseCarPlayDeepLink('https://example.com'), null);
+  });
+});
+
+describe('YouTube is left untouched (Google Play / YouTube ToS)', () => {
+  it('injected ad-block, auto-unmute and background-audio scripts stop on YouTube only', () => {
+    const scripts = [AD_BLOCK_INJECTED_JS, AUTO_UNMUTE_INJECTED_JS, BACKGROUND_AUDIO_INJECTED_JS];
+    for (const js of scripts) {
+      const match = js.match(/if \((\/.*?\/i)\.test\(location\.hostname\)\) return;/);
+      assert.ok(match, 'script must start with the YouTube guard');
+      const body = match[1];
+      const rx = new RegExp(body.slice(1, -2), 'i');
+      for (const host of ['youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be', 'www.youtube-nocookie.com']) {
+        assert.equal(rx.test(host), true, `${host} must be skipped`);
+      }
+      for (const host of ['www.netflix.com', 'wetv.vip', 'xyoutube.com', 'youtube.com.evil.test']) {
+        assert.equal(rx.test(host), false, `${host} must not be skipped`);
+      }
+    }
   });
 });
 
@@ -615,17 +635,15 @@ describe('appCategories (home page = video apps only)', () => {
     assert.equal(inferAppCategory('https://my-custom-intranet.local'), 'other');
   });
 
-  it('ships exactly YouTube, Netflix, WeTV, iQIYI and Viu with real SVG logos', () => {
+  it('ships YouTube, Netflix, WeTV, iQIYI and Viu as plain shortcuts (no brand logos)', () => {
     assert.deepEqual(
       DEFAULT_CATEGORIZED_SPEED_DIAL.map((item) => item.title),
       ['YouTube', 'Netflix', 'WeTV', 'iQIYI', 'Viu']
     );
     for (const preset of DEFAULT_CATEGORIZED_SPEED_DIAL) {
       const meta = getSiteIconMeta(preset.url, preset.title);
-      assert.ok(
-        meta.svgXml && meta.svgXml.startsWith('<svg') && meta.svgXml.endsWith('</svg>'),
-        `Preset ${preset.title} (${preset.url}) must have a real vector SVG logo`
-      );
+      assert.equal(meta.svgXml, null, `${preset.title} must not embed a brand logo`);
+      assert.equal(meta.label, preset.title.slice(0, 1).toUpperCase());
     }
     assert.ok(!DEFAULT_CATEGORIZED_SPEED_DIAL.some((i) => /maps|gac|waze/i.test(i.url)));
   });

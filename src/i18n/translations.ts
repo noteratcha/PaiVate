@@ -17,6 +17,10 @@ export interface TranslationStrings {
   save: string;
   add: string;
   edit: string;
+  addShortcut: string;
+  editShortcut: string;
+  shortcutTitle: string;
+  shortcutUrl: string;
   done: string;
   close: string;
   open: string;
@@ -185,6 +189,10 @@ const th: TranslationStrings = {
   save: 'บันทึก',
   add: 'เพิ่ม',
   edit: 'แก้ไข',
+  addShortcut: 'เพิ่มทางลัด',
+  editShortcut: 'แก้ไขทางลัด',
+  shortcutTitle: 'ชื่อเว็บไซต์',
+  shortcutUrl: 'URL (เช่น wikipedia.org)',
   done: 'เสร็จสิ้น',
   close: 'ปิด',
   open: 'เปิด',
@@ -288,7 +296,7 @@ const th: TranslationStrings = {
   vipBadgeOneTime: 'จ่ายครั้งเดียวจบ',
   vipSave87: 'เฉลี่ยเพียง ฿25/เดือน',
   vipBenefitUnlimited: 'ใช้งานไม่จำกัดเวลา 24 ชม./วัน (ไม่ติดจำกัด 1 ชม.)',
-  vipBenefitStreaming: 'ดู YouTube, Netflix, WeTV, iQIYI, Viu ได้ต่อเนื่อง พร้อมปิดโฆษณาและเปิดเสียงอัตโนมัติ',
+  vipBenefitStreaming: 'ดูวิดีโอยาวได้ต่อเนื่อง ไม่ถูกตัดเมื่อครบเวลาฟรี 1 ชม.',
   vipBenefitCarMode: 'โหมดหน้าจอรถ (AION V / Car Screen) เต็มรูปแบบ',
   vipBenefitCrossDevice: 'ตรวจสอบการชำระเงินและต่ออายุอัตโนมัติ (รองรับสูงสุด 3 เครื่อง)',
   vipSubscribeCta: 'สมัคร VIP ตอนนี้',
@@ -344,6 +352,10 @@ const en: TranslationStrings = {
   save: 'Save',
   add: 'Add',
   edit: 'Edit',
+  addShortcut: 'Add Shortcut',
+  editShortcut: 'Edit Shortcut',
+  shortcutTitle: 'Site Name',
+  shortcutUrl: 'URL (e.g. wikipedia.org)',
   done: 'Done',
   close: 'Close',
   open: 'Open',
@@ -447,7 +459,7 @@ const en: TranslationStrings = {
   vipBadgeOneTime: 'Pay Once Forever',
   vipSave87: 'Only ~฿25/month',
   vipBenefitUnlimited: 'Unlimited 24/7 daily usage (removes 1 hr/day cap)',
-  vipBenefitStreaming: 'Keep watching YouTube, Netflix, WeTV, iQIYI and Viu with ad blocking and auto sound',
+  vipBenefitStreaming: 'Watch long videos without being cut off at the 1-hour free limit',
   vipBenefitCarMode: 'Full Car Screen Mode (AION V / widescreen UI)',
   vipBenefitCrossDevice: 'Automatic payment & renewal verification (up to 3 devices)',
   vipSubscribeCta: 'Unlock VIP Now',
@@ -503,6 +515,10 @@ const zh: TranslationStrings = {
   save: '保存',
   add: '添加',
   edit: '编辑',
+  addShortcut: '添加快捷方式',
+  editShortcut: '编辑快捷方式',
+  shortcutTitle: '网站名称',
+  shortcutUrl: '网址 (例如 wikipedia.org)',
   done: '完成',
   close: '关闭',
   open: '打开',
@@ -606,7 +622,7 @@ const zh: TranslationStrings = {
   vipBadgeOneTime: '买断永久使用',
   vipSave87: '折合每月约 ฿25',
   vipBenefitUnlimited: '每日 24 小时不限时使用 (解除每日 1 小时限制)',
-  vipBenefitStreaming: '畅看 YouTube、Netflix、WeTV、爱奇艺、Viu，并自动拦截广告、自动开启声音',
+  vipBenefitStreaming: '长视频连续观看，不会在 1 小时免费时长用完时中断',
   vipBenefitCarMode: '完整车机大屏模式 (适配 AION V / 车载宽屏)',
   vipBenefitCrossDevice: '自动校验支付与续费状态 (支持最多 3 台设备)',
   vipSubscribeCta: '立即开通 VIP',

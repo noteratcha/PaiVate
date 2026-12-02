@@ -1,3 +1,8 @@
+// Stop on YouTube pages: no ad blocking / forced sound / background play
+// there (YouTube ToS, Google Play policy). Kept local (not imported) so the
+// Node test runner can load this file; same line as urlHelper.SKIP_ON_YOUTUBE_JS.
+const SKIP_ON_YOUTUBE_JS = `if (/(^|\\.)(youtube\\.com|youtu\\.be|youtube-nocookie\\.com)$/i.test(location.hostname)) return;`;
+
 /**
  * Injected before page scripts load when Background Audio & AirPlay is enabled.
  * Prevents web players (e.g. mobile video/podcast sites) from automatically
@@ -5,6 +10,7 @@
  */
 export const BACKGROUND_AUDIO_INJECTED_JS = `
 (function() {
+  ${SKIP_ON_YOUTUBE_JS}
   if (window.__paivateBgAudioApplied) return;
   window.__paivateBgAudioApplied = true;
 
@@ -41,6 +47,7 @@ true;
  */
 export const AUTO_UNMUTE_INJECTED_JS = `
 (function() {
+  ${SKIP_ON_YOUTUBE_JS}
   if (window.__paivateAutoUnmute) return;
   window.__paivateAutoUnmute = true;
 

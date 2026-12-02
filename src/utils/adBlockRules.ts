@@ -1,3 +1,8 @@
+// Stop on YouTube pages: no ad blocking / forced sound / background play
+// there (YouTube ToS, Google Play policy). Kept local (not imported) so the
+// Node test runner can load this file; same line as urlHelper.SKIP_ON_YOUTUBE_JS.
+const SKIP_ON_YOUTUBE_JS = `if (/(^|\\.)(youtube\\.com|youtu\\.be|youtube-nocookie\\.com)$/i.test(location.hostname)) return;`;
+
 /**
  * Lightweight domain-level Ad & Tracker blocker + cosmetic CSS/JS rules.
  */
@@ -74,6 +79,7 @@ export function shouldBlockRequest(url: string): boolean {
 
 export const AD_BLOCK_INJECTED_JS = `
 (function() {
+  ${SKIP_ON_YOUTUBE_JS}
   if (window.__paivateAdBlockApplied) return;
   window.__paivateAdBlockApplied = true;
 
