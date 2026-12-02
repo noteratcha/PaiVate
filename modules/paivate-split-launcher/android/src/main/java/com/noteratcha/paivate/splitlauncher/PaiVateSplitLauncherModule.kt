@@ -50,7 +50,10 @@ class PaiVateSplitLauncherModule : Module() {
       if (intent.resolveActivity(pm) == null) {
         return@Function "not_resolvable"
       }
-      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      // MULTIPLE_TASK is required: without it Android reuses the app's
+      // existing task (e.g. Maps opened earlier) and brings it FULL SCREEN
+      // instead of placing it adjacent (verified on TCL 60R 5G, BUG-036).
+      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
         intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)
       }

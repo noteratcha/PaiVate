@@ -400,11 +400,33 @@
 ### BUG-034 — [Android] ช่อง URL กลับมาโฟกัสเองหลังกด Enter แล้วข้อความปนกัน (`tps://paivate-qa-teexample.comt.invalid`)
 - **วันที่ / AI:** 2026-12-02 · Claude Code (Opus 5.5) — พบระหว่าง QA ผ่าน ADB บน TCL 60R 5G (`v2026.1201.2211`)
 - **ไฟล์ที่เกี่ยวข้อง:** `src/components/AddressBar.tsx`
-- **สถานะ:** `Needs Retest 🔄` (`tsc` ผ่าน · ต้องลองบน APK ใหม่ `2026.1202.1957`)
+- **สถานะ:** `Resolved ✅` (ทดสอบผ่าน ADB บน TCL `2026.1202.2007`: URL ที่โหลดไม่ได้ → Enter → `example.com` → Enter ช่องแสดง `example.com` ไม่ไฮไลต์ค้าง)
 - **อาการ & สาเหตุ:** หลังพิมพ์ URL แล้วกด Enter ในจังหวะที่หน้าเว็บสลับกับหน้า Error (โหลดไม่ได้ → โหลดได้ หรือกลับกัน) ช่อง URL กลับมาโฟกัสเองโดยไม่มีคีย์บอร์ด (ขอบเขียว + ข้อความถูกไฮไลต์ทั้งหมด) และ `handleFocus` เขียน URL เก่าทับข้อความที่กำลังพิมพ์ → ข้อความในช่องปนกัน (หน้าเว็บที่โหลดถูกต้อง แต่ช่องแสดงผิด) · สาเหตุ: Android ย้ายโฟกัสไปที่ view แรกที่โฟกัสได้ (EditText ของ AddressBar) เมื่อ view ที่ถือโฟกัสอยู่ถูกถอดออก (WebView ↔ error view) · `handleSubmit` ไม่ได้ `blur()` ช่องจริง แค่ตั้ง state
 - **วิธีที่แก้ไขไปแล้ว:**
   1. `handleSubmit` เรียก `inputRef.current.blur()` + `Keyboard.dismiss()`
   2. Android: รับโฟกัสเฉพาะเมื่อมี `onTouchStart` บนช่องภายใน 1.5 วินาที (`USER_FOCUS_WINDOW_MS`) — โฟกัสที่ Android คืนให้เองถูก `blur()` ทิ้ง ไม่เขียนทับข้อความ
 - **ผลลัพธ์:** `tsc` 0 errors · รอทดสอบ: พิมพ์ URL ที่โหลดไม่ได้ → Enter → พิมพ์ URL ที่ใช้ได้ → Enter ช่องต้องแสดงโดเมนใหม่ ไม่ไฮไลต์ค้าง
 - **ข้อควรระวัง:** ถ้าในอนาคตต้องเลื่อนโฟกัสด้วยปุ่ม/ลูกบิด (D-pad, จอรถ) ต้องเพิ่มเงื่อนไขให้โฟกัสจากคีย์บอร์ดผ่านได้ด้วย · เครื่องมือ QA: ใน Git Bash ต้อง `export MSYS_NO_PATHCONV=1` ก่อนใช้ `adb shell input text "https://…"` / `uiautomator dump /sdcard/…` ไม่งั้นพาธถูกแปลงจนพิมพ์ URL ผิด (ทำให้ได้ `ERR_UNKNOWN_URL_SCHEME` หลอก)
+
+### BUG-035 — [Android · Split Screen] YouTube ในจอ 2 หยุดเล่นเอง (เล่นได้ ~5–10 วินาที) และหยุดทันทีตอนกดเข้าโหมดแบ่งจอ
+- **วันที่ / AI:** 2026-12-02 · Claude Code (Opus 5.5) — QA ผ่าน ADB บน TCL 60R 5G (`2026.1202.2007`)
+- **ไฟล์ที่เกี่ยวข้อง:** ยังไม่ระบุ (`src/screens/MainBrowserScreen.tsx`, `src/components/BrowserView.tsx`, `src/components/SplitMapsPane.tsx`, `src/utils/fullscreenHelper.ts` เป็นผู้ต้องสงสัย)
+- **สถานะ:** `Open 🔴`
+- **หลักฐาน (จาก `dumpsys audio` + `logcat`):**
+  1. **ไม่แบ่งจอ:** YouTube (`m.youtube.com/watch?v=dQw4w9WgXcQ`) เล่นต่อเนื่อง 86 วินาที (21:26:49 → 21:28:15) ✅
+  2. **กดเข้าโหมดแบ่งจอระหว่างเล่น:** เสียงหยุดทันที (21:28:15)
+  3. **แบ่งจอ (จอ 1 = Google Maps เว็บ) แตะเล่นครั้งเดียว ไม่แตะอะไรต่อ:** player เริ่ม 21:25:49.86 → หยุด 21:26:00.5 · วิดีโอค้างที่ปุ่ม ▶ (ถูก **pause** ไม่ใช่แค่เสียงหาย)
+  4. ไม่มี `requestAudioFocus`/focus loss จากแอปอื่นในช่วงนั้น → การหยุดมาจากในหน้าเว็บ/WebView ไม่ใช่ระบบ Android
+  5. สคริปต์ที่เราฉีด (`mediaHelper`, `fullscreenHelper`, `pageHelper`) ไม่มีโค้ดสั่ง `pause()` หรือ timer ~10 วินาที
+- **ยังไม่ได้ทดสอบให้ชัด:** จอ 1 เป็นเว็บที่ไม่ใช่ Maps (ทดลองครั้งหนึ่งแต่การแตะของ ADB ไปโดนแถบเวลา YouTube ผลใช้ไม่ได้) · iPhone (เคยเล่นในแบ่งจอได้นานตาม BUG-007)
+- **ขั้นต่อไป:** ทำ build ที่เปิด WebView debugging (`webviewDebuggingEnabled`) หรือ dev build เพื่อดู `pause` event + stack ผ่าน `chrome://inspect` · ทดสอบจอ 1 = `about:blank`/example.com · ห้ามเดา
+- **ข้อควรระวังเครื่องมือ QA:** แตะกลางวิดีโอ YouTube มือถือ = โชว์/ซ่อนปุ่ม หรือ เล่น/หยุด แล้วแต่สถานะ · แตะแถว y≈1267 (บน TCL แบ่งจอ) = แถบเวลา (seek) → วัดสถานะด้วย `dumpsys audio` ดีกว่าแตะ
+
+### BUG-036 — [Android] "เปิดแอป Google Maps" จากหน้าต่าง Start เปิด Maps **เต็มจอ** แทนที่จะแบ่งจอข้าง PaiVate
+- **วันที่ / AI:** 2026-12-02 · Claude Code (Opus 5.5) — QA บน TCL (`2026.1202.2007`)
+- **ไฟล์ที่เกี่ยวข้อง:** `modules/paivate-split-launcher/android/.../PaiVateSplitLauncherModule.kt` (`launchAdjacentUri`)
+- **สถานะ:** `Needs Retest 🔄`
+- **อาการ & สาเหตุ:** Maps เปิดพร้อมเส้นทางเดิมและเสียงนำทางถูกต้อง (`USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` เล่น 21:24:12) แต่เต็มจอ · `launchAdjacentUri` ใส่แค่ `NEW_TASK | LAUNCH_ADJACENT` → Android ใช้ task เดิมของ Maps (t78 ที่เปิดไว้ก่อน) แล้วดึงขึ้นมาเต็มจอ · ส่วน `launchAdjacentApp` (ปุ่ม "แอป Google Maps 2 จอ") ที่ใส่ `MULTIPLE_TASK` ด้วยเปิดข้างกันได้จริง
+- **วิธีที่แก้ไขไปแล้ว:** เพิ่ม `FLAG_ACTIVITY_MULTIPLE_TASK` ให้เหมือน `launchAdjacentApp` (`2026.1202.2133`)
+- **ผลลัพธ์:** รอ APK ใหม่ทดสอบ
 
