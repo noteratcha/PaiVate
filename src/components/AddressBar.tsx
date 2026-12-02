@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { ComponentRef, useEffect, useRef, useState } from 'react';
 import {
+  Keyboard,
+  Platform,
   Pressable,
   StyleSheet,
   TextInput,
@@ -24,6 +26,14 @@ import { ThemePalette } from '../types';
 import { getDisplayHost, isSecureUrl } from '../utils/urlHelper';
 
 export const ADDRESS_BAR_HEIGHT = 56;
+
+/**
+ * Android moves focus to the first focusable view (this EditText) when the
+ * focused view is removed — e.g. when the WebView swaps with the error view
+ * after a submit. Only accept a focus that follows a real touch on the field
+ * within this window (BUG-034).
+ */
+const USER_FOCUS_WINDOW_MS = 1500;
 export const ADDRESS_BAR_CAR_HEIGHT = 68;
 
 interface AddressBarProps {
@@ -61,6 +71,8 @@ export const AddressBar: React.FC<AddressBarProps> = ({
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [inputValue, setInputValue] = useState(url);
+  const inputRef = useRef<ComponentRef<typeof TextInput> | null>(null);
+  const lastTouchAtRef = useRef(0);
   const barHeight = isCarLayout ? ADDRESS_BAR_CAR_HEIGHT : ADDRESS_BAR_HEIGHT;
 
   useEffect(() => {
@@ -82,6 +94,15 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   }));
 
   const handleFocus = () => {
+    if (
+      Platform.OS === 'android' &&
+      Date.now() - lastTouchAtRef.current > USER_FOCUS_WINDOW_MS
+    ) {
+      // Focus restored by Android, not by the user: drop it so the field
+      // does not sit highlighted and mix stale text with new input.
+      inputRef.current?.blur();
+      return;
+    }
     setIsFocused(true);
     setInputValue(url);
   };
@@ -97,6 +118,9 @@ export const AddressBar: React.FC<AddressBarProps> = ({
       onSubmit(trimmed);
     }
     setIsFocused(false);
+    lastTouchAtRef.current = 0;
+    inputRef.current?.blur();
+    Keyboard.dismiss();
   };
 
   const secure = isSecureUrl(url);
@@ -143,6 +167,10 @@ export const AddressBar: React.FC<AddressBarProps> = ({
           </Pressable>
 
           <TextInput
+            ref={inputRef}
+            onTouchStart={() => {
+              lastTouchAtRef.current = Date.now();
+            }}
             value={inputValue}
             onChangeText={setInputValue}
             onFocus={handleFocus}

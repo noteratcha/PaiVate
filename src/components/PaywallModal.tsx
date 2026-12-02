@@ -34,6 +34,7 @@ import {
   formatCountdownHMS,
   getMsUntilLocalMidnight,
 } from '../utils/dailyQuota';
+import { getVipPlanColors } from '../theme/vipPlanColors';
 import { PaidVipPlan, VipPlanCatalogItem } from '../utils/premium';
 
 interface PaywallModalProps {
@@ -118,6 +119,8 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
   const selectedItem =
     catalog.find((item) => item.plan === selectedPlan) ?? catalog[0];
+  // Each plan has its own tone; the CTA follows the selected plan.
+  const selectedColors = getVipPlanColors(selectedItem.plan, theme.isDark);
 
   const getPriceDisplay = (item: VipPlanCatalogItem): string =>
     language === 'th' ? item.priceDisplayThb : `${item.priceDisplayThb} (${item.priceDisplayUsd})`;
@@ -333,6 +336,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             {catalog.map((item) => {
               const selected = item.plan === selectedPlan;
               const badge = getPlanBadge(item, t);
+              const tone = getVipPlanColors(item.plan, theme.isDark);
               return (
                 <Pressable
                   key={item.plan}
@@ -345,10 +349,8 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   style={[
                     styles.planCard,
                     {
-                      backgroundColor: selected
-                        ? theme.accentSoft
-                        : theme.surface,
-                      borderColor: selected ? theme.accent : theme.border,
+                      backgroundColor: selected ? tone.soft : theme.surface,
+                      borderColor: selected ? tone.solid : tone.faint,
                       borderWidth: selected ? 2 : 1,
                     },
                   ]}
@@ -358,9 +360,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                       style={[
                         styles.planBadge,
                         {
-                          backgroundColor: selected
-                            ? theme.accent
-                            : theme.surfaceSecondary,
+                          backgroundColor: selected ? tone.solid : tone.soft,
                         },
                       ]}
                     >
@@ -368,7 +368,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                         numberOfLines={1}
                         style={[
                           styles.planBadgeText,
-                          { color: selected ? '#FFFFFF' : theme.accent },
+                          { color: selected ? tone.onSolid : tone.text },
                         ]}
                       >
                         {badge}
@@ -381,7 +381,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   <Text
                     style={[
                       styles.planName,
-                      { color: selected ? theme.accent : theme.text },
+                      { color: tone.text },
                     ]}
                   >
                     {getPlanTitle(item.plan, t)}
@@ -399,7 +399,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
                   {item.plan === 'yearly' ? (
                     <Text
-                      style={[styles.planHint, { color: theme.accent }]}
+                      style={[styles.planHint, { color: tone.text }]}
                     >
                       {t.vipSave87}
                     </Text>
@@ -459,15 +459,16 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               style={({ pressed }) => [
                 styles.ctaButton,
                 {
-                  backgroundColor: theme.accent,
+                  backgroundColor: selectedColors.solid,
+                  shadowColor: selectedColors.solid,
                   opacity: pressed || isSyncing ? 0.85 : 1,
                 },
               ]}
             >
               {isSyncing ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={selectedColors.onSolid} />
               ) : (
-                <Text style={styles.ctaText}>
+                <Text style={[styles.ctaText, { color: selectedColors.onSolid }]}>
                   {t.vipSubscribeCta} · {getPriceDisplay(selectedItem)}
                 </Text>
               )}
@@ -698,7 +699,6 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#22C55E',
     shadowOpacity: 0.28,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
