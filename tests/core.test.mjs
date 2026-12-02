@@ -372,16 +372,15 @@ describe('mapsHelper (Google Maps detection & Android intent:// routing)', () =>
   });
 });
 
-describe('premium (4-tier VIP catalog & entitlement lifecycle)', () => {
-  it('exposes confirmed 4-tier THB pricing and Play Store product IDs', () => {
+describe('premium (Lifetime-only VIP catalog & entitlement lifecycle)', () => {
+  it('sells only VIP Lifetime at ฿299 (owner decision 2026-12-03)', () => {
     assert.equal(PAYWALL_ENABLED, false);
-    assert.equal(VIP_PLAN_CATALOG.length, 4);
-    assert.equal(getPlanCatalogItem('weekly').priceThb, 79);
-    assert.equal(getPlanCatalogItem('monthly').priceThb, 199);
-    assert.equal(getPlanCatalogItem('yearly').priceThb, 299);
-    assert.equal(getPlanCatalogItem('lifetime').priceThb, 399);
-    assert.equal(getPlanCatalogItem('yearly').playBasePlanId, 'yearly-base');
+    assert.equal(VIP_PLAN_CATALOG.length, 1);
+    assert.equal(VIP_PLAN_CATALOG[0].plan, 'lifetime');
+    assert.equal(getPlanCatalogItem('lifetime').priceThb, 299);
+    assert.equal(getPlanCatalogItem('lifetime').priceDisplayThb, '฿299');
     assert.equal(getPlanCatalogItem('lifetime').storeProductId, 'paivate_vip_lifetime');
+    assert.equal(getPlanCatalogItem('lifetime').playBasePlanId, null);
   });
 
   it('validates active, expired, lifetime, and revoked VIP entitlements accurately', () => {

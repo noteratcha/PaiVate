@@ -348,6 +348,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   accessibilityState={{ selected }}
                   style={[
                     styles.planCard,
+                    catalog.length === 1 && styles.planCardSingle,
                     {
                       backgroundColor: selected ? tone.soft : theme.surface,
                       borderColor: selected ? tone.solid : tone.faint,
@@ -655,6 +656,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
+  },
+  planCardSingle: {
+    width: '100%',
+    alignItems: 'center',
+    paddingVertical: 20,
   },
   planCard: {
     width: '48.4%',
