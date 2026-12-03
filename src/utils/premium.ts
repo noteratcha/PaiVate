@@ -57,8 +57,13 @@ export interface VipPlanCatalogItem {
 /** Master production kill-switch. Flip to `true` when launching Google Play Billing. */
 export const PAYWALL_ENABLED = false;
 
-/** Maximum devices allowed per single VIP account when cross-device sync is enabled. */
-export const VIP_MAX_DEVICES = 3;
+/**
+ * Owner decision 2026-12-03: one VIP purchase is active on ONE device at a
+ * time. Restoring on a new device moves VIP there (the old device becomes
+ * free). Enforced in Phase 2 by RevenueCat ("Transfer" restore behaviour,
+ * anonymous App User ID per install) — see docs/PROGRESS.md Phase 2.
+ */
+export const VIP_MAX_DEVICES = 1;
 
 /** Offline grace window for recurring plans (7 days) when driving without signal. */
 export const OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
