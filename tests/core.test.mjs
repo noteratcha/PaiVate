@@ -393,12 +393,14 @@ describe('mapsHelper (Google Maps detection & Android intent:// routing)', () =>
 });
 
 describe('premium (Lifetime-only VIP catalog & entitlement lifecycle)', () => {
-  it('sells only VIP Lifetime at ฿299 (owner decision 2026-12-03)', () => {
+  it('sells VIP Lifetime ฿199 and VIP Yearly ฿99 (owner decision 2026-12-03)', () => {
     assert.equal(PAYWALL_ENABLED, false);
-    assert.equal(VIP_PLAN_CATALOG.length, 1);
-    assert.equal(VIP_PLAN_CATALOG[0].plan, 'lifetime');
-    assert.equal(getPlanCatalogItem('lifetime').priceThb, 299);
-    assert.equal(getPlanCatalogItem('lifetime').priceDisplayThb, '฿299');
+    assert.deepEqual(VIP_PLAN_CATALOG.map((p) => p.plan), ['lifetime', 'yearly']);
+    assert.equal(getPlanCatalogItem('lifetime').priceThb, 199);
+    assert.equal(getPlanCatalogItem('lifetime').priceDisplayThb, '฿199');
+    assert.equal(getPlanCatalogItem('yearly').priceThb, 99);
+    assert.equal(getPlanCatalogItem('yearly').playBasePlanId, 'yearly-base');
+    assert.equal(getPlanCatalogItem('yearly').storeProductId, 'paivate_vip');
     assert.equal(getPlanCatalogItem('lifetime').storeProductId, 'paivate_vip_lifetime');
     assert.equal(getPlanCatalogItem('lifetime').playBasePlanId, null);
   });

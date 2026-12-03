@@ -4,8 +4,9 @@
  * Confirmed business rules:
  * - Free users: 1 hour (3,600s) of active app usage per day (resets at local midnight).
  * - VIP users: Unlimited usage across the whole app (video apps, Car Mode, etc.).
- * - 1 paid plan (owner decision 2026-12-03):
- *   - Lifetime: ฿299 once (Google Play One-time product `paivate_vip_lifetime`)
+ * - 2 paid plans (owner decision 2026-12-03):
+ *   - Yearly:   ฿99 / year (Google Play Subscription `paivate_vip` -> `yearly-base`, auto-renews)
+ *   - Lifetime: ฿199 once  (Google Play One-time product `paivate_vip_lifetime`)
  *
  * Keep `PAYWALL_ENABLED = false` until Phase 2 (Google Play Billing / RevenueCat)
  * is live. In Phase 1, the owner can enable the built-in Preview Sandbox toggle
@@ -74,20 +75,29 @@ export const BILLING_URLS = {
 } as const;
 
 /**
- * Owner decision 2026-12-03: one plan only — Lifetime ฿299 (one-time).
- * Weekly / monthly / yearly were removed from sale; their types stay so
- * entitlement logic can still read any old store records.
+ * Owner decision 2026-12-03: two plans — Lifetime ฿199 (one-time) and
+ * Yearly ฿99 (auto-renewing). Weekly / monthly were removed from sale; their
+ * types stay so entitlement logic can still read any old store records.
  */
 export const VIP_PLAN_CATALOG: readonly VipPlanCatalogItem[] = [
   {
     plan: 'lifetime',
     storeProductId: 'paivate_vip_lifetime',
     playBasePlanId: null,
-    priceThb: 299,
-    priceDisplayThb: '฿299',
-    priceDisplayUsd: '$8.99',
+    priceThb: 199,
+    priceDisplayThb: '฿199',
+    priceDisplayUsd: '$5.99',
     badgeType: 'oneTime',
     durationMs: null,
+  },
+  {
+    plan: 'yearly',
+    storeProductId: 'paivate_vip',
+    playBasePlanId: 'yearly-base',
+    priceThb: 99,
+    priceDisplayThb: '฿99',
+    priceDisplayUsd: '$2.99',
+    durationMs: 365 * 24 * 60 * 60 * 1000,
   },
 ] as const;
 

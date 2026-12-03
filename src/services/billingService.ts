@@ -24,8 +24,8 @@ export interface BillingOperationResult {
  * Billing Service Adapter (Phase 1 -> Phase 2 ready).
  *
  * Phase 1 (current, `PAYWALL_ENABLED = false`):
- * - Uses the confirmed 4-tier catalog (฿79 weekly / ฿199 monthly / ฿299 yearly /
- *   ฿399 lifetime) in Sandbox Preview mode so the owner can verify the entire
+ * - Uses the catalog from `premium.ts` (2026-12-03: ฿99 yearly / ฿199
+ *   lifetime) in Sandbox Preview mode so the owner can verify the entire
  *   Paywall, VIP status card, 1-hour limit, and restore flow on a real phone.
  * - Syncs server time via `HEAD https://paivate.vercel.app/favicon.svg` to guard
  *   against device clock rollback tampering.
