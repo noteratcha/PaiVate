@@ -360,6 +360,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                     <View
                       style={[
                         styles.planBadge,
+                        catalog.length === 1 && styles.planBadgeCentered,
                         {
                           backgroundColor: selected ? tone.solid : tone.soft,
                         },
@@ -667,6 +668,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
     gap: 4,
+  },
+  planBadgeCentered: {
+    alignSelf: 'center',
   },
   planBadge: {
     alignSelf: 'flex-start',
