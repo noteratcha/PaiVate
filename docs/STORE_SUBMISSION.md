@@ -68,6 +68,8 @@ No login is required. No location, contacts, camera or microphone access.
 
 ## 5. คำอธิบายในร้าน (ตัวอย่างที่ปลอดภัย)
 
+> ข้อความเต็มทุกช่อง 3 ภาษา (ตรวจความยาวแล้ว) + รายการภาพหน้าจอ อยู่ใน [STORE_LISTING.md](STORE_LISTING.md)
+
 - **ชื่อ:** PaiVate — Private Browser
 - **คำโปรยสั้น (TH):** เบราว์เซอร์ส่วนตัว อ่านง่าย ไม่เก็บประวัติในโหมดส่วนตัว
 - **คำโปรยสั้น (EN):** Simple, private, easy-to-read web browser
