@@ -17,10 +17,10 @@ Needs Pillow. Replaces the old "PV" monogram from generate-brand-assets.ps1.
 import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
-SS = 4  # supersampling factor for smooth edges
+SS = 2  # supersampling factor (blurs are slow at 4x)
 SIZE = 1024
 
 NAVY_TOP = (11, 17, 32)
@@ -116,43 +116,102 @@ def rounded_polygon(draw, pts, fill, radius, arc_steps=24):
     draw.polygon(outline, fill=fill)
 
 
-def emblem(scale, mono=False):
-    """Shield + play emblem on a transparent SIZE x SIZE canvas."""
-    s = SIZE * SS
-    cx = s / 2
-    width = s * 0.56 * scale
-    height = width * 1.12
-    top = s / 2 - height * 0.5
+def radial_gradient(size, inner, outer, centre=(0.5, 0.42), radius=0.75):
+    """Radial gradient (inner colour at `centre`), RGBA."""
+    small = 256
+    grad = Image.new("RGBA", (small, small))
+    px = grad.load()
+    for y in range(small):
+        for x in range(small):
+            dx = x / small - centre[0]
+            dy = y / small - centre[1]
+            t = min(1.0, (dx * dx + dy * dy) ** 0.5 / radius)
+            px[x, y] = (*lerp(inner, outer, t), 255)
+    return grad.resize((size, size), Image.BICUBIC)
 
-    # Shield fill: gradient (or white for monochrome), clipped by a mask.
+
+def _shield_mask(s, scale, inset=0.0):
+    """Shield mask on an s x s canvas; returns (mask, top, height)."""
+    base_w = s * 0.56 * scale
+    base_h = base_w * 1.12
+    top = s / 2 - base_h * 0.5
     mask = Image.new("L", (s, s), 0)
-    shield = shield_points(cx, top, width, height, width * 0.16)
-    ImageDraw.Draw(mask).polygon(shield, fill=255)
-    fill = (
-        Image.new("RGBA", (s, s), (*WHITE, 255))
-        if mono
-        else diagonal_gradient(s, GREEN, TEAL)
+    width = base_w - inset * 2
+    height = base_h - inset * 2.2
+    ImageDraw.Draw(mask).polygon(
+        shield_points(s / 2, top + inset, width, height, width * 0.17), fill=255
     )
-    layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    layer.paste(fill, (0, 0), mask)
+    return mask, top, base_h
 
-    # Play button: white on colour, or cut out of the white monochrome shield.
+
+def _play_mask(s, top, height):
     tri_h = height * 0.4
-    tri = play_points(cx, top + height * 0.45, tri_h)
-    tri_mask = Image.new("L", (s, s), 0)
-    rounded_polygon(ImageDraw.Draw(tri_mask), tri, 255, tri_h * 0.1)
-    if mono:
-        layer.putalpha(
-            Image.composite(Image.new("L", (s, s), 0), layer.getchannel("A"), tri_mask)
-        )
-    else:
-        layer.paste(Image.new("RGBA", (s, s), (*WHITE, 255)), (0, 0), tri_mask)
+    mask = Image.new("L", (s, s), 0)
+    rounded_polygon(
+        ImageDraw.Draw(mask),
+        play_points(s / 2, top + height * 0.45, tri_h),
+        255,
+        tri_h * 0.12,
+    )
+    return mask
 
-    return layer.resize((SIZE, SIZE), Image.LANCZOS)
+
+def _solid(s, rgb, alpha_mask):
+    layer = Image.new("RGBA", (s, s), (*rgb, 0))
+    layer.putalpha(alpha_mask)
+    return layer
+
+
+def emblem(scale, mono=False, glow=True):
+    """Glowing shield + play emblem (design "A", 2026-12-03), transparent.
+
+    Glossy emerald->teal shield with a soft top highlight and light rim, white
+    play button with a gentle shadow, green glow behind. `mono` gives a flat
+    white shield with the play button cut out (Android themed icon).
+    """
+    s = SIZE * SS
+    shield, top, height = _shield_mask(s, scale)
+    play = _play_mask(s, top, height)
+    out = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+
+    if mono:
+        out.alpha_composite(_solid(s, WHITE, ImageChops.subtract(shield, play)))
+        return out.resize((SIZE, SIZE), Image.LANCZOS)
+
+    if glow:
+        halo = shield.filter(ImageFilter.GaussianBlur(s * 0.06))
+        out.alpha_composite(_solid(s, GREEN, halo.point(lambda a: int(a * 0.55))))
+
+    body = diagonal_gradient(s, (52, 211, 153), (13, 148, 136))
+    layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    layer.paste(body, (0, 0), shield)
+    out.alpha_composite(layer)
+
+    # Soft gloss: vertical fade from the top of the shield to ~45% height.
+    fade = Image.new("L", (1, 256))
+    for y in range(256):
+        fade.putpixel((0, y), max(0, int(78 * (1 - y / 115))))
+    fade = fade.resize((s, int(height)), Image.BICUBIC)
+    gloss = Image.new("L", (s, s), 0)
+    gloss.paste(fade, (0, int(top)))
+    out.alpha_composite(_solid(s, WHITE, ImageChops.multiply(gloss, shield)))
+
+    # Thin light rim.
+    rim = ImageChops.subtract(shield, _shield_mask(s, scale, inset=s * 0.006)[0])
+    out.alpha_composite(_solid(s, (190, 255, 225), rim.point(lambda a: int(a * 0.55))))
+
+    # Play button with a soft drop shadow.
+    shadow = play.filter(ImageFilter.GaussianBlur(s * 0.012)).point(lambda a: int(a * 0.45))
+    shadow_layer = _solid(s, (6, 60, 50), shadow)
+    out.alpha_composite(shadow_layer, (0, int(s * 0.01)))
+    out.alpha_composite(_solid(s, WHITE, play))
+
+    return out.resize((SIZE, SIZE), Image.LANCZOS)
 
 
 def background():
-    return diagonal_gradient(SIZE, NAVY_TOP, NAVY_BOTTOM)
+    """Deep navy with a faint teal light behind the emblem."""
+    return radial_gradient(SIZE, (24, 56, 74), (8, 12, 24))
 
 
 def main():
@@ -167,7 +226,8 @@ def main():
     # Adaptive icons are masked to ~66% of the canvas: keep the emblem small.
     emblem(0.74).save(assets / "android-icon-foreground.png")
     emblem(0.74, mono=True).save(assets / "android-icon-monochrome.png")
-    emblem(0.9).save(assets / "splash-icon.png")
+    # Splash / in-app header: no halo (it would look muddy on light themes).
+    emblem(0.9, glow=False).save(assets / "splash-icon.png")
 
     full.resize((64, 64), Image.LANCZOS).save(assets / "favicon.png")
     full.resize((512, 512), Image.LANCZOS).save(site / "icon.png")
