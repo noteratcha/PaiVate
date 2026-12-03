@@ -10,6 +10,8 @@
 - [ ] คำอธิบายในร้าน**ไม่เอ่ยชื่อ** YouTube / Netflix / WeTV / iQIYI / Viu และไม่อ้างว่าดูหนังฟรี ข้ามโฆษณา หรือเล่นพื้นหลังได้
 - [ ] ภาพหน้าจอใช้หน้าแรก / แท็บ / ตั้งค่า / เว็บของเราเอง (เช่น `paivate.vercel.app`) ไม่ใช้หน้าเว็บวิดีโอของบริษัทอื่น
 - [ ] iOS: CarPlay ปิดอยู่ (`app.json` → `withCarPlay` → `"enabled": false`) จนกว่าจะทำ Phase 1 ของ `docs/CAR_PLATFORM_PLAN.md` เสร็จ
+- [ ] iOS: `supportsTablet: false` (iPhone เท่านั้น — Apple ยังรันแอป iPhone บน iPad ในโหมดย่อ/ขยาย 2× ได้ ให้ลองเปิดบน iPad simulator หนึ่งรอบ) · ถ้าจะเปิดรองรับ iPad ต้องทดสอบเลย์เอาต์ iPad ก่อน
+- [ ] หลังสร้าง `.ipa` ตรวจว่ามี `PrivacyInfo.xcprivacy` ในแอป (Expo สร้างให้) และครอบคลุม UserDefaults / file timestamp / system boot time
 - [ ] หน้า `/privacy` และ `/terms` บน `paivate.vercel.app` เป็นเวอร์ชันล่าสุด (ราคา ฿99/฿199, ทีละ 1 เครื่อง)
 
 ## 2. เรทอายุ

@@ -93,6 +93,8 @@
       <h2>4. การชำระเงินและสมาชิก PaiVate VIP</h2>
       <p>การสมัคร VIP รายปี (฿99/ปี) และการซื้อ VIP ตลอดชีพ (฿199 จ่ายครั้งเดียว) ดำเนินการผ่าน <strong>Google Play Billing</strong> หรือ <strong>Apple App Store (StoreKit)</strong> และอาจใช้บริการตรวจสอบใบเสร็จอย่างปลอดภัยผ่าน <strong>RevenueCat</strong> PaiVate ไม่จัดเก็บหมายเลขบัตรเครดิตหรือข้อมูลธนาคารของคุณ โดยจะรับเฉพาะสถานะสิทธิ์การเป็นสมาชิก วันหมดอายุ และรหัสอ้างอิงธุรกรรมแบบไม่ระบุตัวตนเพื่อเปิดปลดล็อกฟีเจอร์โดยอัตโนมัติ</p>
 
+      <p><strong>การตรวจเวลาจากเซิร์ฟเวอร์:</strong> เมื่อเปิดแอป PaiVate จะส่งคำขอสั้น ๆ (HTTP HEAD) ไปที่ <code>paivate.vercel.app</code> เพื่ออ่านเวลามาตรฐานจากเซิร์ฟเวอร์ ใช้ป้องกันการย้อนนาฬิกาเครื่องเพื่อเลี่ยงโควต้าฟรีรายวันและตรวจวันหมดอายุของ VIP เท่านั้น คำขอนี้ไม่มีข้อมูลการท่องเว็บ บุ๊กมาร์ก หรือข้อมูลส่วนตัวใด ๆ แต่ผู้ให้บริการโฮสติ้ง (Vercel) อาจบันทึกหมายเลข IP และเวลาของคำขอตามปกติของเว็บเซิร์ฟเวอร์</p>
+
       <h2>5. เว็บไซต์บุคคลที่สาม</h2>
       <p>เมื่อคุณเข้าชมเว็บไซต์ภายนอกผ่าน PaiVate (เช่น YouTube, Google Maps หรือบริการสตรีมมิ่ง) เว็บไซต์เหล่านั้นอยู่ภายใต้นโยบายความเป็นส่วนตัวของผู้ให้บริการนั้น ๆ</p>
 
@@ -119,6 +121,8 @@
 
       <h2>4. In-App Purchases &amp; Subscriptions</h2>
       <p>VIP purchases (Yearly ฿99/year and Lifetime ฿199 one-time) are processed securely by Google Play Billing or Apple App Store and verified via RevenueCat. PaiVate never accesses your payment card details.</p>
+
+      <p><strong>Server time check:</strong> When the app opens, PaiVate sends a short request (HTTP HEAD) to <code>paivate.vercel.app</code> to read the server time. It is used only to stop device-clock tampering with the free daily limit and to check VIP expiry. The request contains no browsing history, bookmarks or personal data, but the hosting provider (Vercel) may log the IP address and time of the request as web servers normally do.</p>
 
       <h2>5. Contact</h2>
       <p>For privacy inquiries or support, please reach out via <a href="https://github.com/noteratcha/PaiVate/issues" style="color:var(--accent)">github.com/noteratcha/PaiVate/issues</a>.</p>

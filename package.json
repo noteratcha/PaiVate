@@ -1,6 +1,6 @@
 {
   "name": "paivate",
-  "version": "2026.1203.2331",
+  "version": "2026.1203.2335",
   "main": "index.ts",
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
