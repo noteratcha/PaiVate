@@ -1,7 +1,8 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { Globe, Shield } from 'lucide-react-native';
 import { getSiteIconMeta } from '../utils/siteIcon';
+import { BRAND_IMAGES } from './brandImages';
 
 interface SiteIconProps {
   url: string;
@@ -14,8 +15,9 @@ interface SiteIconProps {
 }
 
 /**
- * Neutral offline monogram badge for any site. No third-party brand logos
- * (Google Play Impersonation / IP policies) and zero network requests.
+ * Offline site icon: the bundled logo tile for the home-page video sites and
+ * Chrome (owner-supplied, 2026-12-03), otherwise a neutral monogram badge.
+ * Zero network requests.
  */
 export const SiteIcon: React.FC<SiteIconProps> = ({
   url,
@@ -52,6 +54,15 @@ export const SiteIcon: React.FC<SiteIconProps> = ({
 
   const meta = getSiteIconMeta(url, title);
 
+  if (meta.brandId) {
+    return (
+      <Image
+        source={BRAND_IMAGES[meta.brandId]}
+        style={{ width: size, height: size, borderRadius: radius }}
+        accessibilityIgnoresInvertColors
+      />
+    );
+  }
 
   const fontSize =
     meta.label.length >= 3
