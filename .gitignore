@@ -50,3 +50,6 @@ download-site/downloads/*.apk
 
 # Apple CarPlay Developer Guide (copyrighted, ~24 MB) — keep local only
 docs/CarPlay-Developer-Guide.pdf
+
+# Python bytecode
+__pycache__/
