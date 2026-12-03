@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Alert,
   Modal,
@@ -105,10 +105,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
 
-  // VIP Sandbox test tools are for the owner only: hidden from users and
-  // revealed by tapping the version line 7 times (or always in dev builds).
-  const [versionTaps, setVersionTaps] = useState(0);
-  const showSandboxTools = __DEV__ || versionTaps >= 7;
 
   const formattedExpiry =
     vipExpiresAt !== null
@@ -329,7 +325,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </View>
 
             {/* Phase 1 Sandbox Preview Controls (automatically hidden when PAYWALL_ENABLED = true) */}
-            {!PAYWALL_ENABLED && showSandboxTools ? (
+            {!PAYWALL_ENABLED ? (
               <>
                 <View
                   style={[styles.divider, { marginLeft: 0, backgroundColor: theme.border }]}
@@ -705,8 +701,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </Pressable>
             </View>
             <Text
-              onPress={() => setVersionTaps((n) => n + 1)}
-              suppressHighlighting
               style={[styles.footerText, { color: theme.textSecondary }]}
             >
               {t.appName} · {t.versionLabel} v{appVersion}

@@ -200,7 +200,14 @@ function withCarPlay(config, props = {}) {
   // restricted `com.apple.developer.carplay-*` entitlements. When
   // PAIVATE_SIDELOAD=1 is set (used by the GitHub Actions unsigned IPA build),
   // keep Background Audio in Info.plist but omit the CarPlay entitlement/scene.
-  if (process.env.PAIVATE_SIDELOAD === '1') {
+  //
+  // CarPlay is also OFF unless enabled (app.json `"enabled": true` or env
+  // PAIVATE_CARPLAY=1): the current CarPlay UI opens web pages from the car
+  // screen, which the CarPlay guidelines do not allow. Keep it off for store
+  // submissions until Phase 1 of docs/CAR_PLATFORM_PLAN.md is done.
+  const carPlayEnabled =
+    process.env.PAIVATE_CARPLAY === '1' || props.enabled === true;
+  if (process.env.PAIVATE_SIDELOAD === '1' || !carPlayEnabled) {
     return enableBackgroundAudio ? withBackgroundAudioPlist(config) : config;
   }
 

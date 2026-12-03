@@ -196,7 +196,7 @@ export const useBookmarksStore = create<BookmarksState>()(
     {
       name: 'paivate-bookmarks-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 5,
+      version: 6,
       migrate: (persistedState, version) => {
         const state = (persistedState ?? {}) as Partial<BookmarksState>;
         let nextSpeedDial = state.speedDial;
@@ -219,6 +219,14 @@ export const useBookmarksStore = create<BookmarksState>()(
         ) {
           const chrome = DEFAULT_SPEED_DIAL.find((item) => item.id === 'sd_chrome');
           if (chrome) nextSpeedDial = [...nextSpeedDial, { ...chrome }];
+        }
+        // v6 (store review 2026-12-03): Netflix does not play inside a
+        // WebView, so drop the untouched default Netflix shortcut.
+        if (version < 6 && Array.isArray(nextSpeedDial)) {
+          nextSpeedDial = nextSpeedDial.filter(
+            (item) =>
+              !(item.id === 'sd_netflix' && item.url === 'https://www.netflix.com')
+          );
         }
         return {
           ...state,

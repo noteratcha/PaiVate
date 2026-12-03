@@ -1,14 +1,4 @@
-export type BrandIconId =
-  | 'youtube'
-  | 'netflix'
-  | 'wetv'
-  | 'iqiyi'
-  | 'viu'
-  | 'chrome';
-
 export interface SiteIconMeta {
-  /** Brand tile to show (owner-supplied logos), `null` = monogram badge. */
-  brandId: BrandIconId | null;
   /** Always `null`: no embedded brand SVGs. Kept for API compatibility. */
   svgXml: string | null;
   /** 1-character monogram (first letter of the title or host). */
@@ -55,28 +45,7 @@ function hashString(value: string): number {
   return hash;
 }
 
-/**
- * Owner-supplied logo tiles (assets/brands, 2026-12-03) for the home-page
- * shortcuts. In-app shortcut icons only — never the PaiVate app icon or store
- * listing (Google Play Impersonation / IP policies).
- */
-const BRAND_HOSTS: readonly { id: BrandIconId; match: RegExp }[] = [
-  { id: 'youtube', match: /(^|\.)(youtube\.com|youtu\.be)$/i },
-  { id: 'netflix', match: /(^|\.)netflix\.com$/i },
-  { id: 'wetv', match: /(^|\.)wetv\.vip$/i },
-  { id: 'iqiyi', match: /(^|\.)(iq\.com|iqiyi\.com)$/i },
-  { id: 'viu', match: /(^|\.)viu\.com$/i },
-];
-
-function matchBrand(url: string, host: string): BrandIconId | null {
-  // The home-page "Chrome" shortcut opens the Chrome app (no host).
-  if (url.trim().toLowerCase() === 'paivate://open-chrome') return 'chrome';
-  if (!host) return null;
-  const hit = BRAND_HOSTS.find((rule) => rule.match.test(host));
-  return hit ? hit.id : null;
-}
-
-/** Brand tile for known video sites / Chrome, else a neutral monogram. */
+/** Neutral monogram badge for any site (no third-party logos). */
 export function getSiteIconMeta(url: string, title?: string): SiteIconMeta {
   const host = url.trim() ? extractHost(url.trim()) : '';
   const seed = host || (title ?? '').trim().toLowerCase() || 'paivate';
@@ -88,7 +57,6 @@ export function getSiteIconMeta(url: string, title?: string): SiteIconMeta {
   const label = (rawChar.slice(0, 1) || 'P').toUpperCase();
 
   return {
-    brandId: matchBrand(url, host),
     svgXml: null,
     label,
     bgColor: swatch.bgColor,

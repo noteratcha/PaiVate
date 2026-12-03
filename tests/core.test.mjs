@@ -121,15 +121,13 @@ describe('urlHelper', () => {
     assert.equal(getFaviconUrl('https://example.com'), undefined);
     assert.equal(getFaviconUrl('about:blank'), undefined);
 
-    // Bundled offline logo tiles for the home video sites, monogram otherwise
+    // Neutral offline monogram badges only — no third-party brand logos
     const yt = getSiteIconMeta('https://m.youtube.com', 'YouTube');
     assert.equal(yt.svgXml, null);
-    assert.equal(yt.brandId, 'youtube');
+    assert.equal('brandId' in yt, false);
     assert.equal(yt.label, 'Y');
     assert.notEqual(yt.bgColor.toUpperCase(), '#FF0000');
     assert.equal(getSiteIconMeta('https://www.netflix.com', 'Netflix').svgXml, null);
-    assert.equal(getSiteIconMeta('https://xyoutube.com', 'X').brandId, null);
-    assert.equal(getSiteIconMeta('https://example.org', 'Example').brandId, null);
     assert.equal(getSiteIconMeta('https://unknown-site.example.org', 'ไปเวท').label, 'ไ');
   });
 
@@ -639,18 +637,14 @@ describe('appCategories (home page = video apps only)', () => {
     assert.equal(inferAppCategory('https://my-custom-intranet.local'), 'other');
   });
 
-  it('ships YouTube, Netflix, WeTV, iQIYI, Viu and Chrome with bundled logo tiles', () => {
+  it('ships YouTube, WeTV, iQIYI, Viu and Chrome as plain shortcuts (no brand logos, no Netflix)', () => {
     assert.deepEqual(
       DEFAULT_CATEGORIZED_SPEED_DIAL.map((item) => item.title),
-      ['YouTube', 'Netflix', 'WeTV', 'iQIYI', 'Viu', 'Chrome']
-    );
-    assert.deepEqual(
-      DEFAULT_CATEGORIZED_SPEED_DIAL.map((p) => getSiteIconMeta(p.url, p.title).brandId),
-      ['youtube', 'netflix', 'wetv', 'iqiyi', 'viu', 'chrome']
+      ['YouTube', 'WeTV', 'iQIYI', 'Viu', 'Chrome']
     );
     for (const preset of DEFAULT_CATEGORIZED_SPEED_DIAL) {
       const meta = getSiteIconMeta(preset.url, preset.title);
-      assert.equal(meta.svgXml, null);
+      assert.equal(meta.svgXml, null, `${preset.title} must not embed a brand logo`);
       assert.equal(meta.label, preset.title.slice(0, 1).toUpperCase());
     }
     assert.ok(!DEFAULT_CATEGORIZED_SPEED_DIAL.some((i) => /maps|gac|waze/i.test(i.url)));
@@ -664,7 +658,8 @@ describe('appCategories (home page = video apps only)', () => {
     assert.equal(upgraded[0].id, 'u1');
     assert.equal(upgraded[1].title, 'YouTube Custom');
     assert.equal(upgraded.filter((i) => i.url.includes('m.youtube.com')).length, 1);
-    assert.ok(upgraded.some((i) => i.url.includes('netflix.com')));
+    assert.ok(upgraded.some((i) => i.url.includes('wetv.vip')));
+    assert.ok(!upgraded.some((i) => i.url.includes('netflix.com')));
     assert.ok(!upgraded.some((i) => i.url.includes('waze.com')));
   });
 });

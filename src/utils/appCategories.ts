@@ -84,12 +84,12 @@ export function filterSpeedDialByCategory<
 }
 
 /**
- * Home page apps (owner decision 2026-12-02): video apps only — YouTube,
- * Netflix, WeTV, iQIYI, Viu. No Maps, GAC or other categories.
+ * Home page shortcuts (owner decision 2026-12-02, store review 2026-12-03):
+ * YouTube, WeTV, iQIYI, Viu and Chrome. Netflix was dropped because it does
+ * not play inside a WebView. Users can add / edit / delete their own.
  */
 export const DEFAULT_CATEGORIZED_SPEED_DIAL: SpeedDialItem[] = [
   { id: 'sd_youtube', title: 'YouTube', url: 'https://m.youtube.com', category: 'video' },
-  { id: 'sd_netflix', title: 'Netflix', url: 'https://www.netflix.com', category: 'streaming' },
   { id: 'sd_wetv', title: 'WeTV', url: 'https://wetv.vip', category: 'streaming' },
   { id: 'sd_iqiyi', title: 'iQIYI', url: 'https://www.iq.com', category: 'streaming' },
   { id: 'sd_viu', title: 'Viu', url: 'https://www.viu.com', category: 'streaming' },

@@ -94,7 +94,6 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
       adBlockerEnabled: true,
       speedDial: [
         CarPlayLinkItem(id: "sd_youtube", title: "YouTube", url: "https://m.youtube.com"),
-        CarPlayLinkItem(id: "sd_netflix", title: "Netflix", url: "https://www.netflix.com"),
         CarPlayLinkItem(id: "sd_wetv", title: "WeTV", url: "https://wetv.vip"),
         CarPlayLinkItem(id: "sd_iqiyi", title: "iQIYI", url: "https://www.iq.com"),
         CarPlayLinkItem(id: "sd_viu", title: "Viu", url: "https://www.viu.com"),

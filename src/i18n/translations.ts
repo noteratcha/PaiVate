@@ -197,7 +197,7 @@ const th: TranslationStrings = {
   done: 'เสร็จสิ้น',
   close: 'ปิด',
   open: 'เปิด',
-  speedDialTitle: 'ดูหนัง & วิดีโอ',
+  speedDialTitle: 'ทางลัด',
   privateModeBannerTitle: 'โหมดท่องเว็บส่วนตัว',
   privateModeBannerDesc:
     'ไม่บันทึกประวัติการเข้าชม แคช หรือคุกกี้ของแท็บนี้',
@@ -361,7 +361,7 @@ const en: TranslationStrings = {
   done: 'Done',
   close: 'Close',
   open: 'Open',
-  speedDialTitle: 'Movies & Video',
+  speedDialTitle: 'Shortcuts',
   privateModeBannerTitle: 'Private Browsing',
   privateModeBannerDesc:
     'History, cache, and cookies are never saved for this tab.',
@@ -525,7 +525,7 @@ const zh: TranslationStrings = {
   done: '完成',
   close: '关闭',
   open: '打开',
-  speedDialTitle: '影视与视频',
+  speedDialTitle: '快捷方式',
   privateModeBannerTitle: '无痕隐私浏览',
   privateModeBannerDesc:
     '此标签页不会保存浏览记录、缓存或 Cookie。',
