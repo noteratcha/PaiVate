@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   clearBtnText: {
-    fontSize: 13,
+    fontSize: 14.5,
     fontWeight: '600',
   },
   closeBtn: {
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
   },
   listContent: {
     padding: 14,
@@ -278,12 +278,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
     marginBottom: 2,
   },
   subtext: {
-    fontSize: 12,
+    fontSize: 13.5,
   },
   deleteBtn: {
     width: 34,
@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   emptyText: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '500',
   },
 });

@@ -530,7 +530,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   folderPillText: {
-    fontSize: 13,
+    fontSize: 14.5,
     fontWeight: '600',
   },
   listContent: {
@@ -562,12 +562,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   itemTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
     marginBottom: 2,
   },
   itemUrl: {
-    fontSize: 12,
+    fontSize: 13.5,
   },
   rowAction: {
     width: 34,
@@ -583,7 +583,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   emptyText: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '500',
   },
   dialogBackdrop: {
@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 10,
     paddingHorizontal: 12,
-    fontSize: 15,
+    fontSize: 16,
   },
   folderPickerRow: {
     gap: 8,
@@ -624,7 +624,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   dialogBtnText: {
-    fontSize: 14,
+    fontSize: 15.5,
     fontWeight: '600',
   },
 });

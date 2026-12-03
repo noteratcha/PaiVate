@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   segmentText: {
-    fontSize: 14,
+    fontSize: 15.5,
     fontWeight: '600',
   },
   gridContent: {
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 15.5,
     fontWeight: '600',
   },
   closeTabBtn: {
@@ -440,11 +440,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   privateBadgeText: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '700',
   },
   cardUrl: {
-    fontSize: 12,
+    fontSize: 13.5,
     lineHeight: 16,
   },
   emptyState: {
@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   emptyText: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '500',
   },
   footer: {
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   burnText: {
-    fontSize: 13,
+    fontSize: 14.5,
     fontWeight: '700',
   },
   newTabButton: {

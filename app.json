@@ -2,7 +2,7 @@
   "expo": {
     "name": "PaiVate",
     "slug": "paivate",
-    "version": "2026.1203.2308",
+    "version": "2026.1203.2315",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.noteratcha.paivate",
-      "buildNumber": "23",
+      "buildNumber": "24",
       "infoPlist": {
         "NSFaceIDUsageDescription": "PaiVate uses Face ID to lock and protect your browsing privacy.",
         "ITSAppUsesNonExemptEncryption": false,
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "com.noteratcha.paivate",
-      "versionCode": 23,
+      "versionCode": 24,
       "permissions": [],
       "blockedPermissions": [
         "android.permission.ACCESS_FINE_LOCATION",

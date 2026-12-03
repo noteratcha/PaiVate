@@ -162,12 +162,12 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   label: {
-    fontSize: 10.5,
+    fontSize: 12,
     fontWeight: '600',
     letterSpacing: 0.1,
   },
   labelCar: {
-    fontSize: 13,
+    fontSize: 14.5,
   },
   tabBadge: {
     minWidth: 22,

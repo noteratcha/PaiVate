@@ -196,7 +196,7 @@ export const useBookmarksStore = create<BookmarksState>()(
     {
       name: 'paivate-bookmarks-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 4,
+      version: 5,
       migrate: (persistedState, version) => {
         const state = (persistedState ?? {}) as Partial<BookmarksState>;
         let nextSpeedDial = state.speedDial;
@@ -210,6 +210,15 @@ export const useBookmarksStore = create<BookmarksState>()(
         // apps — replace any stored list (drops Maps, GAC and the rest).
         if (version < 4) {
           nextSpeedDial = DEFAULT_SPEED_DIAL.map((item) => ({ ...item }));
+        }
+        // v5: add the Chrome shortcut once, keeping the user's own list.
+        if (
+          version < 5 &&
+          Array.isArray(nextSpeedDial) &&
+          !nextSpeedDial.some((item) => item.url === 'paivate://open-chrome')
+        ) {
+          const chrome = DEFAULT_SPEED_DIAL.find((item) => item.id === 'sd_chrome');
+          if (chrome) nextSpeedDial = [...nextSpeedDial, { ...chrome }];
         }
         return {
           ...state,

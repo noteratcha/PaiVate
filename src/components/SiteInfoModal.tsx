@@ -297,11 +297,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   statusTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
   },
   statusDesc: {
-    fontSize: 12.5,
+    fontSize: 14,
     lineHeight: 17,
   },
   urlCard: {
@@ -310,11 +310,11 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   hostText: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
   },
   urlText: {
-    fontSize: 12.5,
+    fontSize: 14,
     lineHeight: 18,
   },
   metaRow: {
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   metaText: {
-    fontSize: 13.5,
+    fontSize: 15,
     fontWeight: '600',
     flex: 1,
   },
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   actionLabel: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '600',
     textAlign: 'center',
   },

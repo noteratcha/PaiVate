@@ -640,7 +640,7 @@ describe('appCategories (home page = video apps only)', () => {
   it('ships YouTube, Netflix, WeTV, iQIYI and Viu as plain shortcuts (no brand logos)', () => {
     assert.deepEqual(
       DEFAULT_CATEGORIZED_SPEED_DIAL.map((item) => item.title),
-      ['YouTube', 'Netflix', 'WeTV', 'iQIYI', 'Viu']
+      ['YouTube', 'Netflix', 'WeTV', 'iQIYI', 'Viu', 'Chrome']
     );
     for (const preset of DEFAULT_CATEGORIZED_SPEED_DIAL) {
       const meta = getSiteIconMeta(preset.url, preset.title);

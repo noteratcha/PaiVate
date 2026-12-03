@@ -132,7 +132,6 @@ export interface TranslationStrings {
   vipSave87: string;
   vipBenefitUnlimited: string;
   vipBenefitStreaming: string;
-  vipBenefitCarMode: string;
   vipBenefitCrossDevice: string;
   vipSubscribeCta: string;
   vipLegalNotice: string;
@@ -169,6 +168,8 @@ export interface TranslationStrings {
   downloadFileMessage: string;
   openInSafari: string;
   noOpenTabs: string;
+  chromeNotInstalledTitle: string;
+  chromeNotInstalledDesc: string;
 }
 
 const th: TranslationStrings = {
@@ -270,7 +271,7 @@ const th: TranslationStrings = {
   vipSection: 'สมาชิก PaiVate VIP',
   vipBadge: 'VIP',
   vipTitle: 'อัปเกรดเป็น PaiVate VIP',
-  vipSubtitle: 'ใช้งานเต็มระบบไม่จำกัดเวลา 24 ชม. ทั้งมือถือและจอรถ',
+  vipSubtitle: 'ดูได้เต็มที่ ไม่จำกัดเวลา',
   vipStatusFree: 'แพ็กเกจฟรี (จำกัดวันละ 1 ชม.)',
   vipStatusActive: 'สมาชิก PaiVate VIP ใช้งานอยู่',
   vipStatusLifetime: 'PaiVate VIP ตลอดชีพ',
@@ -295,10 +296,9 @@ const th: TranslationStrings = {
   vipBadgeBestValue: 'คุ้มค่า',
   vipBadgeOneTime: 'จ่ายครั้งเดียวจบ',
   vipSave87: 'เฉลี่ยเพียง ฿8/เดือน',
-  vipBenefitUnlimited: 'ใช้งานไม่จำกัดเวลา 24 ชม./วัน (ไม่ติดจำกัด 1 ชม.)',
-  vipBenefitStreaming: 'ดูวิดีโอยาวได้ต่อเนื่อง ไม่ถูกตัดเมื่อครบเวลาฟรี 1 ชม.',
-  vipBenefitCarMode: 'โหมดหน้าจอรถ (AION V / Car Screen) เต็มรูปแบบ',
-  vipBenefitCrossDevice: 'กู้คืนการซื้อได้ทุกเมื่อ (ใช้ได้สูงสุด 3 เครื่อง)',
+  vipBenefitUnlimited: 'ใช้ได้ไม่จำกัดเวลา (ฟรีวันละ 1 ชม.)',
+  vipBenefitStreaming: 'ดูวิดีโอยาวต่อเนื่อง ไม่ถูกตัดกลางเรื่อง',
+  vipBenefitCrossDevice: 'กู้คืนการซื้อได้ทุกเมื่อ · ใช้ได้ 3 เครื่อง',
   vipSubscribeCta: 'สมัคร VIP ตอนนี้',
   vipLegalNotice: 'VIP รายปี ฿99 ต่ออายุอัตโนมัติทุกปีผ่าน Google Play / App Store ยกเลิกได้ทุกเมื่อในการตั้งค่าบัญชี · VIP ตลอดชีพ ฿199 ชำระครั้งเดียว ไม่มีการต่ออายุ',
   privacyPolicy: 'นโยบายความเป็นส่วนตัว',
@@ -332,6 +332,8 @@ const th: TranslationStrings = {
   downloadFileMessage: 'ต้องการเปิดลิงก์ไฟล์นี้ในเบราว์เซอร์ของระบบหรือไม่?',
   openInSafari: 'เปิดภายนอก',
   noOpenTabs: 'ไม่มีแท็บที่เปิดอยู่',
+  chromeNotInstalledTitle: 'ไม่พบแอป Chrome',
+  chromeNotInstalledDesc: 'ยังไม่ได้ติดตั้ง Chrome ในเครื่องนี้ เปิดหน้าดาวน์โหลดไหม?',
 };
 
 const en: TranslationStrings = {
@@ -433,7 +435,7 @@ const en: TranslationStrings = {
   vipSection: 'PaiVate VIP Membership',
   vipBadge: 'VIP',
   vipTitle: 'Upgrade to PaiVate VIP',
-  vipSubtitle: 'Unlimited 24/7 browsing on your phone and car display',
+  vipSubtitle: 'Watch as long as you like',
   vipStatusFree: 'Free Plan (1 hr/day limit)',
   vipStatusActive: 'PaiVate VIP Active',
   vipStatusLifetime: 'PaiVate VIP Lifetime',
@@ -458,10 +460,9 @@ const en: TranslationStrings = {
   vipBadgeBestValue: 'Best Value',
   vipBadgeOneTime: 'Pay Once Forever',
   vipSave87: 'Only ~฿8/month',
-  vipBenefitUnlimited: 'Unlimited 24/7 daily usage (removes 1 hr/day cap)',
-  vipBenefitStreaming: 'Watch long videos without being cut off at the 1-hour free limit',
-  vipBenefitCarMode: 'Full Car Screen Mode (AION V / widescreen UI)',
-  vipBenefitCrossDevice: 'Restore your purchase anytime (up to 3 devices)',
+  vipBenefitUnlimited: 'Unlimited time (free: 1 hour a day)',
+  vipBenefitStreaming: 'Long videos, never cut off midway',
+  vipBenefitCrossDevice: 'Restore anytime · up to 3 devices',
   vipSubscribeCta: 'Unlock VIP Now',
   vipLegalNotice: 'VIP Yearly (฿99/year) renews automatically via Google Play / App Store and can be cancelled anytime in your store account settings. VIP Lifetime (฿199) is a single one-time payment with no renewals.',
   privacyPolicy: 'Privacy Policy',
@@ -495,6 +496,8 @@ const en: TranslationStrings = {
   downloadFileMessage: 'Open this file link in the system browser?',
   openInSafari: 'Open Externally',
   noOpenTabs: 'No open tabs',
+  chromeNotInstalledTitle: 'Chrome not found',
+  chromeNotInstalledDesc: 'Chrome is not installed on this device. Open its store page?',
 };
 
 const zh: TranslationStrings = {
@@ -596,7 +599,7 @@ const zh: TranslationStrings = {
   vipSection: 'PaiVate VIP 会员',
   vipBadge: 'VIP',
   vipTitle: '升级为 PaiVate VIP',
-  vipSubtitle: '手机与车机大屏 24 小时不限时畅享全部功能',
+  vipSubtitle: '尽情观看，不限时长',
   vipStatusFree: '免费版 (每日限时 1 小时)',
   vipStatusActive: 'PaiVate VIP 生效中',
   vipStatusLifetime: 'PaiVate VIP 终身会员',
@@ -621,10 +624,9 @@ const zh: TranslationStrings = {
   vipBadgeBestValue: '超值推荐',
   vipBadgeOneTime: '买断永久使用',
   vipSave87: '折合每月约 ฿8',
-  vipBenefitUnlimited: '每日 24 小时不限时使用 (解除每日 1 小时限制)',
-  vipBenefitStreaming: '长视频连续观看，不会在 1 小时免费时长用完时中断',
-  vipBenefitCarMode: '完整车机大屏模式 (适配 AION V / 车载宽屏)',
-  vipBenefitCrossDevice: '可随时恢复购买 (最多 3 台设备)',
+  vipBenefitUnlimited: '不限时使用（免费版每天 1 小时）',
+  vipBenefitStreaming: '长视频连续看，不会中途中断',
+  vipBenefitCrossDevice: '随时恢复购买 · 最多 3 台设备',
   vipSubscribeCta: '立即开通 VIP',
   vipLegalNotice: '年卡 VIP（฿99/年）通过 Google Play / App Store 自动续费，可随时在商店账户设置中取消；终身 VIP（฿199）为一次性付款，无自动续费。',
   privacyPolicy: '隐私政策',
@@ -658,6 +660,8 @@ const zh: TranslationStrings = {
   downloadFileMessage: '是否使用系统浏览器打开此文件链接？',
   openInSafari: '外部打开',
   noOpenTabs: '暂无已打开的标签页',
+  chromeNotInstalledTitle: '未找到 Chrome',
+  chromeNotInstalledDesc: '此设备尚未安装 Chrome，是否打开下载页面？',
 };
 
 export function getTranslations(lang: AppLanguage): TranslationStrings {

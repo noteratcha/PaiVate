@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   tileLabel: {
-    fontSize: 11.5,
+    fontSize: 13,
     fontWeight: '600',
   },
   group: {
@@ -333,7 +333,7 @@ const styles = StyleSheet.create({
   },
   rowText: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '500',
   },
   divider: {

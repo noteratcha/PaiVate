@@ -37,7 +37,8 @@ import { useSettingsStore } from '../store/useSettingsStore';
 import { useTabsStore } from '../store/useTabsStore';
 import { resolveTheme } from '../theme/colors';
 import { updateMountedTabPool } from '../utils/tabPool';
-import { resolveInputToUrl } from '../utils/urlHelper';
+import { openChromeApp } from '../services/externalApps';
+import { isChromeShortcutUrl, resolveInputToUrl } from '../utils/urlHelper';
 import { BookmarksScreen } from './BookmarksScreen';
 import { HistoryScreen } from './HistoryScreen';
 import { SettingsScreen } from './SettingsScreen';
@@ -177,6 +178,10 @@ export const MainBrowserScreen: React.FC = () => {
 
   const handleNavigate = useCallback(
     (rawInput: string) => {
+      if (isChromeShortcutUrl(rawInput)) {
+        void openChromeApp(t);
+        return;
+      }
       const resolvedUrl = resolveInputToUrl(rawInput, searchEngine);
       if (!resolvedUrl) return;
       if (findVisible) {
@@ -194,6 +199,7 @@ export const MainBrowserScreen: React.FC = () => {
       closeFindInPage,
       findVisible,
       searchEngine,
+      t,
       updateTab,
     ]
   );

@@ -93,6 +93,8 @@ export const DEFAULT_CATEGORIZED_SPEED_DIAL: SpeedDialItem[] = [
   { id: 'sd_wetv', title: 'WeTV', url: 'https://wetv.vip', category: 'streaming' },
   { id: 'sd_iqiyi', title: 'iQIYI', url: 'https://www.iq.com', category: 'streaming' },
   { id: 'sd_viu', title: 'Viu', url: 'https://www.viu.com', category: 'streaming' },
+  // Opens the Chrome app (owner request 2026-12-03), not a web page.
+  { id: 'sd_chrome', title: 'Chrome', url: 'paivate://open-chrome', category: 'other' },
 ];
 
 function normalizeShortcutKey(url: string): string {

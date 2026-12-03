@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Alert,
   Modal,
@@ -104,6 +104,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     : Math.max(0, Math.min(1, remainingSeconds / DAILY_FREE_LIMIT_SECONDS));
 
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
+
+  // VIP Sandbox test tools are for the owner only: hidden from users and
+  // revealed by tapping the version line 7 times (or always in dev builds).
+  const [versionTaps, setVersionTaps] = useState(0);
+  const showSandboxTools = __DEV__ || versionTaps >= 7;
 
   const formattedExpiry =
     vipExpiresAt !== null
@@ -324,7 +329,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </View>
 
             {/* Phase 1 Sandbox Preview Controls (automatically hidden when PAYWALL_ENABLED = true) */}
-            {!PAYWALL_ENABLED ? (
+            {!PAYWALL_ENABLED && showSandboxTools ? (
               <>
                 <View
                   style={[styles.divider, { marginLeft: 0, backgroundColor: theme.border }]}
@@ -699,7 +704,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 </Text>
               </Pressable>
             </View>
-            <Text style={[styles.footerText, { color: theme.textSecondary }]}>
+            <Text
+              onPress={() => setVersionTaps((n) => n + 1)}
+              suppressHighlighting
+              style={[styles.footerText, { color: theme.textSecondary }]}
+            >
               {t.appName} · {t.versionLabel} v{appVersion}
             </Text>
           </View>
@@ -736,7 +745,7 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   sectionTitle: {
-    fontSize: 12.5,
+    fontSize: 14,
     fontWeight: '700',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
@@ -779,7 +788,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   pillText: {
-    fontSize: 13,
+    fontSize: 14.5,
     fontWeight: '600',
   },
   switchRow: {
@@ -799,11 +808,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   rowTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
   },
   rowDesc: {
-    fontSize: 12,
+    fontSize: 13.5,
     marginTop: 2,
     lineHeight: 16,
   },
@@ -822,11 +831,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   legalLink: {
-    fontSize: 12,
+    fontSize: 13.5,
     textDecorationLine: 'underline',
   },
   footerText: {
-    fontSize: 13,
+    fontSize: 14.5,
     fontWeight: '500',
   },
   vipCardBody: {
@@ -869,7 +878,7 @@ const styles = StyleSheet.create({
   },
   vipPrimaryBtnText: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontSize: 14.5,
     fontWeight: '700',
   },
   vipSecondaryBtn: {
@@ -884,7 +893,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   vipBtnText: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '600',
   },
   sandboxBox: {
@@ -898,7 +907,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   sandboxTitle: {
-    fontSize: 13,
+    fontSize: 14.5,
     fontWeight: '700',
   },
   sandboxChipRow: {
@@ -915,7 +924,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
   },
   sandboxChipText: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '600',
   },
 });

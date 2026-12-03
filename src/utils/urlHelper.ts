@@ -154,3 +154,9 @@ export function isYouTubeUrl(url: string): boolean {
  */
 export const SKIP_ON_YOUTUBE_JS = `if (/(^|\\.)(youtube\\.com|youtu\\.be|youtube-nocookie\\.com)$/i.test(location.hostname)) return;`;
 
+/** Home-page shortcut that opens the Chrome app instead of a web page. */
+export const CHROME_SHORTCUT_URL = 'paivate://open-chrome';
+
+export function isChromeShortcutUrl(url: string): boolean {
+  return url.trim().toLowerCase() === CHROME_SHORTCUT_URL;
+}

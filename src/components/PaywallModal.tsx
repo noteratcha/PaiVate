@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -18,7 +19,6 @@ import {
   Crown,
   RotateCcw,
   Settings,
-  Sparkles,
   X,
 } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
@@ -34,6 +34,7 @@ import {
   formatCountdownHMS,
   getMsUntilLocalMidnight,
 } from '../utils/dailyQuota';
+import APP_LOGO from '../../assets/splash-icon.png';
 import { getVipPlanColors } from '../theme/vipPlanColors';
 import { PaidVipPlan, VipPlanCatalogItem } from '../utils/premium';
 
@@ -157,10 +158,10 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
     Alert.alert(t.vipRestorePurchases, t.vipRestoreEmpty);
   };
 
+  // Three short benefits only — easy to scan (owner: "ดูง่าย").
   const benefits = [
     t.vipBenefitUnlimited,
     t.vipBenefitStreaming,
-    t.vipBenefitCarMode,
     t.vipBenefitCrossDevice,
   ];
 
@@ -285,17 +286,11 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             </View>
           ) : (
             <View style={styles.hero}>
-              <View
-                style={[
-                  styles.heroIconWrap,
-                  {
-                    backgroundColor: theme.accentSoft,
-                    borderColor: theme.accent,
-                  },
-                ]}
-              >
-                <Sparkles size={28} color={theme.accent} />
-              </View>
+              <Image
+                source={APP_LOGO}
+                style={styles.heroLogo}
+                accessibilityIgnoresInvertColors
+              />
               <Text style={[styles.heroTitle, { color: theme.text }]}>
                 {t.vipTitle}
               </Text>
@@ -545,7 +540,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   settingsChipText: {
-    fontSize: 13,
+    fontSize: 14.5,
     fontWeight: '600',
   },
   scrollContent: {
@@ -575,7 +570,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   lockDesc: {
-    fontSize: 13,
+    fontSize: 14.5,
     lineHeight: 19,
   },
   countdownPill: {
@@ -587,7 +582,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   countdownLabel: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '600',
   },
   countdownValue: {
@@ -602,7 +597,7 @@ const styles = StyleSheet.create({
   },
   tamperText: {
     flex: 1,
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '600',
   },
   hero: {
@@ -610,14 +605,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     gap: 8,
   },
-  heroIconWrap: {
-    width: 58,
-    height: 58,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
+  heroLogo: {
+    width: 68,
+    height: 68,
+    marginBottom: 2,
   },
   heroTitle: {
     fontSize: 22,
@@ -625,15 +616,16 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   heroSubtitle: {
-    fontSize: 14,
+    fontSize: 16,
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: 22,
   },
   benefitsCard: {
     borderRadius: 16,
     borderWidth: 1,
-    padding: 14,
-    gap: 10,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    gap: 14,
   },
   benefitRow: {
     flexDirection: 'row',
@@ -649,9 +641,9 @@ const styles = StyleSheet.create({
   },
   benefitText: {
     flex: 1,
-    fontSize: 13,
-    fontWeight: '500',
-    lineHeight: 18,
+    fontSize: 16,
+    fontWeight: '600',
+    lineHeight: 21,
   },
   planGrid: {
     flexDirection: 'row',
@@ -687,7 +679,7 @@ const styles = StyleSheet.create({
     height: 22,
   },
   planName: {
-    fontSize: 14,
+    fontSize: 15.5,
     fontWeight: '700',
   },
   planPrice: {
@@ -696,11 +688,11 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   planPeriod: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '500',
   },
   planHint: {
-    fontSize: 11,
+    fontSize: 12.5,
     fontWeight: '700',
     marginTop: 2,
   },
@@ -747,7 +739,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   restoreText: {
-    fontSize: 14,
+    fontSize: 15.5,
     fontWeight: '700',
   },
   legalLinksRow: {
@@ -756,14 +748,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   legalLink: {
-    fontSize: 12,
+    fontSize: 13.5,
     textDecorationLine: 'underline',
   },
   legalDot: {
-    fontSize: 12,
+    fontSize: 13.5,
   },
   legalNotice: {
-    fontSize: 11,
+    fontSize: 12.5,
     textAlign: 'center',
     lineHeight: 16,
     paddingHorizontal: 8,

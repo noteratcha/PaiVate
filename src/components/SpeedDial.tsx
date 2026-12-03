@@ -208,7 +208,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
               <SiteIcon
                 url={item.url}
                 title={item.title}
-                size={isCarLayout ? 54 : 42}
+                size={isCarLayout ? 54 : 52}
                 emptyIconColor={theme.accent}
               />
             </View>
@@ -246,7 +246,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
               },
             ]}
           >
-            <Plus size={isCarLayout ? 28 : 22} color={theme.textSecondary} />
+            <Plus size={isCarLayout ? 28 : 26} color={theme.textSecondary} />
           </View>
           <Text
             numberOfLines={1}
@@ -402,12 +402,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   privateTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
     marginBottom: 3,
   },
   privateDesc: {
-    fontSize: 13,
+    fontSize: 14.5,
     lineHeight: 18,
   },
   sectionLabel: {
@@ -429,12 +429,13 @@ const styles = StyleSheet.create({
   gridCar: {
     marginHorizontal: -6,
   },
+  // 3 per row on phones: bigger icons and labels, easier to tap and read.
   tile: {
-    width: '25%',
+    width: '33.333%',
     alignItems: 'center',
-    paddingHorizontal: 4,
-    paddingVertical: 6,
-    borderRadius: 16,
+    paddingHorizontal: 6,
+    paddingVertical: 10,
+    borderRadius: 18,
   },
   tileCar: {
     width: 120,
@@ -446,9 +447,9 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.95 }],
   },
   tileIconBox: {
-    width: 60,
-    height: 60,
-    borderRadius: 18,
+    width: 76,
+    height: 76,
+    borderRadius: 22,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
@@ -461,13 +462,13 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   tileTitle: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '600',
     textAlign: 'center',
     maxWidth: '100%',
   },
   tileTitleCar: {
-    fontSize: 14,
+    fontSize: 15.5,
     fontWeight: '600',
   },
   quotaBanner: {
@@ -482,7 +483,7 @@ const styles = StyleSheet.create({
   },
   quotaBannerText: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14.5,
   },
   quotaVipPill: {
     flexDirection: 'row',
@@ -525,7 +526,7 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 12,
     paddingHorizontal: 12,
-    fontSize: 15,
+    fontSize: 16,
   },
   modalActions: {
     flexDirection: 'row',
@@ -540,7 +541,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   modalBtnText: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
   },
 });

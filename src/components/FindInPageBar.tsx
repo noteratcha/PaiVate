@@ -181,14 +181,14 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 15.5,
     paddingVertical: 0,
   },
   inputCar: {
     fontSize: 16,
   },
   counter: {
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
