@@ -48,6 +48,7 @@ import {
 } from '../src/utils/mapsHelper.ts';
 import {
   canUseFeature,
+  entitlementFromStore,
   getPlanCatalogItem,
   isEntitlementActive,
   isPaywallActive,
@@ -462,6 +463,43 @@ describe('premium (Lifetime-only VIP catalog & entitlement lifecycle)', () => {
     assert.equal(isPaywallActive(true), true);
     assert.equal(canUseFeature('unlimitedDailyUsage', false, true), false);
     assert.equal(canUseFeature('unlimitedDailyUsage', true, true), true);
+  });
+
+  it('store builds: sandbox is ignored and VIP needs a store check within the offline grace', () => {
+    const now = Date.UTC(2026, 11, 4, 12, 0, 0);
+    assert.equal(PAYWALL_ENABLED, false, 'test runs are not store builds');
+    const lifetime = { plan: 'lifetime', status: 'active', source: 'google_play', expiresAt: null };
+    assert.equal(isEntitlementActive({ ...lifetime, lastVerifiedAt: now - 1000 }, now, true), true);
+    assert.equal(isEntitlementActive({ ...lifetime, lastVerifiedAt: now - OFFLINE_GRACE_MS - 1 }, now, true), false);
+    assert.equal(isEntitlementActive({ ...lifetime, lastVerifiedAt: null }, now, true), false);
+    assert.equal(isEntitlementActive({ ...lifetime, source: 'sandbox', lastVerifiedAt: now }, now, true), false);
+    // Sideload / test builds keep the old behaviour
+    assert.equal(isEntitlementActive({ ...lifetime, lastVerifiedAt: null }, now, false), true);
+  });
+
+  it('maps the RevenueCat vip entitlement to PaiVate plans', () => {
+    const now = Date.UTC(2026, 11, 4, 12, 0, 0);
+    const free = entitlementFromStore(null, 'google_play', now);
+    assert.deepEqual([free.plan, free.status, free.lastVerifiedAt], ['free', 'none', now]);
+    const life = entitlementFromStore(
+      { isActive: true, productIdentifier: 'paivate_vip_lifetime', expirationDateMillis: null, periodType: 'NORMAL' },
+      'google_play',
+      now
+    );
+    assert.deepEqual([life.plan, life.status, life.expiresAt], ['lifetime', 'active', null]);
+    const year = entitlementFromStore(
+      { isActive: true, productIdentifier: 'paivate_vip:yearly-base', expirationDateMillis: now + 5000, periodType: 'NORMAL', billingIssueDetectedAtMillis: now },
+      'google_play',
+      now
+    );
+    assert.deepEqual([year.plan, year.status, year.expiresAt], ['yearly', 'grace', now + 5000]);
+    assert.equal(isEntitlementActive(year, now, true), true);
+    const inactive = entitlementFromStore(
+      { isActive: false, productIdentifier: 'paivate_vip:yearly-base', expirationDateMillis: now - 1, periodType: 'NORMAL' },
+      'google_play',
+      now
+    );
+    assert.equal(inactive.plan, 'free');
   });
 });
 

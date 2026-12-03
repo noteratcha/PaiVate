@@ -54,8 +54,17 @@ export interface VipPlanCatalogItem {
   durationMs: number | null;
 }
 
-/** Master production kill-switch. Flip to `true` when launching Google Play Billing. */
-export const PAYWALL_ENABLED = false;
+/**
+ * Store build switch (2026-12-04). `true` only in builds made for Google Play /
+ * the App Store (`EXPO_PUBLIC_PAIVATE_STORE_BUILD=1`, set by the `.aab` CI
+ * workflow): real billing via RevenueCat, the 1-hour free limit is enforced
+ * and the Sandbox test tools disappear. Sideload test APKs stay `false`.
+ */
+export const PAYWALL_ENABLED: boolean =
+  process.env.EXPO_PUBLIC_PAIVATE_STORE_BUILD === '1';
+
+/** RevenueCat entitlement identifier that unlocks VIP (both plans attach to it). */
+export const VIP_ENTITLEMENT_ID = 'vip';
 
 /**
  * Owner decision 2026-12-03: one VIP purchase is active on ONE device at a
@@ -65,11 +74,15 @@ export const PAYWALL_ENABLED = false;
  */
 export const VIP_MAX_DEVICES = 1;
 
-/** Offline grace window for recurring plans (7 days) when driving without signal. */
-export const OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * A store-verified VIP stays valid offline for this long after the last
+ * successful check. Keeps "one device at a time" meaningful: a device whose
+ * VIP was moved elsewhere loses it within 3 days even if it stays offline.
+ */
+export const OFFLINE_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
 
-/** Silent online re-verify window for Lifetime VIP to stop refund-then-offline abuse. */
-export const LIFETIME_REVERIFY_MS = 14 * 24 * 60 * 60 * 1000;
+/** Lifetime VIP is re-checked on the same schedule (refunds, device moves). */
+export const LIFETIME_REVERIFY_MS = OFFLINE_GRACE_MS;
 
 export const BILLING_URLS = {
   privacyPolicy: 'https://paivate.vercel.app/privacy',
@@ -128,12 +141,19 @@ export function isPremiumFeature(feature: PremiumFeature): boolean {
  */
 export function isEntitlementActive(
   entitlement: VipEntitlement,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  storeBuild: boolean = PAYWALL_ENABLED
 ): boolean {
   if (entitlement.plan === 'free') return false;
   // Sandbox (Phase 1 preview) "purchases" are free and stored on-device:
   // they must never unlock VIP once real billing is live (BUG-029).
-  if (PAYWALL_ENABLED && entitlement.source === 'sandbox') return false;
+  if (storeBuild && entitlement.source === 'sandbox') return false;
+  // Store builds: a cached VIP must have been confirmed by the store recently
+  // (offline grace), so a moved / refunded purchase cannot live on forever.
+  if (storeBuild) {
+    if (entitlement.lastVerifiedAt === null) return false;
+    if (nowMs - entitlement.lastVerifiedAt > OFFLINE_GRACE_MS) return false;
+  }
   if (
     entitlement.status !== 'active' &&
     entitlement.status !== 'trial' &&
@@ -184,4 +204,48 @@ export function canUseFeature(
     return true;
   }
   return isPremium;
+}
+
+/**
+ * Minimal view of RevenueCat's `PurchasesEntitlementInfo` (kept local so this
+ * module stays free of native imports and unit-testable in Node).
+ */
+export interface StoreEntitlementSnapshot {
+  isActive: boolean;
+  productIdentifier: string;
+  expirationDateMillis: number | null;
+  periodType: string;
+  billingIssueDetectedAtMillis?: number | null;
+}
+
+/** Converts the store's view of the `vip` entitlement into PaiVate's record. */
+export function entitlementFromStore(
+  snapshot: StoreEntitlementSnapshot | null | undefined,
+  source: BillingSource,
+  nowMs: number = Date.now()
+): VipEntitlement {
+  if (!snapshot || !snapshot.isActive) {
+    return {
+      plan: 'free',
+      status: 'none',
+      source,
+      expiresAt: null,
+      lastVerifiedAt: nowMs,
+    };
+  }
+  const lifetimeId = getPlanCatalogItem('lifetime').storeProductId;
+  const isLifetime = snapshot.productIdentifier.split(':')[0] === lifetimeId;
+  const status: VipStatus =
+    snapshot.periodType === 'TRIAL'
+      ? 'trial'
+      : snapshot.billingIssueDetectedAtMillis
+        ? 'grace'
+        : 'active';
+  return {
+    plan: isLifetime ? 'lifetime' : 'yearly',
+    status,
+    source,
+    expiresAt: isLifetime ? null : snapshot.expirationDateMillis,
+    lastVerifiedAt: nowMs,
+  };
 }

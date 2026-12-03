@@ -142,6 +142,8 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
     }
     if (result.errorCode === 'not_configured') {
       Alert.alert(t.vipTitle, t.vipNotReadyMessage);
+    } else if (result.errorCode === 'unknown') {
+      Alert.alert(t.vipTitle, t.vipPurchaseFailed);
     }
   };
 
@@ -155,7 +157,10 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
       ]);
       return;
     }
-    Alert.alert(t.vipRestorePurchases, t.vipRestoreEmpty);
+    Alert.alert(
+      t.vipRestorePurchases,
+      result.errorCode === 'unknown' ? t.vipPurchaseFailed : t.vipRestoreEmpty
+    );
   };
 
   // Three short benefits only — easy to scan (owner: "ดูง่าย").
@@ -427,10 +432,6 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 </Text>
               </Pressable>
             </View>
-
-            <Text style={[styles.legalNotice, { color: theme.textSecondary }]}>
-              {t.vipLegalNotice}
-            </Text>
           </View>
         </ScrollView>
 
@@ -470,6 +471,11 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 </Text>
               )}
             </Pressable>
+
+            {/* Renewal terms next to the buy button (App Store 3.1.2). */}
+            <Text style={[styles.legalNotice, { color: theme.textSecondary }]}>
+              {t.vipLegalNotice}
+            </Text>
 
             <Pressable
               onPress={() => void handleRestore()}
@@ -755,9 +761,10 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
   },
   legalNotice: {
-    fontSize: 12.5,
+    fontSize: 11.5,
     textAlign: 'center',
-    lineHeight: 16,
-    paddingHorizontal: 8,
+    lineHeight: 15,
+    paddingHorizontal: 4,
+    paddingTop: 6,
   },
 });

@@ -118,7 +118,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     const result = await restoreVipPurchases();
     Alert.alert(
       t.vipRestorePurchases,
-      result.success ? t.vipRestoreSuccess : t.vipRestoreEmpty
+      result.success
+        ? t.vipRestoreSuccess
+        : result.errorCode === 'unknown'
+          ? t.vipPurchaseFailed
+          : t.vipRestoreEmpty
     );
   };
 

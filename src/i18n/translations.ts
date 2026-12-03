@@ -116,6 +116,7 @@ export interface TranslationStrings {
   vipRestoreSuccess: string;
   vipRestoreEmpty: string;
   vipPurchaseSuccessTitle: string;
+  vipPurchaseFailed: string;
   vipPurchaseSuccessSandbox: string;
   vipPurchaseSuccessStore: string;
   vipNotReadyMessage: string;
@@ -282,6 +283,7 @@ const th: TranslationStrings = {
   vipRestoreSuccess: 'กู้คืนสิทธิ์ PaiVate VIP เรียบร้อยแล้ว',
   vipRestoreEmpty: 'ไม่พบประวัติการสมัคร VIP ที่ยังใช้งานอยู่ในบัญชีนี้',
   vipPurchaseSuccessTitle: 'ปลดล็อก PaiVate VIP สำเร็จ!',
+  vipPurchaseFailed: 'ทำรายการไม่สำเร็จ กรุณาตรวจการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่อีกครั้ง',
   vipPurchaseSuccessSandbox: 'เปิดสิทธิ์ทดสอบ (Sandbox) เรียบร้อยแล้ว ใช้งานได้ไม่จำกัดเวลา',
   vipPurchaseSuccessStore: 'ขอบคุณที่สนับสนุน PaiVate สิทธิ์ VIP ของคุณเปิดใช้งานแล้ว',
   vipNotReadyMessage: 'ระบบชำระเงิน Google Play กำลังเตรียมเปิดให้บริการเร็ว ๆ นี้',
@@ -446,6 +448,7 @@ const en: TranslationStrings = {
   vipRestoreSuccess: 'Your PaiVate VIP membership has been restored.',
   vipRestoreEmpty: 'No active VIP purchase was found for this account.',
   vipPurchaseSuccessTitle: 'PaiVate VIP Unlocked!',
+  vipPurchaseFailed: 'Could not complete. Check your internet connection and try again.',
   vipPurchaseSuccessSandbox: 'Sandbox preview VIP is now active with unlimited usage.',
   vipPurchaseSuccessStore: 'Thank you for upgrading! Your PaiVate VIP access is active.',
   vipNotReadyMessage: 'Google Play Billing is coming soon.',
@@ -610,6 +613,7 @@ const zh: TranslationStrings = {
   vipRestoreSuccess: '已成功恢复您的 PaiVate VIP 会员权益。',
   vipRestoreEmpty: '当前账号未找到生效中的 VIP 购买记录。',
   vipPurchaseSuccessTitle: 'PaiVate VIP 解锁成功！',
+  vipPurchaseFailed: '操作未完成，请检查网络连接后重试。',
   vipPurchaseSuccessSandbox: '已开启测试体验 VIP (Sandbox)，可不限时使用。',
   vipPurchaseSuccessStore: '感谢您的支持！您的 PaiVate VIP 权益已立即生效。',
   vipNotReadyMessage: 'Google Play 自动支付即将上线，敬请期待。',

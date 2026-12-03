@@ -4,7 +4,7 @@
 
 ## 1. ตรวจก่อนส่งทุกครั้ง
 
-- [ ] `PAYWALL_ENABLED = true` ใน `src/utils/premium.ts` (เมนูทดสอบ VIP Sandbox ในหน้าตั้งค่าจะหายไปเอง และสิทธิ์ Sandbox เดิมใช้ไม่ได้ — BUG-029)
+- [ ] ส่งเฉพาะไฟล์จาก workflow **Build Android Store Bundle (.aab)** (`EXPO_PUBLIC_PAIVATE_STORE_BUILD=1` → `PAYWALL_ENABLED = true`, เมนูทดสอบหายไป, สิทธิ์ Sandbox ใช้ไม่ได้ — BUG-029) · ห้ามส่ง `.apk` ทดสอบ · ขั้นตอนตั้งค่าดู [BILLING_SETUP.md](BILLING_SETUP.md)
 - [ ] ต่อ RevenueCat แล้ว: ซื้อ / กู้คืน / ย้ายสิทธิ์ไปเครื่องใหม่ (ทีละ 1 เครื่อง) ทดสอบผ่าน License Testing
 - [ ] ไม่มีโลโก้แบรนด์อื่นในแอป ไอคอนแอป ภาพหน้าจอ หรือคำอธิบายในร้าน (ทางลัดใช้ป้ายตัวอักษรเท่านั้น)
 - [ ] คำอธิบายในร้าน**ไม่เอ่ยชื่อ** YouTube / Netflix / WeTV / iQIYI / Viu และไม่อ้างว่าดูหนังฟรี ข้ามโฆษณา หรือเล่นพื้นหลังได้

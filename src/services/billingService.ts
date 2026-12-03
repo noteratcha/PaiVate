@@ -12,6 +12,11 @@ import {
   VipPlanCatalogItem,
 } from '../utils/premium';
 import { fetchServerClockMs } from '../utils/secureStorageAdapter';
+import {
+  fetchStoreEntitlement,
+  purchaseWithStore,
+  restoreWithStore,
+} from './revenueCat';
 
 export interface BillingOperationResult {
   success: boolean;
@@ -30,13 +35,21 @@ export interface BillingOperationResult {
  * - Syncs server time via `HEAD https://paivate.vercel.app/favicon.svg` to guard
  *   against device clock rollback tampering.
  *
- * Phase 2 (Google Play Store & RevenueCat):
- * - Install `react-native-purchases` and replace the marked stubs below with
- *   `Purchases.configure`, `Purchases.getOfferings`, `Purchases.purchasePackage`,
- *   `Purchases.restorePurchases`, and `Purchases.getCustomerInfo`.
+ * Phase 2 (store builds, `PAYWALL_ENABLED`): purchase / restore / refresh go
+ * through RevenueCat (`./revenueCat.ts`); the store is the source of truth
+ * and the on-device record is only a cache with a 3-day offline grace.
  */
 export function getVipCatalog(): readonly VipPlanCatalogItem[] {
   return VIP_PLAN_CATALOG;
+}
+
+/** Store builds: pull the latest VIP state from RevenueCat (if reachable). */
+async function syncWithStore(): Promise<void> {
+  if (!PAYWALL_ENABLED) return;
+  const entitlement = await fetchStoreEntitlement();
+  if (entitlement) {
+    useSubscriptionStore.getState().applyEntitlement(entitlement);
+  }
 }
 
 export async function initializeBilling(): Promise<void> {
@@ -47,6 +60,7 @@ export async function initializeBilling(): Promise<void> {
     useUsageQuotaStore.getState().syncServerClock(serverNowMs);
   }
   useSubscriptionStore.getState().revalidateEntitlement(effectiveNow);
+  await syncWithStore();
 }
 
 export async function refreshVipEntitlement(): Promise<void> {
@@ -59,6 +73,7 @@ export async function refreshVipEntitlement(): Promise<void> {
       useUsageQuotaStore.getState().syncServerClock(serverNowMs);
     }
     store.revalidateEntitlement(effectiveNow);
+    await syncWithStore();
   } finally {
     store.setSyncing(false);
   }
@@ -71,8 +86,12 @@ export async function purchaseVipPlan(
   store.setSyncing(true);
   try {
     if (PAYWALL_ENABLED) {
-      // Phase 2 hook: call RevenueCat `Purchases.purchasePackage(...)` here.
-      return { success: false, errorCode: 'not_configured' };
+      const result = await purchaseWithStore(plan);
+      if (!result.ok) return { success: false, errorCode: result.reason };
+      store.applyEntitlement(result.entitlement);
+      return isEntitlementActive(result.entitlement)
+        ? { success: true, entitlement: result.entitlement }
+        : { success: false, errorCode: 'unknown' };
     }
 
     // Phase 1 Sandbox preview: grant realistic timed/lifetime entitlement locally.
@@ -97,8 +116,12 @@ export async function restoreVipPurchases(): Promise<BillingOperationResult> {
   store.setSyncing(true);
   try {
     if (PAYWALL_ENABLED) {
-      // Phase 2 hook: call RevenueCat `Purchases.restorePurchases()` here.
-      return { success: false, errorCode: 'not_configured' };
+      const result = await restoreWithStore();
+      if (!result.ok) return { success: false, errorCode: result.reason };
+      store.applyEntitlement(result.entitlement);
+      return isEntitlementActive(result.entitlement)
+        ? { success: true, entitlement: result.entitlement }
+        : { success: false, errorCode: 'no_purchases' };
     }
 
     const current: VipEntitlement = {
