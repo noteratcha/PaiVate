@@ -410,15 +410,14 @@ describe('mapsHelper (Google Maps detection & Android intent:// routing)', () =>
   });
 });
 
-describe('premium (Lifetime-only VIP catalog & entitlement lifecycle)', () => {
-  it('sells VIP Lifetime ฿199 and VIP Yearly ฿99 (owner decision 2026-12-03)', () => {
+describe('premium (Monthly $3 & Lifetime $10 USD VIP catalog)', () => {
+  it('sells VIP Lifetime $10 and VIP Monthly $3 (no Yearly; owner decision 2026-12-09)', () => {
     assert.equal(PAYWALL_ENABLED, false);
-    assert.deepEqual(VIP_PLAN_CATALOG.map((p) => p.plan), ['lifetime', 'yearly']);
-    assert.equal(getPlanCatalogItem('lifetime').priceThb, 199);
-    assert.equal(getPlanCatalogItem('lifetime').priceDisplayThb, '฿199');
-    assert.equal(getPlanCatalogItem('yearly').priceThb, 99);
-    assert.equal(getPlanCatalogItem('yearly').playBasePlanId, 'yearly-base');
-    assert.equal(getPlanCatalogItem('yearly').storeProductId, 'paivate_vip');
+    assert.deepEqual(VIP_PLAN_CATALOG.map((p) => p.plan), ['lifetime', 'monthly']);
+    assert.equal(getPlanCatalogItem('lifetime').priceDisplayUsd, '$10');
+    assert.equal(getPlanCatalogItem('monthly').priceDisplayUsd, '$3');
+    assert.equal(getPlanCatalogItem('monthly').playBasePlanId, 'monthly-base');
+    assert.equal(getPlanCatalogItem('monthly').storeProductId, 'paivate_vip');
     assert.equal(getPlanCatalogItem('lifetime').storeProductId, 'paivate_vip_lifetime');
     assert.equal(getPlanCatalogItem('lifetime').playBasePlanId, null);
   });
@@ -504,15 +503,15 @@ describe('premium (Lifetime-only VIP catalog & entitlement lifecycle)', () => {
       now
     );
     assert.deepEqual([life.plan, life.status, life.expiresAt], ['lifetime', 'active', null]);
-    const year = entitlementFromStore(
-      { isActive: true, productIdentifier: 'paivate_vip:yearly-base', expirationDateMillis: now + 5000, periodType: 'NORMAL', billingIssueDetectedAtMillis: now },
+    const month = entitlementFromStore(
+      { isActive: true, productIdentifier: 'paivate_vip:monthly-base', expirationDateMillis: now + 5000, periodType: 'NORMAL', billingIssueDetectedAtMillis: now },
       'google_play',
       now
     );
-    assert.deepEqual([year.plan, year.status, year.expiresAt], ['yearly', 'grace', now + 5000]);
-    assert.equal(isEntitlementActive(year, now, true), true);
+    assert.deepEqual([month.plan, month.status, month.expiresAt], ['monthly', 'grace', now + 5000]);
+    assert.equal(isEntitlementActive(month, now, true), true);
     const inactive = entitlementFromStore(
-      { isActive: false, productIdentifier: 'paivate_vip:yearly-base', expirationDateMillis: now - 1, periodType: 'NORMAL' },
+      { isActive: false, productIdentifier: 'paivate_vip:monthly-base', expirationDateMillis: now - 1, periodType: 'NORMAL' },
       'google_play',
       now
     );

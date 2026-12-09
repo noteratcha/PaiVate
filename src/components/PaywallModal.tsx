@@ -124,7 +124,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
   const selectedColors = getVipPlanColors(selectedItem.plan, theme.isDark);
 
   const getPriceDisplay = (item: VipPlanCatalogItem): string =>
-    language === 'th' ? item.priceDisplayThb : `${item.priceDisplayThb} (${item.priceDisplayUsd})`;
+    item.priceDisplayUsd;
 
   const handleSubscribe = async () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);

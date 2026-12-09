@@ -39,8 +39,8 @@ Workflow `.aab` จะหยุดพร้อมบอกชื่อที่�
 2. สร้างแอป: ชื่อ `PaiVate: Private Browser`, ภาษาเริ่มต้น ไทย, ประเภท App, ฟรี (มีการซื้อในแอป)
 3. สร้าง `.aab` แรก (Run workflow) แล้วอัปโหลดเข้า **Testing → Internal testing** — ต้องมี build ที่มีสิทธิ์ `BILLING` ก่อน จึงจะสร้างสินค้าได้
 4. **Monetize → Products**
-   - **Subscriptions:** Product ID `paivate_vip` → Base plan ID `yearly-base`, ต่ออายุอัตโนมัติ, 1 ปี, ราคา ฿99
-   - **In-app products:** Product ID `paivate_vip_lifetime`, ราคา ฿199 → Activate
+   - **Subscriptions:** Product ID `paivate_vip` → Base plan ID `monthly-base`, ต่ออายุอัตโนมัติ, 1 เดือน, ราคา $3 USD
+   - **In-app products:** Product ID `paivate_vip_lifetime`, ราคา $10 USD → Activate
 5. **Setup → API access**: สร้าง Service account ตามคู่มือ RevenueCat ("Google Play service credentials") แล้วให้สิทธิ์ดูการเงิน/จัดการคำสั่งซื้อ
 6. **Setup → License testing**: ใส่ Gmail ของคุณ (และผู้ทดสอบ) → ซื้อทดสอบได้ไม่เสียเงินจริง
 
@@ -48,8 +48,8 @@ Workflow `.aab` จะหยุดพร้อมบอกชื่อที่�
 
 1. สร้าง Project `PaiVate` → เพิ่มแอป **Google Play**, package `com.noteratcha.paivate`, อัปโหลดไฟล์ JSON ของ Service account จากข้อ 3.5
 2. **Entitlements** → สร้าง `vip`
-3. **Products** → นำเข้า `paivate_vip:yearly-base` และ `paivate_vip_lifetime` → ผูกทั้งสองกับ entitlement `vip`
-4. **Offerings** → offering `default` (ตั้งเป็น Current) → package **Annual** = `paivate_vip:yearly-base`, package **Lifetime** = `paivate_vip_lifetime`
+3. **Products** → นำเข้า `paivate_vip:monthly-base` และ `paivate_vip_lifetime` → ผูกทั้งสองกับ entitlement `vip`
+4. **Offerings** → offering `default` (ตั้งเป็น Current) → package **Monthly** = `paivate_vip:monthly-base`, package **Lifetime** = `paivate_vip_lifetime`
 5. **Project settings → Restore behavior = "Transfer to new App User ID"** ← ทำให้ใช้ได้ **ทีละ 1 เครื่อง**
 6. **API keys** → คัดลอก Public Android SDK key (`goog_…`) ไปใส่ secret `REVENUECAT_ANDROID_KEY`
 
