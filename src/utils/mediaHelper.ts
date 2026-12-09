@@ -23,6 +23,7 @@ export const BACKGROUND_AUDIO_INJECTED_JS = `
       configurable: true,
       get: function() { return 'visible'; }
     });
+    document.hasFocus = function() { return true; };
   } catch (e) {}
 
   var stopVisibilityEvent = function(event) {
@@ -32,6 +33,8 @@ export const BACKGROUND_AUDIO_INJECTED_JS = `
   window.addEventListener('visibilitychange', stopVisibilityEvent, true);
   document.addEventListener('visibilitychange', stopVisibilityEvent, true);
   document.addEventListener('webkitvisibilitychange', stopVisibilityEvent, true);
+  window.addEventListener('blur', stopVisibilityEvent, true);
+  window.addEventListener('pagehide', stopVisibilityEvent, true);
 })();
 true;
 `;

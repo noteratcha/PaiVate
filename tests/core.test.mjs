@@ -654,6 +654,18 @@ describe('withAndroidCompatibility (Android 7–16+ manifest hardening)', () => 
     assert.equal(features.get('android.hardware.location.gps'), 'false');
     assert.equal(features.get('android.hardware.fingerprint'), 'false');
     assert.equal(features.get('android.hardware.touchscreen'), 'false');
+
+    // Sideload APK includes distractionOptimized=true for car head units (AION V),
+    // while Play Store AAB builds strictly omit it.
+    const sideloadMeta = manifest.application[0].activity[0]['meta-data'] ?? [];
+    assert.ok(
+      sideloadMeta.some(
+        (m) => m.$['android:name'] === 'distractionOptimized' && m.$['android:value'] === 'true'
+      )
+    );
+    applyAndroidCompatibility(manifest, { isStoreBuild: true });
+    const storeMeta = manifest.application[0].activity[0]['meta-data'] ?? [];
+    assert.ok(!storeMeta.some((m) => m.$['android:name'] === 'distractionOptimized'));
   });
 });
 
