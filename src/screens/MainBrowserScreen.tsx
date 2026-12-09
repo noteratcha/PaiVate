@@ -13,6 +13,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
+import {
+  activateKeepAwakeAsync,
+  deactivateKeepAwake,
+} from 'expo-keep-awake';
 import { Clock, Minimize2, X } from 'lucide-react-native';
 import type { WebViewNavigation } from 'react-native-webview';
 import { AddressBar } from '../components/AddressBar';
@@ -69,6 +73,9 @@ export const MainBrowserScreen: React.FC = () => {
     (s) => s.backgroundAudioEnabled
   );
   const carModeEnabled = useSettingsStore((s) => s.carModeEnabled);
+  const keepScreenAwakeEnabled = useSettingsStore(
+    (s) => s.keepScreenAwakeEnabled ?? true
+  );
   const pageTextZoom = useSettingsStore(
     (s) => s.pageTextZoom ?? DEFAULT_PAGE_TEXT_ZOOM
   );
@@ -127,6 +134,24 @@ export const MainBrowserScreen: React.FC = () => {
       setMountedTabIds(effectiveMountedTabIds);
     }
   }, [mountedTabIds, effectiveMountedTabIds]);
+
+  // Keep the display awake while viewing a web page/video when enabled.
+  const shouldKeepAwake =
+    keepScreenAwakeEnabled &&
+    Boolean(activeTab.url) &&
+    !effectivePaywallVisible;
+
+  useEffect(() => {
+    const tag = 'paivate-browsing';
+    if (shouldKeepAwake) {
+      void activateKeepAwakeAsync(tag).catch(() => {});
+    } else {
+      void deactivateKeepAwake(tag).catch(() => {});
+    }
+    return () => {
+      void deactivateKeepAwake(tag).catch(() => {});
+    };
+  }, [shouldKeepAwake]);
 
   const mountedTabs = useMemo(() => {
     const tabById = new Map(tabs.map((tab) => [tab.id, tab]));

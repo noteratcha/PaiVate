@@ -26,6 +26,7 @@ import {
   RotateCcw,
   Search,
   ShieldCheck,
+  Sun,
   X,
 } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
@@ -70,6 +71,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     (s) => s.backgroundAudioEnabled
   );
   const carModeEnabled = useSettingsStore((s) => s.carModeEnabled);
+  const keepScreenAwakeEnabled = useSettingsStore(
+    (s) => s.keepScreenAwakeEnabled ?? true
+  );
   const blockedAdsCount = useSettingsStore((s) => s.blockedAdsCount);
 
   const setLanguage = useSettingsStore((s) => s.setLanguage);
@@ -84,6 +88,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     (s) => s.setBackgroundAudioEnabled
   );
   const setCarModeEnabled = useSettingsStore((s) => s.setCarModeEnabled);
+  const setKeepScreenAwakeEnabled = useSettingsStore(
+    (s) => s.setKeepScreenAwakeEnabled
+  );
 
   const vipPlan = useSubscriptionStore((s) => s.plan);
   const isPremium = useSubscriptionStore((s) => s.isPremium);
@@ -678,6 +685,31 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               <Switch
                 value={carModeEnabled}
                 onValueChange={setCarModeEnabled}
+                trackColor={{ false: theme.border, true: theme.accent }}
+              />
+            </View>
+
+            <View style={[styles.divider, { backgroundColor: theme.border }]} />
+
+            <View style={styles.switchRow}>
+              <View style={styles.switchLeft}>
+                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
+                  <Sun size={17} color={theme.accent} />
+                </View>
+                <View style={styles.switchTextWrap}>
+                  <Text style={[styles.rowTitle, { color: theme.text }]}>
+                    {t.keepScreenAwake}
+                  </Text>
+                  <Text
+                    style={[styles.rowDesc, { color: theme.textSecondary }]}
+                  >
+                    {t.keepScreenAwakeDesc}
+                  </Text>
+                </View>
+              </View>
+              <Switch
+                value={keepScreenAwakeEnabled}
+                onValueChange={setKeepScreenAwakeEnabled}
                 trackColor={{ false: theme.border, true: theme.accent }}
               />
             </View>

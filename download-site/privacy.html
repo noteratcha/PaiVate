@@ -85,18 +85,17 @@
 
       <h2>3. สิทธิ์การเข้าถึงอุปกรณ์ที่แอปขอใช้</h2>
       <ul>
-        <li><strong>ตำแหน่งที่ตั้ง (Location):</strong> ใช้เฉพาะเมื่อคุณเปิดแผนที่ (เช่น Google Maps ในโหมด 2 จอ) เพื่อแสดงจุดตำแหน่งปัจจุบันของคุณบนหน้าเว็บแผนที่ PaiVate ไม่เก็บและไม่ส่งพิกัดของคุณไปยังเซิร์ฟเวอร์ของเรา</li>
         <li><strong>ไบโอเมตริกซ์ (Face ID / ลายนิ้วมือ / รหัสผ่าน):</strong> ใช้เฉพาะเพื่อปลดล็อกแอปเมื่อคุณเปิดฟีเจอร์ App Lock การยืนยันตัวตนประมวลผลโดยระบบปฏิบัติการ (iOS / Android) ทั้งหมด แอปไม่สามารถเข้าถึงข้อมูลใบหน้าหรือลายนิ้วมือของคุณได้</li>
         <li><strong>พื้นที่จัดเก็บปลอดภัย (Secure Storage / Keychain):</strong> ใช้บันทึกสถานะสิทธิ์สมาชิก VIP และโควต้าการใช้งานฟรีรายวัน (1 ชม./วัน) เพื่อป้องกันความผิดพลาดของข้อมูล</li>
       </ul>
 
       <h2>4. การชำระเงินและสมาชิก PaiVate VIP</h2>
-      <p>การสมัคร VIP รายปี (฿99/ปี) และการซื้อ VIP ตลอดชีพ (฿199 จ่ายครั้งเดียว) ดำเนินการผ่าน <strong>Google Play Billing</strong> หรือ <strong>Apple App Store (StoreKit)</strong> และอาจใช้บริการตรวจสอบใบเสร็จอย่างปลอดภัยผ่าน <strong>RevenueCat</strong> PaiVate ไม่จัดเก็บหมายเลขบัตรเครดิตหรือข้อมูลธนาคารของคุณ โดยจะรับเฉพาะสถานะสิทธิ์การเป็นสมาชิก วันหมดอายุ และรหัสอ้างอิงธุรกรรมแบบไม่ระบุตัวตนเพื่อเปิดปลดล็อกฟีเจอร์โดยอัตโนมัติ</p>
+      <p>การสมัคร VIP รายเดือน ($3 USD/เดือน) และการซื้อ VIP ตลอดชีพ ($10 USD จ่ายครั้งเดียว · ใช้ได้ทีละ 1 เครื่อง) ดำเนินการผ่าน <strong>Google Play Billing</strong> หรือ <strong>Apple App Store (StoreKit)</strong> และอาจใช้บริการตรวจสอบใบเสร็จอย่างปลอดภัยผ่าน <strong>RevenueCat</strong> PaiVate ไม่จัดเก็บหมายเลขบัตรเครดิตหรือข้อมูลธนาคารของคุณ โดยจะรับเฉพาะสถานะสิทธิ์การเป็นสมาชิก วันหมดอายุ และรหัสอ้างอิงธุรกรรมแบบไม่ระบุตัวตนเพื่อเปิดปลดล็อกฟีเจอร์โดยอัตโนมัติ</p>
 
       <p><strong>การตรวจเวลาจากเซิร์ฟเวอร์:</strong> เมื่อเปิดแอป PaiVate จะส่งคำขอสั้น ๆ (HTTP HEAD) ไปที่ <code>paivate.vercel.app</code> เพื่ออ่านเวลามาตรฐานจากเซิร์ฟเวอร์ ใช้ป้องกันการย้อนนาฬิกาเครื่องเพื่อเลี่ยงโควต้าฟรีรายวันและตรวจวันหมดอายุของ VIP เท่านั้น คำขอนี้ไม่มีข้อมูลการท่องเว็บ บุ๊กมาร์ก หรือข้อมูลส่วนตัวใด ๆ แต่ผู้ให้บริการโฮสติ้ง (Vercel) อาจบันทึกหมายเลข IP และเวลาของคำขอตามปกติของเว็บเซิร์ฟเวอร์</p>
 
       <h2>5. เว็บไซต์บุคคลที่สาม</h2>
-      <p>เมื่อคุณเข้าชมเว็บไซต์ภายนอกผ่าน PaiVate (เช่น YouTube, Google Maps หรือบริการสตรีมมิ่ง) เว็บไซต์เหล่านั้นอยู่ภายใต้นโยบายความเป็นส่วนตัวของผู้ให้บริการนั้น ๆ</p>
+      <p>เมื่อคุณเข้าชมเว็บไซต์ภายนอกผ่าน PaiVate (เช่น เว็บค้นหาหรือบริการสตรีมมิ่ง) เว็บไซต์เหล่านั้นอยู่ภายใต้นโยบายความเป็นส่วนตัวของผู้ให้บริการนั้น ๆ</p>
 
       <h2>6. การลบข้อมูลและการติดต่อ</h2>
       <p>คุณสามารถล้างประวัติการเข้าชมในหน้า <em>ประวัติ</em> หรือถอนการติดตั้งแอปเพื่อลบข้อมูลทั้งหมดในเครื่องได้ทุกเมื่อ หากมีข้อสงสัยเรื่องความเป็นส่วนตัวหรือการสมัครสมาชิก ติดต่อได้ที่ <a href="https://github.com/noteratcha/PaiVate/issues" style="color:var(--accent)">GitHub Support (noteratcha/PaiVate)</a></p>
@@ -114,13 +113,12 @@
 
       <h2>3. Device Permissions</h2>
       <ul>
-        <li><strong>Location:</strong> Used solely to display your position inside web maps (such as Google Maps in Split Screen). PaiVate never collects or uploads your GPS coordinates to our servers.</li>
         <li><strong>Biometrics (Face ID / Fingerprint):</strong> Handled entirely by iOS/Android OS when App Lock is enabled. PaiVate never receives biometric templates.</li>
         <li><strong>Encrypted Local Storage:</strong> Used to cache your VIP status and daily 1-hour free usage allowance.</li>
       </ul>
 
       <h2>4. In-App Purchases &amp; Subscriptions</h2>
-      <p>VIP purchases (Yearly ฿99/year and Lifetime ฿199 one-time) are processed securely by Google Play Billing or Apple App Store and verified via RevenueCat. PaiVate never accesses your payment card details.</p>
+      <p>VIP purchases (Monthly $3 USD/month and Lifetime $10 USD one-time · 1 device at a time) are processed securely by Google Play Billing or Apple App Store and verified via RevenueCat. PaiVate never accesses your payment card details.</p>
 
       <p><strong>Server time check:</strong> When the app opens, PaiVate sends a short request (HTTP HEAD) to <code>paivate.vercel.app</code> to read the server time. It is used only to stop device-clock tampering with the free daily limit and to check VIP expiry. The request contains no browsing history, bookmarks or personal data, but the hosting provider (Vercel) may log the IP address and time of the request as web servers normally do.</p>
 

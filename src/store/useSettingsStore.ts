@@ -24,6 +24,7 @@ interface SettingsState extends AppSettings {
   setPrivacyBlurEnabled: (enabled: boolean) => void;
   setBackgroundAudioEnabled: (enabled: boolean) => void;
   setCarModeEnabled: (enabled: boolean) => void;
+  setKeepScreenAwakeEnabled: (enabled: boolean) => void;
   setPageTextZoom: (zoom: number) => void;
   cyclePageTextZoom: () => void;
   incrementBlockedAds: () => void;
@@ -41,6 +42,7 @@ export const useSettingsStore = create<SettingsState>()(
       privacyBlurEnabled: true,
       backgroundAudioEnabled: true,
       carModeEnabled: false,
+      keepScreenAwakeEnabled: true,
       pageTextZoom: DEFAULT_PAGE_TEXT_ZOOM,
       blockedAdsCount: 0,
       hasHydrated: false,
@@ -54,6 +56,8 @@ export const useSettingsStore = create<SettingsState>()(
       setBackgroundAudioEnabled: (backgroundAudioEnabled) =>
         set({ backgroundAudioEnabled }),
       setCarModeEnabled: (carModeEnabled) => set({ carModeEnabled }),
+      setKeepScreenAwakeEnabled: (keepScreenAwakeEnabled) =>
+        set({ keepScreenAwakeEnabled }),
       setPageTextZoom: (zoom) =>
         set({ pageTextZoom: clampPageTextZoom(zoom) }),
       cyclePageTextZoom: () =>

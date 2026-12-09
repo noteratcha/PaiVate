@@ -399,7 +399,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                     {getPlanPeriodLabel(item.plan, t)}
                   </Text>
 
-                  {item.plan === 'yearly' ? (
+                  {item.plan === 'monthly' ? (
                     <Text
                       style={[styles.planHint, { color: tone.text }]}
                     >

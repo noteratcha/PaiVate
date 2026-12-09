@@ -96,6 +96,8 @@ export interface TranslationStrings {
   backgroundAudioDesc: string;
   carMode: string;
   carModeDesc: string;
+  keepScreenAwake: string;
+  keepScreenAwakeDesc: string;
   mapsNavAppOnlyTitle: string;
   mapsNavAppOnlyDesc: string;
   stayInSplitScreen: string;
@@ -272,6 +274,8 @@ const th: TranslationStrings = {
   backgroundAudioDesc: 'เล่นเสียงจากเว็บต่อเมื่อล็อกจอ และรองรับส่งภาพ/เสียงผ่าน AirPlay (CarPlay)',
   carMode: 'โหมดหน้าจอรถ (Landscape / ปุ่มใหญ่)',
   carModeDesc: 'ขยายปุ่มกดและแถบควบคุมให้แตะง่ายบนจอรถขนาดใหญ่ (เปิดอัตโนมัติเมื่อจอแนวนอนกว้าง)',
+  keepScreenAwake: 'ป้องกันหน้าจอดับขณะดูเว็บ',
+  keepScreenAwakeDesc: 'เปิดหน้าจอค้างไว้ขณะเปิดหน้าเว็บหรือดูวิดีโอบนมือถือและจอรถ',
   mapsNavAppOnlyTitle: 'นำทางพร้อมเสียงมีเฉพาะในแอป Google Maps',
   mapsNavAppOnlyDesc: 'ในโหมด 2 จอยังดูเส้นทางและตำแหน่งปัจจุบัน (จุดสีฟ้า) ได้ปกติ หากต้องการเสียงบอกเลี้ยว ให้เปิดแอป Google Maps — บน Android แอปจะเปิดข้าง PaiVate พร้อมเส้นทางเดิม ดู YouTube ต่อได้',
   stayInSplitScreen: 'อยู่ใน 2 จอต่อ',
@@ -444,6 +448,8 @@ const en: TranslationStrings = {
   backgroundAudioDesc: 'Keep web audio playing when locked and enable AirPlay media (CarPlay)',
   carMode: 'Car Screen Mode (Large Touch UI)',
   carModeDesc: 'Larger buttons and widescreen layout for car displays (auto-enabled on wide landscape)',
+  keepScreenAwake: 'Keep Screen Awake',
+  keepScreenAwakeDesc: 'Prevent the display from sleeping while watching videos or browsing web pages',
   mapsNavAppOnlyTitle: 'Voice navigation is only in the Google Maps app',
   mapsNavAppOnlyDesc: 'This pane still shows routes and your blue-dot location in Split Screen. For turn-by-turn voice guidance, open the Google Maps app — on Android it opens next to PaiVate with the same route, so you can keep watching YouTube.',
   stayInSplitScreen: 'Stay in Split Screen',
@@ -616,6 +622,8 @@ const zh: TranslationStrings = {
   backgroundAudioDesc: '锁屏后继续播放网页音频，并支持 AirPlay / CarPlay',
   carMode: '车机大屏模式 (横屏 / 大按钮)',
   carModeDesc: '放大按钮和控制栏以适配车载大屏 (宽屏横屏时自动开启)',
+  keepScreenAwake: '保持屏幕常亮',
+  keepScreenAwakeDesc: '浏览网页或观看视频时防止手机与车机自动息屏',
   mapsNavAppOnlyTitle: '语音导航仅限 Google Maps 应用内使用',
   mapsNavAppOnlyDesc: '分屏模式中仍可正常查看路线与当前蓝点定位；如需语音播报导航，请打开 Google Maps 应用——在 Android 上会在 PaiVate 旁打开并沿用同一路线，可继续观看 YouTube。',
   stayInSplitScreen: '继续留在分屏',
