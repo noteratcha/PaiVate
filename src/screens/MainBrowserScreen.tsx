@@ -36,6 +36,7 @@ import { useHistoryStore } from '../store/useHistoryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useTabsStore } from '../store/useTabsStore';
 import { resolveTheme } from '../theme/colors';
+import { DEFAULT_PAGE_TEXT_ZOOM, stepPageTextZoom } from '../utils/pageHelper';
 import { updateMountedTabPool } from '../utils/tabPool';
 import { openChromeApp } from '../services/externalApps';
 import { isChromeShortcutUrl, resolveInputToUrl } from '../utils/urlHelper';
@@ -68,6 +69,11 @@ export const MainBrowserScreen: React.FC = () => {
     (s) => s.backgroundAudioEnabled
   );
   const carModeEnabled = useSettingsStore((s) => s.carModeEnabled);
+  const pageTextZoom = useSettingsStore(
+    (s) => s.pageTextZoom ?? DEFAULT_PAGE_TEXT_ZOOM
+  );
+  const setPageTextZoom = useSettingsStore((s) => s.setPageTextZoom);
+  const cyclePageTextZoom = useSettingsStore((s) => s.cyclePageTextZoom);
   const blockedAdsCount = useSettingsStore((s) => s.blockedAdsCount);
   const incrementBlockedAds = useSettingsStore((s) => s.incrementBlockedAds);
   const isCarLayout = carModeEnabled || (width >= 720 && width > height);
@@ -452,6 +458,7 @@ export const MainBrowserScreen: React.FC = () => {
         isBookmarked={isCurrentPageBookmarked}
         isFullscreen={isCarFullscreenActive}
         tabCount={currentModeTabCount}
+        pageTextZoom={pageTextZoom}
         visible={barsShown}
         theme={theme}
         t={t}
@@ -471,6 +478,18 @@ export const MainBrowserScreen: React.FC = () => {
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           setCarFullscreen((prev) => !prev);
           setBarsVisible(true);
+        }}
+        onTriggerVideoMode={() => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          getActiveBrowser()?.triggerVideoMode();
+        }}
+        onCycleTextZoom={() => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          cyclePageTextZoom();
+        }}
+        onResetTextZoom={() => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          setPageTextZoom(DEFAULT_PAGE_TEXT_ZOOM);
         }}
         onOpenTabs={() => setTabsModalVisible(true)}
         onOpenMenu={() => setMenuVisible(true)}
@@ -564,6 +583,7 @@ export const MainBrowserScreen: React.FC = () => {
                 tab={tab}
                 adBlockerEnabled={adBlockerEnabled}
                 backgroundAudioEnabled={backgroundAudioEnabled}
+                pageTextZoom={pageTextZoom}
                 privateBurnCounter={privateBurnCounter}
                 theme={theme}
                 t={t}
@@ -639,6 +659,7 @@ export const MainBrowserScreen: React.FC = () => {
         hasUrl={Boolean(activeTab.url)}
         isBookmarked={isCurrentPageBookmarked}
         isDesktopMode={activeTab.isDesktopMode}
+        pageTextZoom={pageTextZoom}
         theme={theme}
         t={t}
         onClose={() => setMenuVisible(false)}
@@ -650,6 +671,14 @@ export const MainBrowserScreen: React.FC = () => {
           setFindVisible(true);
         }}
         onReload={() => getActiveBrowser()?.reload()}
+        onChangeTextZoom={(delta) => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          setPageTextZoom(stepPageTextZoom(pageTextZoom, delta));
+        }}
+        onResetTextZoom={() => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          setPageTextZoom(DEFAULT_PAGE_TEXT_ZOOM);
+        }}
         onOpenBookmarks={() => setBookmarksVisible(true)}
         onOpenHistory={() => setHistoryVisible(true)}
         onOpenSettings={() => setSettingsVisible(true)}

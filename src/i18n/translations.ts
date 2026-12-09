@@ -176,6 +176,9 @@ export interface TranslationStrings {
   carFullscreenEnter: string;
   carFullscreenExit: string;
   carGoBack: string;
+  carVideoMode: string;
+  pageTextZoom: string;
+  pageTextZoomButton: string;
 }
 
 const th: TranslationStrings = {
@@ -345,6 +348,9 @@ const th: TranslationStrings = {
   carFullscreenEnter: 'เต็มจอ',
   carFullscreenExit: 'ออกจากเต็มจอ',
   carGoBack: 'ย้อนกลับ',
+  carVideoMode: 'โหมดวิดีโอ',
+  pageTextZoom: 'ขนาดตัวอักษร',
+  pageTextZoomButton: 'กก',
 };
 
 const en: TranslationStrings = {
@@ -514,6 +520,9 @@ const en: TranslationStrings = {
   carFullscreenEnter: 'Fullscreen',
   carFullscreenExit: 'Exit Fullscreen',
   carGoBack: 'Back',
+  carVideoMode: 'Video Mode',
+  pageTextZoom: 'Text Size',
+  pageTextZoomButton: 'Aa',
 };
 
 const zh: TranslationStrings = {
@@ -683,6 +692,9 @@ const zh: TranslationStrings = {
   carFullscreenEnter: '全屏',
   carFullscreenExit: '退出全屏',
   carGoBack: '返回',
+  carVideoMode: '视频模式',
+  pageTextZoom: '字体大小',
+  pageTextZoomButton: 'Aa',
 };
 
 export function getTranslations(lang: AppLanguage): TranslationStrings {

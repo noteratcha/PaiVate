@@ -22,6 +22,7 @@ interface PageMenuModalProps {
   hasUrl: boolean;
   isBookmarked: boolean;
   isDesktopMode: boolean;
+  pageTextZoom?: number;
   theme: ThemePalette;
   t: TranslationStrings;
   onClose: () => void;
@@ -30,6 +31,8 @@ interface PageMenuModalProps {
   onToggleDesktopMode: () => void;
   onFindInPage: () => void;
   onReload: () => void;
+  onChangeTextZoom?: (delta: -1 | 1) => void;
+  onResetTextZoom?: () => void;
   onOpenBookmarks: () => void;
   onOpenHistory: () => void;
   onOpenSettings: () => void;
@@ -42,6 +45,7 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
   hasUrl,
   isBookmarked,
   isDesktopMode,
+  pageTextZoom = 100,
   theme,
   t,
   onClose,
@@ -50,6 +54,8 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
   onToggleDesktopMode,
   onFindInPage,
   onReload,
+  onChangeTextZoom,
+  onResetTextZoom,
   onOpenBookmarks,
   onOpenHistory,
   onOpenSettings,
@@ -215,6 +221,65 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
             </View>
           ) : null}
 
+          {onChangeTextZoom ? (
+            <View
+              style={[
+                styles.zoomBar,
+                { backgroundColor: theme.surfaceSecondary },
+              ]}
+            >
+              <Text style={[styles.zoomLabel, { color: theme.text }]}>
+                {t.pageTextZoomButton} · {t.pageTextZoom}
+              </Text>
+              <View style={styles.zoomControls}>
+                <Pressable
+                  onPress={() => onChangeTextZoom(-1)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.pageTextZoom} -`}
+                  style={[styles.zoomBtn, { backgroundColor: theme.surface }]}
+                >
+                  <Text style={[styles.zoomBtnText, { color: theme.text }]}>
+                    −
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={onResetTextZoom}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.pageTextZoom} ${pageTextZoom}%`}
+                  style={[
+                    styles.zoomValuePill,
+                    {
+                      backgroundColor:
+                        pageTextZoom !== 100 ? theme.accentSoft : theme.surface,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.zoomValueText,
+                      {
+                        color:
+                          pageTextZoom !== 100 ? theme.accent : theme.text,
+                      },
+                    ]}
+                  >
+                    {pageTextZoom}%
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => onChangeTextZoom(1)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.pageTextZoom} +`}
+                  style={[styles.zoomBtn, { backgroundColor: theme.surface }]}
+                >
+                  <Text style={[styles.zoomBtnText, { color: theme.text }]}>
+                    +
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+
           <View
             style={[styles.group, { backgroundColor: theme.surfaceSecondary }]}
           >
@@ -339,5 +404,46 @@ const styles = StyleSheet.create({
   divider: {
     height: StyleSheet.hairlineWidth,
     marginLeft: 56,
+  },
+  zoomBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+    marginBottom: 12,
+  },
+  zoomLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  zoomControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  zoomBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomBtnText: {
+    fontSize: 19,
+    fontWeight: '700',
+  },
+  zoomValuePill: {
+    minWidth: 56,
+    height: 36,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomValueText: {
+    fontSize: 14,
+    fontWeight: '800',
   },
 });

@@ -22,7 +22,13 @@ import {
   FIND_NEXT_JS,
   FIND_PREV_JS,
 } from '../src/utils/findInPageHelper.ts';
-import { SCROLL_TO_TOP_ON_OPEN_JS } from '../src/utils/pageHelper.ts';
+import {
+  buildPageTextZoomJS,
+  getNextPageTextZoom,
+  SCROLL_TO_TOP_ON_OPEN_JS,
+  stepPageTextZoom,
+  TRIGGER_VIDEO_FOCUS_JS,
+} from '../src/utils/pageHelper.ts';
 import {
   AUTO_UNMUTE_INJECTED_JS,
   BACKGROUND_AUDIO_INJECTED_JS,
@@ -223,11 +229,21 @@ describe('injected WebView JS syntax & escaping', () => {
       ['CLEAR_FIND_JS', CLEAR_FIND_JS],
       ['buildFindInPageJS(special chars)', buildFindInPageJS('ไปเวท "quote" \'single\' \\slash\\ (regex)*')],
       ['MAPS_DISMISS_APP_PROMPT_JS', MAPS_DISMISS_APP_PROMPT_JS],
+      ['buildPageTextZoomJS(100)', buildPageTextZoomJS(100)],
+      ['buildPageTextZoomJS(130)', buildPageTextZoomJS(130)],
+      ['TRIGGER_VIDEO_FOCUS_JS', TRIGGER_VIDEO_FOCUS_JS],
     ];
 
     for (const [label, script] of scripts) {
       assert.doesNotThrow(() => new Function(script), `Syntax error in ${label}`);
     }
+
+    assert.equal(getNextPageTextZoom(100), 115);
+    assert.equal(getNextPageTextZoom(150), 85);
+    assert.equal(stepPageTextZoom(100, 1), 115);
+    assert.equal(stepPageTextZoom(100, -1), 85);
+    assert.equal(stepPageTextZoom(85, -1), 85);
+    assert.equal(stepPageTextZoom(150, 1), 150);
   });
 });
 

@@ -70,6 +70,7 @@ export interface AppSettings {
   privacyBlurEnabled: boolean;
   backgroundAudioEnabled: boolean;
   carModeEnabled: boolean;
+  pageTextZoom: number;
 }
 
 export interface ThemePalette {

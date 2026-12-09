@@ -116,6 +116,12 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
 
   const renderTile = (item: SpeedDialItem) => {
     if (isCarLandscape) {
+      const glassCardBg = theme.isDark
+        ? 'rgba(255, 255, 255, 0.11)'
+        : 'rgba(255, 255, 255, 0.86)';
+      const glassCardBorder = theme.isDark
+        ? 'rgba(255, 255, 255, 0.22)'
+        : 'rgba(15, 23, 42, 0.10)';
       return (
         <View key={item.id} style={[styles.carTileSlot, { width: tileWidthPercent }]}>
           <Pressable
@@ -126,8 +132,8 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
             style={({ pressed }) => [
               styles.carCard,
               {
-                backgroundColor: theme.surface,
-                borderColor: theme.border,
+                backgroundColor: glassCardBg,
+                borderColor: glassCardBorder,
               },
               !theme.isDark && styles.softShadow,
               pressed && styles.tilePressed,

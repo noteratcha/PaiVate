@@ -22,6 +22,7 @@ import {
   Menu,
   Minimize2,
   Monitor,
+  Play,
   RotateCw,
   Search,
   Shield,
@@ -57,6 +58,7 @@ interface AddressBarProps {
   isBookmarked?: boolean;
   isFullscreen?: boolean;
   tabCount?: number;
+  pageTextZoom?: number;
   visible: boolean;
   theme: ThemePalette;
   t: TranslationStrings;
@@ -71,6 +73,9 @@ interface AddressBarProps {
   onOpenBookmarks?: () => void;
   onToggleBookmark?: () => void;
   onToggleFullscreen?: () => void;
+  onTriggerVideoMode?: () => void;
+  onCycleTextZoom?: () => void;
+  onResetTextZoom?: () => void;
   onOpenTabs?: () => void;
   onOpenMenu?: () => void;
 }
@@ -87,6 +92,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   isBookmarked = false,
   isFullscreen = false,
   tabCount = 1,
+  pageTextZoom = 100,
   visible,
   theme,
   t,
@@ -101,6 +107,9 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   onOpenBookmarks,
   onToggleBookmark,
   onToggleFullscreen,
+  onTriggerVideoMode,
+  onCycleTextZoom,
+  onResetTextZoom,
   onOpenTabs,
   onOpenMenu,
 }) => {
@@ -162,14 +171,23 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   const secure = isSecureUrl(url);
   const isHome = !url;
   const backEnabled = Boolean(canGoBack || url);
+  const isZoomed = pageTextZoom !== 100;
+
+  // Frosted Glass palette for Car Landscape Top Bar (CBrowser aesthetic)
+  const glassBg = theme.isDark
+    ? 'rgba(255, 255, 255, 0.13)'
+    : 'rgba(255, 255, 255, 0.84)';
+  const glassBorder = theme.isDark
+    ? 'rgba(255, 255, 255, 0.24)'
+    : 'rgba(15, 23, 42, 0.12)';
 
   const carPillStyle = (active: boolean, disabled = false) =>
     ({ pressed }: { pressed: boolean }) => [
       styles.carPillButton,
       {
-        backgroundColor: active ? theme.accentSoft : theme.surfaceSecondary,
-        borderColor: active ? theme.accent : theme.border,
-        opacity: disabled ? 0.42 : pressed ? 0.72 : 1,
+        backgroundColor: active ? theme.accentSoft : glassBg,
+        borderColor: active ? theme.accent : glassBorder,
+        opacity: disabled ? 0.38 : pressed ? 0.72 : 1,
       },
     ];
 
@@ -232,11 +250,11 @@ export const AddressBar: React.FC<AddressBarProps> = ({
             (isCarLayout || isCarLandscape) && styles.inputContainerCar,
             isCarLandscape && styles.inputContainerCarPill,
             {
-              backgroundColor: theme.surfaceSecondary,
+              backgroundColor: isCarLandscape ? glassBg : theme.surfaceSecondary,
               borderColor: isFocused
                 ? theme.accent
                 : isCarLandscape
-                  ? theme.border
+                  ? glassBorder
                   : 'transparent',
             },
           ]}
@@ -351,6 +369,16 @@ export const AddressBar: React.FC<AddressBarProps> = ({
             </Pressable>
 
             <Pressable
+              onPress={onTriggerVideoMode}
+              disabled={!url}
+              accessibilityRole="button"
+              accessibilityLabel={t.carVideoMode}
+              style={carPillStyle(false, !url)}
+            >
+              <Play size={19} color={theme.text} />
+            </Pressable>
+
+            <Pressable
               onPress={onOpenTabs}
               accessibilityRole="button"
               accessibilityLabel={isPrivate ? t.privateTabs : t.normalTabs}
@@ -374,19 +402,21 @@ export const AddressBar: React.FC<AddressBarProps> = ({
             </Pressable>
 
             <Pressable
-              onPress={onToggleDesktopMode}
-              disabled={!url}
+              onPress={onCycleTextZoom}
+              onLongPress={onResetTextZoom}
               accessibilityRole="button"
-              accessibilityLabel={
-                isDesktopMode ? t.mobileSite : t.desktopSite
-              }
-              style={carPillStyle(Boolean(url && isDesktopMode), !url)}
+              accessibilityLabel={`${t.pageTextZoom} ${pageTextZoom}%`}
+              style={carPillStyle(isZoomed)}
             >
-              {isDesktopMode ? (
-                <Monitor size={20} color={theme.accent} />
-              ) : (
-                <Smartphone size={20} color={theme.text} />
-              )}
+              <Text
+                style={[
+                  styles.carZoomText,
+                  isZoomed && styles.carZoomTextPercent,
+                  { color: isZoomed ? theme.accent : theme.text },
+                ]}
+              >
+                {isZoomed ? `${pageTextZoom}%` : t.pageTextZoomButton}
+              </Text>
             </Pressable>
 
             <Pressable
@@ -501,6 +531,13 @@ const styles = StyleSheet.create({
   carTabBadgeText: {
     fontSize: 12,
     fontWeight: '800',
+  },
+  carZoomText: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  carZoomTextPercent: {
+    fontSize: 11,
   },
   inputContainer: {
     flex: 1,

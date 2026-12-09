@@ -48,7 +48,12 @@ import {
   MAPS_DISMISS_APP_PROMPT_JS,
   parseAndroidIntentUrl,
 } from '../utils/mapsHelper';
-import { SCROLL_TO_TOP_ON_OPEN_JS } from '../utils/pageHelper';
+import {
+  buildPageTextZoomJS,
+  DEFAULT_PAGE_TEXT_ZOOM,
+  SCROLL_TO_TOP_ON_OPEN_JS,
+  TRIGGER_VIDEO_FOCUS_JS,
+} from '../utils/pageHelper';
 import {
   AUTO_UNMUTE_INJECTED_JS,
   BACKGROUND_AUDIO_INJECTED_JS,
@@ -71,12 +76,14 @@ export interface BrowserViewHandle {
   findPrevious: () => void;
   clearFindInPage: () => void;
   exitFullscreen: () => void;
+  triggerVideoMode: () => void;
 }
 
 interface BrowserViewProps {
   tab: Tab;
   adBlockerEnabled: boolean;
   backgroundAudioEnabled: boolean;
+  pageTextZoom?: number;
   privateBurnCounter: number;
   theme: ThemePalette;
   t: TranslationStrings;
@@ -170,6 +177,7 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
       tab,
       adBlockerEnabled,
       backgroundAudioEnabled,
+      pageTextZoom = DEFAULT_PAGE_TEXT_ZOOM,
       privateBurnCounter,
       theme,
       t,
@@ -215,6 +223,9 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
         webViewRef.current?.injectJavaScript(
           'window.__pvExitFs && window.__pvExitFs(); true;'
         );
+      },
+      triggerVideoMode: () => {
+        webViewRef.current?.injectJavaScript(TRIGGER_VIDEO_FOCUS_JS);
       },
     }));
 
@@ -301,12 +312,20 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [containFullscreen]);
 
+    useEffect(() => {
+      webViewRef.current?.injectJavaScript(buildPageTextZoomJS(pageTextZoom));
+    }, [pageTextZoom]);
+
     const injectedJS = useMemo(() => {
+      const zoomJS =
+        pageTextZoom !== DEFAULT_PAGE_TEXT_ZOOM
+          ? `\n${buildPageTextZoomJS(pageTextZoom)}`
+          : '';
       if (adBlockerEnabled) {
-        return `${SCROLL_DETECTION_INJECTED_JS}\n${AD_BLOCK_INJECTED_JS}`;
+        return `${SCROLL_DETECTION_INJECTED_JS}\n${AD_BLOCK_INJECTED_JS}${zoomJS}`;
       }
-      return SCROLL_DETECTION_INJECTED_JS;
-    }, [adBlockerEnabled]);
+      return `${SCROLL_DETECTION_INJECTED_JS}${zoomJS}`;
+    }, [adBlockerEnabled, pageTextZoom]);
 
     const handleShouldStartLoad = (
       request: ShouldStartLoadRequest
