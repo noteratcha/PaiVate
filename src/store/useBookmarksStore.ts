@@ -196,7 +196,7 @@ export const useBookmarksStore = create<BookmarksState>()(
     {
       name: 'paivate-bookmarks-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 6,
+      version: 7,
       migrate: (persistedState, version) => {
         const state = (persistedState ?? {}) as Partial<BookmarksState>;
         let nextSpeedDial = state.speedDial;
@@ -227,6 +227,11 @@ export const useBookmarksStore = create<BookmarksState>()(
             (item) =>
               !(item.id === 'sd_netflix' && item.url === 'https://www.netflix.com')
           );
+        }
+        // v7 (2026-12-09): 2-zone Car Dashboard shortcuts (General + Video & Music),
+        // non-destructively appending new defaults while keeping user edits intact.
+        if (version < 7) {
+          nextSpeedDial = upgradeSpeedDialToCategorized(nextSpeedDial);
         }
         return {
           ...state,

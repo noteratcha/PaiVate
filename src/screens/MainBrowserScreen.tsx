@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
-import { Clock, X } from 'lucide-react-native';
+import { Clock, Minimize2, X } from 'lucide-react-native';
 import type { WebViewNavigation } from 'react-native-webview';
 import { AddressBar } from '../components/AddressBar';
 import { BottomToolbar } from '../components/BottomToolbar';
@@ -71,6 +71,7 @@ export const MainBrowserScreen: React.FC = () => {
   const blockedAdsCount = useSettingsStore((s) => s.blockedAdsCount);
   const incrementBlockedAds = useSettingsStore((s) => s.incrementBlockedAds);
   const isCarLayout = carModeEnabled || (width >= 720 && width > height);
+  const isCarLandscape = isCarLayout && width > height;
 
   const bookmarks = useBookmarksStore((s) => s.bookmarks);
   const addBookmark = useBookmarksStore((s) => s.addBookmark);
@@ -80,6 +81,7 @@ export const MainBrowserScreen: React.FC = () => {
 
   // Local UI state
   const [barsVisible, setBarsVisible] = useState(true);
+  const [carFullscreen, setCarFullscreen] = useState(false);
   const [tabsModalVisible, setTabsModalVisible] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [siteInfoVisible, setSiteInfoVisible] = useState(false);
@@ -167,9 +169,19 @@ export const MainBrowserScreen: React.FC = () => {
     setFindQuery('');
     setFindMatch({ current: 0, total: 0 });
     setSiteInfoVisible(false);
+    setCarFullscreen(false);
   }, [activeTab.id]);
 
-  const barsShown = barsVisible || !activeTab.url || findVisible;
+  useEffect(() => {
+    if (!isCarLandscape || !activeTab.url) {
+      setCarFullscreen(false);
+    }
+  }, [isCarLandscape, activeTab.url]);
+
+  const isCarFullscreenActive =
+    carFullscreen && isCarLandscape && Boolean(activeTab.url);
+  const barsShown =
+    !isCarFullscreenActive && (barsVisible || !activeTab.url || findVisible);
 
   const isCurrentPageBookmarked = useMemo(
     () => Boolean(activeTab.url) && bookmarks.some((b) => b.url === activeTab.url),
@@ -331,6 +343,7 @@ export const MainBrowserScreen: React.FC = () => {
   // Home = Speed Dial with the video apps (clears the current page).
   const handleGoHome = useCallback(() => {
     if (findVisible) closeFindInPage();
+    setCarFullscreen(false);
     setBarsVisible(true);
     if (!activeTab.url) return;
     updateTab(activeTab.id, {
@@ -352,13 +365,26 @@ export const MainBrowserScreen: React.FC = () => {
     updateTab,
   ]);
 
-  // Android hardware / gesture Back button: close Find bar -> WebView
-  // goBack() -> return to Speed Dial -> OS exit.
+  const handleGoBack = useCallback(() => {
+    if (activeTab.url && activeTab.canGoBack) {
+      getActiveBrowser()?.goBack();
+      return;
+    }
+    handleGoHome();
+  }, [activeTab.canGoBack, activeTab.url, getActiveBrowser, handleGoHome]);
+
+  // Android hardware / gesture Back button: exit fullscreen -> close Find bar ->
+  // WebView goBack() -> return to Speed Dial -> OS exit.
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const subscription = BackHandler.addEventListener(
       'hardwareBackPress',
       () => {
+        if (carFullscreen) {
+          setCarFullscreen(false);
+          setBarsVisible(true);
+          return true;
+        }
         if (findVisible) {
           closeFindInPage();
           return true;
@@ -388,6 +414,7 @@ export const MainBrowserScreen: React.FC = () => {
     activeTab.id,
     activeTab.isPrivate,
     activeTab.url,
+    carFullscreen,
     closeFindInPage,
     findVisible,
     getActiveBrowser,
@@ -420,6 +447,11 @@ export const MainBrowserScreen: React.FC = () => {
         isPrivate={activeTab.isPrivate}
         isDesktopMode={activeTab.isDesktopMode}
         isCarLayout={isCarLayout}
+        isCarLandscape={isCarLandscape}
+        canGoBack={activeTab.canGoBack}
+        isBookmarked={isCurrentPageBookmarked}
+        isFullscreen={isCarFullscreenActive}
+        tabCount={currentModeTabCount}
         visible={barsShown}
         theme={theme}
         t={t}
@@ -430,6 +462,18 @@ export const MainBrowserScreen: React.FC = () => {
         onPressSiteInfo={() => {
           if (activeTab.url) setSiteInfoVisible(true);
         }}
+        onGoBack={handleGoBack}
+        onGoHome={handleGoHome}
+        onOpenHistory={() => setHistoryVisible(true)}
+        onOpenBookmarks={() => setBookmarksVisible(true)}
+        onToggleBookmark={handleToggleBookmark}
+        onToggleFullscreen={() => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          setCarFullscreen((prev) => !prev);
+          setBarsVisible(true);
+        }}
+        onOpenTabs={() => setTabsModalVisible(true)}
+        onOpenMenu={() => setMenuVisible(true)}
       />
       <FindInPageBar
         visible={findVisible && Boolean(activeTab.url)}
@@ -537,6 +581,7 @@ export const MainBrowserScreen: React.FC = () => {
             <SpeedDial
               isPrivate={activeTab.isPrivate}
               isCarLayout={isCarLayout}
+              isCarLandscape={isCarLandscape}
               showQuotaBanner={quota.paywallActive && !quota.isPremium}
               remainingQuotaSeconds={quota.remainingSeconds}
               language={language}
@@ -547,9 +592,26 @@ export const MainBrowserScreen: React.FC = () => {
             />
           </View>
         )}
+        {isCarFullscreenActive ? (
+          <Pressable
+            onPress={() => {
+              setCarFullscreen(false);
+              setBarsVisible(true);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t.carFullscreenExit}
+            style={({ pressed }) => [
+              styles.exitFullscreenPill,
+              { opacity: pressed ? 0.95 : 0.72 },
+            ]}
+          >
+            <Minimize2 size={18} color="#FFFFFF" />
+            <Text style={styles.exitFullscreenText}>{t.carFullscreenExit}</Text>
+          </Pressable>
+        ) : null}
       </View>
 
-      {bottomToolbar}
+      {isCarLandscape ? null : bottomToolbar}
 
       <TabSwitcherModal
         visible={tabsModalVisible}
@@ -690,6 +752,25 @@ const styles = StyleSheet.create({
   warningBannerText: {
     flex: 1,
     fontSize: 12,
+    fontWeight: '700',
+  },
+  exitFullscreenPill: {
+    position: 'absolute',
+    top: 12,
+    right: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 999,
+    backgroundColor: 'rgba(15, 23, 42, 0.76)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+  },
+  exitFullscreenText: {
+    color: '#FFFFFF',
+    fontSize: 13,
     fontWeight: '700',
   },
 });

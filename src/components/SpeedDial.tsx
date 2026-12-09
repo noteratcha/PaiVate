@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Alert,
+  DimensionValue,
   Image,
   Modal,
   Pressable,
@@ -8,12 +9,14 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { Clock, Crown, Plus, ShieldCheck, X } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import { AppLanguage, SpeedDialItem, ThemePalette } from '../types';
+import { partitionSpeedDialSections } from '../utils/appCategories';
 import { formatRemainingQuotaWithPrefix } from '../utils/dailyQuota';
 import { SiteIcon } from './SiteIcon';
 import LOGO from '../../assets/splash-icon.png';
@@ -21,6 +24,7 @@ import LOGO from '../../assets/splash-icon.png';
 interface SpeedDialProps {
   isPrivate: boolean;
   isCarLayout?: boolean;
+  isCarLandscape?: boolean;
   showQuotaBanner?: boolean;
   remainingQuotaSeconds?: number;
   language?: AppLanguage;
@@ -31,14 +35,15 @@ interface SpeedDialProps {
 }
 
 /**
- * Home page shortcuts. Defaults are the video sites (YouTube, Netflix, WeTV,
- * iQIYI, Viu); users can add, edit and remove shortcuts like any browser.
- * Icons are neutral monograms — no third-party brand logos (Google Play
- * Impersonation / IP policies, 2026-12-03).
+ * Home page shortcuts arranged into 2 zones ("ทางลัด" + "วิดีโอและเพลง").
+ * In Car Landscape mode, renders large rounded glass-style cards across 5-6
+ * columns for effortless in-car tapping while keeping neutral monogram icons
+ * for App Store / Google Play IP compliance.
  */
 export const SpeedDial: React.FC<SpeedDialProps> = ({
   isPrivate,
   isCarLayout = false,
+  isCarLandscape = false,
   showQuotaBanner = false,
   remainingQuotaSeconds = 3600,
   language = 'th',
@@ -47,6 +52,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
   onNavigate,
   onOpenPaywall,
 }) => {
+  const { width } = useWindowDimensions();
   const speedDial = useBookmarksStore((s) => s.speedDial);
   const addSpeedDial = useBookmarksStore((s) => s.addSpeedDial);
   const updateSpeedDial = useBookmarksStore((s) => s.updateSpeedDial);
@@ -56,6 +62,21 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
   const [editingItem, setEditingItem] = useState<SpeedDialItem | null>(null);
   const [titleInput, setTitleInput] = useState('');
   const [urlInput, setUrlInput] = useState('');
+
+  const { general, media } = useMemo(
+    () => partitionSpeedDialSections(speedDial),
+    [speedDial]
+  );
+
+  const tileWidthPercent: DimensionValue = useMemo(() => {
+    if (isCarLandscape) {
+      if (width >= 1040) return '16.666%'; // 6 columns on wide car displays
+      if (width >= 740) return '20%'; // 5 columns on medium landscape
+      return '25%'; // 4 columns on compact landscape
+    }
+    if (isCarLayout) return '25%';
+    return '33.333%'; // 3 easy-to-read columns on portrait phones
+  }, [isCarLandscape, isCarLayout, width]);
 
   const openAddModal = () => {
     setEditingItem(null);
@@ -93,22 +114,175 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
     setModalVisible(false);
   };
 
+  const renderTile = (item: SpeedDialItem) => {
+    if (isCarLandscape) {
+      return (
+        <View key={item.id} style={[styles.carTileSlot, { width: tileWidthPercent }]}>
+          <Pressable
+            onPress={() => onNavigate(item.url)}
+            onLongPress={() => handleLongPress(item)}
+            accessibilityRole="button"
+            accessibilityLabel={item.title}
+            style={({ pressed }) => [
+              styles.carCard,
+              {
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+              },
+              !theme.isDark && styles.softShadow,
+              pressed && styles.tilePressed,
+            ]}
+          >
+            <SiteIcon
+              url={item.url}
+              title={item.title}
+              size={58}
+              emptyIconColor={theme.accent}
+            />
+            <Text
+              numberOfLines={1}
+              style={[styles.carCardTitle, { color: theme.text }]}
+            >
+              {item.title}
+            </Text>
+          </Pressable>
+        </View>
+      );
+    }
+
+    return (
+      <Pressable
+        key={item.id}
+        onPress={() => onNavigate(item.url)}
+        onLongPress={() => handleLongPress(item)}
+        accessibilityRole="button"
+        accessibilityLabel={item.title}
+        style={({ pressed }) => [
+          styles.tile,
+          { width: tileWidthPercent },
+          pressed && styles.tilePressed,
+        ]}
+      >
+        <View
+          style={[
+            styles.tileIconBox,
+            isCarLayout && styles.tileIconBoxCar,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+            !theme.isDark && styles.softShadow,
+          ]}
+        >
+          <SiteIcon
+            url={item.url}
+            title={item.title}
+            size={isCarLayout ? 54 : 52}
+            emptyIconColor={theme.accent}
+          />
+        </View>
+        <Text
+          numberOfLines={1}
+          style={[
+            styles.tileTitle,
+            isCarLayout && styles.tileTitleCar,
+            { color: theme.text },
+          ]}
+        >
+          {item.title}
+        </Text>
+      </Pressable>
+    );
+  };
+
+  const renderAddTile = () => {
+    if (isCarLandscape) {
+      return (
+        <View style={[styles.carTileSlot, { width: tileWidthPercent }]}>
+          <Pressable
+            onPress={openAddModal}
+            accessibilityRole="button"
+            accessibilityLabel={t.addShortcut}
+            style={({ pressed }) => [
+              styles.carCard,
+              styles.carCardAdd,
+              {
+                backgroundColor: theme.surfaceSecondary,
+                borderColor: theme.border,
+              },
+              pressed && styles.tilePressed,
+            ]}
+          >
+            <Plus size={32} color={theme.textSecondary} />
+            <Text
+              numberOfLines={1}
+              style={[styles.carCardTitle, { color: theme.textSecondary }]}
+            >
+              {t.addShortcut}
+            </Text>
+          </Pressable>
+        </View>
+      );
+    }
+
+    return (
+      <Pressable
+        onPress={openAddModal}
+        accessibilityRole="button"
+        accessibilityLabel={t.addShortcut}
+        style={({ pressed }) => [
+          styles.tile,
+          { width: tileWidthPercent },
+          pressed && styles.tilePressed,
+        ]}
+      >
+        <View
+          style={[
+            styles.tileIconBox,
+            isCarLayout && styles.tileIconBoxCar,
+            {
+              backgroundColor: theme.surfaceSecondary,
+              borderColor: theme.border,
+              borderStyle: 'dashed',
+            },
+          ]}
+        >
+          <Plus size={isCarLayout ? 28 : 26} color={theme.textSecondary} />
+        </View>
+        <Text
+          numberOfLines={1}
+          style={[
+            styles.tileTitle,
+            isCarLayout && styles.tileTitleCar,
+            { color: theme.textSecondary },
+          ]}
+        >
+          {t.addShortcut}
+        </Text>
+      </Pressable>
+    );
+  };
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: theme.background }]}
-      contentContainerStyle={[styles.content, isCarLayout && styles.contentCar]}
+      contentContainerStyle={[
+        styles.content,
+        isCarLayout && styles.contentCar,
+        isCarLandscape && styles.contentCarLandscape,
+      ]}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.brandHeader}>
-        <Image
-          source={LOGO}
-          style={styles.logoImage}
-          accessibilityIgnoresInvertColors
-        />
-        <Text style={[styles.brandTitle, { color: theme.text }]}>
-          {t.appName}
-        </Text>
-      </View>
+      {/* Keep logo header in portrait; in Car Landscape maximize card space like a car dashboard */}
+      {isCarLandscape ? null : (
+        <View style={styles.brandHeader}>
+          <Image
+            source={LOGO}
+            style={styles.logoImage}
+            accessibilityIgnoresInvertColors
+          />
+          <Text style={[styles.brandTitle, { color: theme.text }]}>
+            {t.appName}
+          </Text>
+        </View>
+      )}
 
       {showQuotaBanner && onOpenPaywall ? (
         <Pressable
@@ -173,93 +347,41 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
         </View>
       ) : null}
 
-      <Text
-        style={[
-          styles.sectionLabel,
-          isCarLayout && styles.sectionLabelCar,
-          { color: theme.text },
-        ]}
-      >
-        {t.speedDialTitle}
-      </Text>
-
-      <View style={[styles.grid, isCarLayout && styles.gridCar]}>
-        {speedDial.map((item) => (
-          <Pressable
-            key={item.id}
-            onPress={() => onNavigate(item.url)}
-            onLongPress={() => handleLongPress(item)}
-            accessibilityRole="button"
-            accessibilityLabel={item.title}
-            style={({ pressed }) => [
-              styles.tile,
-              isCarLayout && styles.tileCar,
-              pressed && styles.tilePressed,
-            ]}
-          >
-            <View
-              style={[
-                styles.tileIconBox,
-                isCarLayout && styles.tileIconBoxCar,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-                !theme.isDark && styles.softShadow,
-              ]}
-            >
-              <SiteIcon
-                url={item.url}
-                title={item.title}
-                size={isCarLayout ? 54 : 52}
-                emptyIconColor={theme.accent}
-              />
-            </View>
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.tileTitle,
-                isCarLayout && styles.tileTitleCar,
-                { color: theme.text },
-              ]}
-            >
-              {item.title}
-            </Text>
-          </Pressable>
-        ))}
-
-        <Pressable
-          onPress={openAddModal}
-          accessibilityRole="button"
-          accessibilityLabel={t.addShortcut}
-          style={({ pressed }) => [
-            styles.tile,
-            isCarLayout && styles.tileCar,
-            pressed && styles.tilePressed,
+      {/* Zone 1: General Shortcuts + Add Shortcut */}
+      {isCarLandscape ? null : (
+        <Text
+          style={[
+            styles.sectionLabel,
+            isCarLayout && styles.sectionLabelCar,
+            { color: theme.text },
           ]}
         >
-          <View
-            style={[
-              styles.tileIconBox,
-              isCarLayout && styles.tileIconBoxCar,
-              {
-                backgroundColor: theme.surfaceSecondary,
-                borderColor: theme.border,
-                borderStyle: 'dashed',
-              },
-            ]}
-          >
-            <Plus size={isCarLayout ? 28 : 26} color={theme.textSecondary} />
-          </View>
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.tileTitle,
-              isCarLayout && styles.tileTitleCar,
-              { color: theme.textSecondary },
-            ]}
-          >
-            {t.addShortcut}
-          </Text>
-        </Pressable>
+          {t.speedDialTitle}
+        </Text>
+      )}
+      <View style={[styles.grid, isCarLandscape && styles.gridCarLandscape]}>
+        {general.map(renderTile)}
+        {renderAddTile()}
       </View>
+
+      {/* Zone 2: Video & Music ("วิดีโอและเพลง") */}
+      {media.length > 0 ? (
+        <>
+          <Text
+            style={[
+              styles.sectionLabel,
+              styles.sectionLabelMedia,
+              (isCarLayout || isCarLandscape) && styles.sectionLabelCar,
+              { color: theme.text },
+            ]}
+          >
+            {t.speedDialMediaTitle}
+          </Text>
+          <View style={[styles.grid, isCarLandscape && styles.gridCarLandscape]}>
+            {media.map(renderTile)}
+          </View>
+        </>
+      ) : null}
 
       <Modal
         visible={modalVisible}
@@ -360,130 +482,46 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   contentCar: {
-    width: '100%',
     maxWidth: 960,
-    alignSelf: 'center',
-    paddingHorizontal: 32,
+    paddingHorizontal: 28,
     paddingTop: 24,
+  },
+  contentCarLandscape: {
+    maxWidth: 1240,
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    paddingBottom: 28,
   },
   brandHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
-    marginBottom: 20,
+    marginBottom: 24,
   },
   logoImage: {
     width: 44,
     height: 44,
+    borderRadius: 12,
   },
   brandTitle: {
-    fontSize: 22,
+    fontSize: 28,
     fontWeight: '800',
     letterSpacing: -0.4,
-  },
-  softShadow: {
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
-  },
-  privateCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
-    marginBottom: 20,
-  },
-  privateCardText: {
-    flex: 1,
-  },
-  privateTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 3,
-  },
-  privateDesc: {
-    fontSize: 14.5,
-    lineHeight: 18,
-  },
-  sectionLabel: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 12,
-    letterSpacing: -0.2,
-  },
-  sectionLabelCar: {
-    fontSize: 19,
-  },
-  // Exact 4-column grid: each tile is 25% wide with inner padding, so
-  // columns line up on every screen width (no percentage + gap drift).
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: -4,
-  },
-  gridCar: {
-    marginHorizontal: -6,
-  },
-  // 3 per row on phones: bigger icons and labels, easier to tap and read.
-  tile: {
-    width: '33.333%',
-    alignItems: 'center',
-    paddingHorizontal: 6,
-    paddingVertical: 10,
-    borderRadius: 18,
-  },
-  tileCar: {
-    width: 120,
-    paddingHorizontal: 6,
-    paddingVertical: 8,
-  },
-  tilePressed: {
-    opacity: 0.6,
-    transform: [{ scale: 0.95 }],
-  },
-  tileIconBox: {
-    width: 76,
-    height: 76,
-    borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 7,
-  },
-  tileIconBoxCar: {
-    width: 74,
-    height: 74,
-    borderRadius: 20,
-    marginBottom: 8,
-  },
-  tileTitle: {
-    fontSize: 13.5,
-    fontWeight: '600',
-    textAlign: 'center',
-    maxWidth: '100%',
-  },
-  tileTitleCar: {
-    fontSize: 15.5,
-    fontWeight: '600',
   },
   quotaBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderRadius: 14,
     borderWidth: 1,
     marginBottom: 16,
   },
   quotaBannerText: {
     flex: 1,
-    fontSize: 14.5,
+    fontSize: 14,
   },
   quotaVipPill: {
     flexDirection: 'row',
@@ -494,39 +532,143 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   quotaVipText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
+  },
+  privateCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 18,
+  },
+  privateCardText: {
+    flex: 1,
+  },
+  privateTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  privateDesc: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  sectionLabel: {
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 14,
+  },
+  sectionLabelMedia: {
+    marginTop: 14,
+  },
+  sectionLabelCar: {
+    fontSize: 19,
+    marginBottom: 12,
+    marginLeft: 6,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -6,
+  },
+  gridCarLandscape: {
+    marginHorizontal: -6,
+  },
+  carTileSlot: {
+    padding: 6,
+  },
+  carCard: {
+    width: '100%',
+    aspectRatio: 1.04,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+    gap: 10,
+  },
+  carCardAdd: {
+    borderStyle: 'dashed',
+  },
+  carCardTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    textAlign: 'center',
+    width: '100%',
+  },
+  tile: {
+    alignItems: 'center',
+    paddingHorizontal: 6,
+    marginBottom: 22,
+  },
+  tilePressed: {
+    opacity: 0.72,
+    transform: [{ scale: 0.96 }],
+  },
+  tileIconBox: {
+    width: 76,
+    height: 76,
+    borderRadius: 22,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  tileIconBoxCar: {
+    width: 82,
+    height: 82,
+    borderRadius: 24,
+  },
+  softShadow: {
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  tileTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    textAlign: 'center',
+    width: '100%',
+  },
+  tileTitleCar: {
+    fontSize: 16,
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
+    alignItems: 'center',
     padding: 24,
   },
   modalCard: {
     width: '100%',
-    maxWidth: 460,
-    alignSelf: 'center',
+    maxWidth: 400,
     borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 20,
-    gap: 12,
+    borderWidth: 1,
+    padding: 22,
   },
   modalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 4,
+    marginBottom: 16,
   },
   modalTitle: {
-    fontSize: 17,
+    fontSize: 19,
     fontWeight: '700',
   },
   modalInput: {
-    height: 48,
-    borderRadius: 12,
-    paddingHorizontal: 12,
+    height: 50,
+    borderRadius: 14,
+    paddingHorizontal: 14,
     fontSize: 16,
+    marginBottom: 12,
   },
   modalActions: {
     flexDirection: 'row',
@@ -535,8 +677,8 @@ const styles = StyleSheet.create({
   },
   modalBtn: {
     flex: 1,
-    height: 46,
-    borderRadius: 12,
+    height: 48,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },

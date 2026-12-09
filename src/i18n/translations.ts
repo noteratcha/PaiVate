@@ -171,6 +171,11 @@ export interface TranslationStrings {
   noOpenTabs: string;
   chromeNotInstalledTitle: string;
   chromeNotInstalledDesc: string;
+  // Car Landscape Unified Top Bar & 2-Zone Home
+  speedDialMediaTitle: string;
+  carFullscreenEnter: string;
+  carFullscreenExit: string;
+  carGoBack: string;
 }
 
 const th: TranslationStrings = {
@@ -336,6 +341,10 @@ const th: TranslationStrings = {
   noOpenTabs: 'ไม่มีแท็บที่เปิดอยู่',
   chromeNotInstalledTitle: 'ไม่พบแอป Chrome',
   chromeNotInstalledDesc: 'ยังไม่ได้ติดตั้ง Chrome ในเครื่องนี้ เปิดหน้าดาวน์โหลดไหม?',
+  speedDialMediaTitle: 'วิดีโอและเพลง',
+  carFullscreenEnter: 'เต็มจอ',
+  carFullscreenExit: 'ออกจากเต็มจอ',
+  carGoBack: 'ย้อนกลับ',
 };
 
 const en: TranslationStrings = {
@@ -501,6 +510,10 @@ const en: TranslationStrings = {
   noOpenTabs: 'No open tabs',
   chromeNotInstalledTitle: 'Chrome not found',
   chromeNotInstalledDesc: 'Chrome is not installed on this device. Open its store page?',
+  speedDialMediaTitle: 'Video & Music',
+  carFullscreenEnter: 'Fullscreen',
+  carFullscreenExit: 'Exit Fullscreen',
+  carGoBack: 'Back',
 };
 
 const zh: TranslationStrings = {
@@ -666,6 +679,10 @@ const zh: TranslationStrings = {
   noOpenTabs: '暂无已打开的标签页',
   chromeNotInstalledTitle: '未找到 Chrome',
   chromeNotInstalledDesc: '此设备尚未安装 Chrome，是否打开下载页面？',
+  speedDialMediaTitle: '视频与音乐',
+  carFullscreenEnter: '全屏',
+  carFullscreenExit: '退出全屏',
+  carGoBack: '返回',
 };
 
 export function getTranslations(lang: AppLanguage): TranslationStrings {

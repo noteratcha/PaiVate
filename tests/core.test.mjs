@@ -73,6 +73,7 @@ import { getSiteIconMeta } from '../src/utils/siteIcon.ts';
 import {
   DEFAULT_CATEGORIZED_SPEED_DIAL,
   inferAppCategory,
+  partitionSpeedDialSections,
   upgradeSpeedDialToCategorized,
 } from '../src/utils/appCategories.ts';
 import { getTranslations } from '../src/i18n/translations.ts';
@@ -675,17 +676,22 @@ describe('appCategories (home page = video apps only)', () => {
     assert.equal(inferAppCategory('https://my-custom-intranet.local'), 'other');
   });
 
-  it('ships YouTube, WeTV, iQIYI, Viu and Chrome as plain shortcuts (no brand logos, no Netflix)', () => {
+  it('ships 2-zone plain shortcuts (General + Video & Music; no brand logos, no Netflix)', () => {
+    const { general, media } = partitionSpeedDialSections(DEFAULT_CATEGORIZED_SPEED_DIAL);
     assert.deepEqual(
-      DEFAULT_CATEGORIZED_SPEED_DIAL.map((item) => item.title),
-      ['YouTube', 'WeTV', 'iQIYI', 'Viu', 'Chrome']
+      general.map((item) => item.title),
+      ['Google', 'Bing', 'Chrome']
+    );
+    assert.deepEqual(
+      media.map((item) => item.title),
+      ['YouTube', 'TrueID', 'CH3 Plus', 'WeTV', 'iQIYI', 'Viu', 'TikTok', 'Twitch']
     );
     for (const preset of DEFAULT_CATEGORIZED_SPEED_DIAL) {
       const meta = getSiteIconMeta(preset.url, preset.title);
       assert.equal(meta.svgXml, null, `${preset.title} must not embed a brand logo`);
       assert.equal(meta.label, preset.title.slice(0, 1).toUpperCase());
     }
-    assert.ok(!DEFAULT_CATEGORIZED_SPEED_DIAL.some((i) => /maps|gac|waze/i.test(i.url)));
+    assert.ok(!DEFAULT_CATEGORIZED_SPEED_DIAL.some((i) => /netflix|maps|gac|waze/i.test(i.url)));
   });
 
   it('legacy upgrade keeps custom items and adds only the video presets', () => {

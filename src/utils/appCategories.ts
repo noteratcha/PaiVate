@@ -84,21 +84,54 @@ export function filterSpeedDialByCategory<
 }
 
 /**
- * Home page shortcuts (owner decision 2026-12-02, store review 2026-12-03):
- * YouTube, WeTV, iQIYI, Viu and Chrome. Netflix was dropped because it does
- * not play inside a WebView. Users can add / edit / delete their own.
+ * Splits shortcuts into the two Car Dashboard home zones:
+ * - `general`: search & utility shortcuts (top row)
+ * - `media`: video, streaming & music shortcuts ("วิดีโอและเพลง")
+ */
+export function partitionSpeedDialSections<
+  T extends { url: string; category?: AppCategory },
+>(items: readonly T[]): { general: T[]; media: T[] } {
+  const general: T[] = [];
+  const media: T[] = [];
+  for (const item of items) {
+    const cat = resolveItemCategory(item);
+    if (cat === 'video' || cat === 'streaming') {
+      media.push(item);
+    } else {
+      general.push(item);
+    }
+  }
+  return { general, media };
+}
+
+/**
+ * Default home page shortcuts arranged into two zones (General + Video & Music).
+ * Netflix is excluded because it does not play inside a WebView; icons remain
+ * neutral monograms for App Store / Google Play IP compliance.
  */
 export const DEFAULT_CATEGORIZED_SPEED_DIAL: SpeedDialItem[] = [
+  // Zone 1: General & Search
+  { id: 'sd_google', title: 'Google', url: 'https://www.google.com', category: 'social' },
+  { id: 'sd_bing', title: 'Bing', url: 'https://www.bing.com', category: 'social' },
+  // Opens the Chrome app (owner request 2026-12-03), not a web page.
+  { id: 'sd_chrome', title: 'Chrome', url: 'paivate://open-chrome', category: 'other' },
+
+  // Zone 2: Video & Music ("วิดีโอและเพลง")
   { id: 'sd_youtube', title: 'YouTube', url: 'https://m.youtube.com', category: 'video' },
+  { id: 'sd_trueid', title: 'TrueID', url: 'https://www.trueid.net', category: 'streaming' },
+  { id: 'sd_ch3plus', title: 'CH3 Plus', url: 'https://ch3plus.com', category: 'streaming' },
   { id: 'sd_wetv', title: 'WeTV', url: 'https://wetv.vip', category: 'streaming' },
   { id: 'sd_iqiyi', title: 'iQIYI', url: 'https://www.iq.com', category: 'streaming' },
   { id: 'sd_viu', title: 'Viu', url: 'https://www.viu.com', category: 'streaming' },
-  // Opens the Chrome app (owner request 2026-12-03), not a web page.
-  { id: 'sd_chrome', title: 'Chrome', url: 'paivate://open-chrome', category: 'other' },
+  { id: 'sd_tiktok', title: 'TikTok', url: 'https://www.tiktok.com', category: 'video' },
+  { id: 'sd_twitch', title: 'Twitch', url: 'https://www.twitch.tv', category: 'video' },
 ];
 
 function normalizeShortcutKey(url: string): string {
   const trimmed = url.trim().toLowerCase();
+  if (trimmed === 'paivate://open-chrome') {
+    return 'open-chrome';
+  }
   if (/^paivate:\/\/(launch-gac-split|gac|aion)/i.test(trimmed)) {
     return 'gac-split';
   }
