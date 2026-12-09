@@ -129,13 +129,12 @@ describe('urlHelper', () => {
     assert.equal(getFaviconUrl('https://example.com'), undefined);
     assert.equal(getFaviconUrl('about:blank'), undefined);
 
-    // Neutral offline monogram badges only — no third-party brand logos
+    // Offline real-reference SVG icons for known sites, monogram fallback for unknown sites
     const yt = getSiteIconMeta('https://m.youtube.com', 'YouTube');
-    assert.equal(yt.svgXml, null);
-    assert.equal('brandId' in yt, false);
+    assert.ok(typeof yt.svgXml === 'string' && yt.svgXml.includes('<svg'));
     assert.equal(yt.label, 'Y');
-    assert.notEqual(yt.bgColor.toUpperCase(), '#FF0000');
-    assert.equal(getSiteIconMeta('https://www.netflix.com', 'Netflix').svgXml, null);
+    assert.equal(yt.bgColor.toUpperCase(), '#FF0000');
+    assert.equal(getSiteIconMeta('https://xyoutube.com', 'Fake').svgXml, null);
     assert.equal(getSiteIconMeta('https://unknown-site.example.org', 'ไปเวท').label, 'ไ');
   });
 
@@ -691,7 +690,7 @@ describe('appCategories (home page = video apps only)', () => {
     assert.equal(inferAppCategory('https://my-custom-intranet.local'), 'other');
   });
 
-  it('ships 2-zone plain shortcuts (General + Video & Music; no brand logos, no Netflix)', () => {
+  it('ships 2-zone shortcuts (General + Video & Music; real-reference vector icons, no Netflix)', () => {
     const { general, media } = partitionSpeedDialSections(DEFAULT_CATEGORIZED_SPEED_DIAL);
     assert.deepEqual(
       general.map((item) => item.title),
@@ -703,9 +702,15 @@ describe('appCategories (home page = video apps only)', () => {
     );
     for (const preset of DEFAULT_CATEGORIZED_SPEED_DIAL) {
       const meta = getSiteIconMeta(preset.url, preset.title);
-      assert.equal(meta.svgXml, null, `${preset.title} must not embed a brand logo`);
+      assert.ok(
+        typeof meta.svgXml === 'string' && meta.svgXml.includes('<svg'),
+        `${preset.title} must render a real-reference offline SVG icon`
+      );
       assert.equal(meta.label, preset.title.slice(0, 1).toUpperCase());
     }
+    const customMeta = getSiteIconMeta('https://my-custom-intranet.local', 'Intranet');
+    assert.equal(customMeta.svgXml, null);
+    assert.equal(customMeta.label, 'I');
     assert.ok(!DEFAULT_CATEGORIZED_SPEED_DIAL.some((i) => /netflix|maps|gac|waze/i.test(i.url)));
   });
 

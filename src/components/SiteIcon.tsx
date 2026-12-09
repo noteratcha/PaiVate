@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Globe, Shield } from 'lucide-react-native';
+import { SvgXml } from 'react-native-svg';
 import { getSiteIconMeta } from '../utils/siteIcon';
 
 interface SiteIconProps {
@@ -14,9 +15,9 @@ interface SiteIconProps {
 }
 
 /**
- * Offline site icon: a neutral monogram badge for every site. No third-party
- * logos (App Store 5.2.1 / Google Play Impersonation & IP, owner decision
- * 2026-12-03). Zero network requests.
+ * Offline site icon: renders a crisp vector icon referencing the real site's
+ * visual identity when available, or a clean monogram badge for custom URLs.
+ * Zero network requests (BUG-022).
  */
 export const SiteIcon: React.FC<SiteIconProps> = ({
   url,
@@ -52,6 +53,25 @@ export const SiteIcon: React.FC<SiteIconProps> = ({
   }
 
   const meta = getSiteIconMeta(url, title);
+
+  if (meta.svgXml) {
+    return (
+      <View
+        style={[
+          styles.badge,
+          styles.svgFrame,
+          {
+            width: size,
+            height: size,
+            borderRadius: radius,
+            backgroundColor: meta.bgColor,
+          },
+        ]}
+      >
+        <SvgXml xml={meta.svgXml} width={size} height={size} />
+      </View>
+    );
+  }
 
   const fontSize =
     meta.label.length >= 3
@@ -92,6 +112,9 @@ const styles = StyleSheet.create({
   badge: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  svgFrame: {
+    overflow: 'hidden',
   },
   label: {
     fontWeight: '800',
