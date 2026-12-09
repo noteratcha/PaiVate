@@ -46,7 +46,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
   isCarLandscape = false,
   showQuotaBanner = false,
   remainingQuotaSeconds = 3600,
-  language = 'th',
+  language = 'en',
   theme,
   t,
   onNavigate,

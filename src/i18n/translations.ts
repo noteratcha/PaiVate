@@ -698,7 +698,7 @@ const zh: TranslationStrings = {
 };
 
 export function getTranslations(lang: AppLanguage): TranslationStrings {
-  if (lang === 'en') return en;
+  if (lang === 'th') return th;
   if (lang === 'zh') return zh;
-  return th;
+  return en;
 }

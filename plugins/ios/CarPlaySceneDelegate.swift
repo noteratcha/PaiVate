@@ -90,7 +90,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     }
 
     return CarPlaySyncPayload(
-      language: "th",
+      language: "en",
       adBlockerEnabled: true,
       speedDial: [
         CarPlayLinkItem(id: "sd_youtube", title: "YouTube", url: "https://m.youtube.com"),
@@ -103,9 +103,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
   }
 
   private func tr(_ lang: String, th: String, en: String, zh: String) -> String {
-    if lang == "en" { return en }
+    if lang == "th" { return th }
     if lang == "zh" { return zh }
-    return th
+    return en
   }
 
   private func buildRootTemplate() -> CPTemplate {

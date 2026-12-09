@@ -33,7 +33,7 @@ interface SettingsState extends AppSettings {
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
-      language: 'th',
+      language: 'en',
       theme: 'system',
       searchEngine: 'google',
       adBlockerEnabled: true,
