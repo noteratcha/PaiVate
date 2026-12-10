@@ -118,7 +118,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
     if (isCarLandscape) {
       const glassCardBg = theme.isDark
         ? 'rgba(255, 255, 255, 0.11)'
-        : 'rgba(255, 255, 255, 0.86)';
+        : theme.surface;
       const glassCardBorder = theme.isDark
         ? 'rgba(255, 255, 255, 0.22)'
         : 'rgba(15, 23, 42, 0.10)';

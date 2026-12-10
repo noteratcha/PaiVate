@@ -438,22 +438,22 @@
 ### BUG-037 — [UI · Paywall] การ์ดแพ็กเกจใน `PaywallModal` แสดงราคาเงินบาทเก่า (`฿349` / `฿99`) ไม่ตรงกับปุ่ม CTA (`$10`) และข้อความกฎหมาย (`$3/month` / `$10`)
 - **วันที่ / AI:** 2026-12-10 · Gemini (Antigravity) — พบระหว่าง QA ละเอียดผ่าน ADB บน TCL 60R 5G (`v2026.1209.2350`, Build `#37`)
 - **ไฟล์ที่เกี่ยวข้อง:** `src/components/PaywallModal.tsx`
-- **สถานะ:** `Open 🔴` (รอเจ้าของตรวจสรุปพรุ่งนี้ก่อนแก้)
+- **สถานะ:** `Resolved ✅` (`v2026.1210.0704`, Build `#38`)
 - **อาการ & สาเหตุ:** ปุ่ม CTA แสดง `Unlock VIP Now · $10` และข้อความกฎหมายแสดง `$3/month` / `$10` ถูกต้องแล้ว แต่ตัวเลขราคาบนการ์ด 2 ใบยังดึง `item.priceDisplayThb` (`฿349` / `฿99`) มาแสดงแทน `item.priceDisplayUsd` (`$10` / `$3`) และความสูงการ์ดในหน้า 720×1600 ตัดข้อความคำอธิบายเสริม (`Cancel anytime`) ด้านล่างของการ์ด Monthly
-- **แนวทางแก้:** ใช้ `item.priceDisplayUsd` บนการ์ดทั้ง 2 ใบให้ตรงกับปุ่ม CTA และข้อความกฎหมาย + ปรับ padding/scroll บนการ์ด Paywall ให้เห็นข้อความ `Cancel anytime` ครบ
+- **วิธีที่แก้ไขไปแล้ว:** เปลี่ยนราคาบนการ์ดทั้ง 2 ใบเป็น `item.priceDisplayUsd` (`$10` / `$3`) ให้ตรงกับปุ่ม CTA และข้อความกฎหมาย พร้อมกระชับ `scrollContent` padding/gap (`16`/`12`) ให้เห็นข้อความ `Cancel anytime` ครบ
 
 ### BUG-038 — [UI · Paywall] โลโก้ PV ด้านบนหน้า `PaywallModal` เป็นสี่เหลี่ยมมุมแหลม
 - **วันที่ / AI:** 2026-12-10 · Gemini (Antigravity) — พบระหว่าง QA บน TCL 60R 5G (`v2026.1209.2350`, Build `#37`)
 - **ไฟล์ที่เกี่ยวข้อง:** `src/components/PaywallModal.tsx`
-- **สถานะ:** `Open 🔴` (รอเจ้าของตรวจสรุปพรุ่งนี้ก่อนแก้)
+- **สถานะ:** `Resolved ✅` (`v2026.1210.0704`, Build `#38`)
 - **อาการ & สาเหตุ:** รูป `APP_LOGO` (`splash-icon.png`) ด้านบนหน้า Paywall ไม่มี `borderRadius` จึงแสดงเป็นขอบสี่เหลี่ยมมุมแหลม ต่างจากหน้า `SpeedDial` ที่ตัดมุมโค้งมน
-- **แนวทางแก้:** เพิ่ม `borderRadius: 16` + `overflow: 'hidden'` ที่ style ของโลโก้ใน `PaywallModal.tsx`
+- **วิธีที่แก้ไขไปแล้ว:** เพิ่ม `borderRadius: 16` ที่ `styles.heroLogo` ใน `src/components/PaywallModal.tsx`
 
 ### BUG-039 — [Android · Car Landscape Light Mode] การ์ดโปร่งแสงใน `SpeedDial` เกิดเงาสี่เหลี่ยมซ้อนด้านในหลังไอคอน
 - **วันที่ / AI:** 2026-12-10 · Gemini (Antigravity) — พบระหว่าง QA บน TCL 60R 5G (`v2026.1209.2350`, Build `#37`, 1600×720 Light theme)
 - **ไฟล์ที่เกี่ยวข้อง:** `src/components/SpeedDial.tsx`
-- **สถานะ:** `Open 🔴` (รอเจ้าของตรวจสรุปพรุ่งนี้ก่อนแก้)
-- **อาการ & สาเหตุ:** ใน Car Landscape โหมดสว่าง การ์ดใช้พื้นหลังกึ่งโปร่งแสง (`rgba(255, 255, 255, 0.72)`) ร่วมกับ `elevation` บน Android ทำให้เอนจินเงา Android วาดกรอบเงาสี่เหลี่ยมซ้อนด้านในหลังไอคอน Chrome / Google / Bing
-- **แนวทางแก้:** ใช้สีพื้นหลังทึบ `theme.surface` ในโหมดสว่าง และตั้ง `elevation: 0` เมื่อใช้พื้นหลังโปร่งแสงในโหมดมืด
+- **สถานะ:** `Resolved ✅` (`v2026.1210.0704`, Build `#38`)
+- **อาการ & สาเหตุ:** ใน Car Landscape โหมดสว่าง การ์ดใช้พื้นหลังกึ่งโปร่งแสง (`rgba(255, 255, 255, 0.86)`) ร่วมกับ `elevation` บน Android ทำให้เอนจินเงา Android วาดกรอบเงาสี่เหลี่ยมซ้อนด้านในหลังไอคอน Chrome / Google / Bing
+- **วิธีที่แก้ไขไปแล้ว:** ใช้พื้นหลังทึบ `theme.surface` ในโหมดสว่างของ `SpeedDial.tsx` (ยังคงพื้นหลังกระจกโปร่งแสง `rgba(255, 255, 255, 0.11)` โดยไม่มี `elevation` ในโหมดมืด)
 
 

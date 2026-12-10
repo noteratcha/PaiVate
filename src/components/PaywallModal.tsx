@@ -390,7 +390,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                   </Text>
 
                   <Text style={[styles.planPrice, { color: theme.text }]}>
-                    {item.priceDisplayThb}
+                    {item.priceDisplayUsd}
                   </Text>
 
                   <Text
@@ -550,9 +550,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   scrollContent: {
-    padding: 18,
-    paddingBottom: 36,
-    gap: 16,
+    padding: 16,
+    paddingBottom: 28,
+    gap: 12,
   },
   scrollContentCar: {
     maxWidth: 680,
@@ -614,6 +614,7 @@ const styles = StyleSheet.create({
   heroLogo: {
     width: 68,
     height: 68,
+    borderRadius: 16,
     marginBottom: 2,
   },
   heroTitle: {
