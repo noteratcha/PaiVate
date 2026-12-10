@@ -3,7 +3,6 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import {
   BillingSource,
   isEntitlementActive,
-  PAYWALL_ENABLED,
   VipEntitlement,
   VipPlan,
   VipStatus,
@@ -15,19 +14,11 @@ interface SubscriptionState extends VipEntitlement {
   isPremium: boolean;
   /** Runtime-only: true while purchasing / restoring / verifying with Store. */
   isSyncing: boolean;
-  /**
-   * Phase 1 preview switch (ignored once `PAYWALL_ENABLED = true`): lets the
-   * owner test the 1-hour daily limit, 5-minute warning, and 4-tier Paywall
-   * live on a physical device before connecting Google Play Billing.
-   */
-  sandboxEnforcePaywall: boolean;
 
-  setPremium: (isPremium: boolean) => void;
   applyEntitlement: (entitlement: VipEntitlement, nowMs?: number) => void;
   revalidateEntitlement: (nowMs?: number) => void;
   resetToFree: () => void;
   setSyncing: (isSyncing: boolean) => void;
-  setSandboxEnforcePaywall: (enabled: boolean) => void;
 }
 
 const FREE_ENTITLEMENT: VipEntitlement = {
@@ -44,23 +35,6 @@ export const useSubscriptionStore = create<SubscriptionState>()(
       ...FREE_ENTITLEMENT,
       isPremium: false,
       isSyncing: false,
-      sandboxEnforcePaywall: false,
-
-      setPremium: (isPremium) => {
-        if (!isPremium) {
-          set({ ...FREE_ENTITLEMENT, isPremium: false });
-          return;
-        }
-        const now = Date.now();
-        const next: VipEntitlement = {
-          plan: 'lifetime',
-          status: 'active',
-          source: 'sandbox',
-          expiresAt: null,
-          lastVerifiedAt: now,
-        };
-        set({ ...next, isPremium: true });
-      },
 
       applyEntitlement: (entitlement, nowMs = Date.now()) => {
         const active = isEntitlementActive(entitlement, nowMs);
@@ -109,11 +83,6 @@ export const useSubscriptionStore = create<SubscriptionState>()(
       resetToFree: () => set({ ...FREE_ENTITLEMENT, isPremium: false }),
 
       setSyncing: (isSyncing) => set({ isSyncing }),
-
-      setSandboxEnforcePaywall: (sandboxEnforcePaywall) => {
-        if (PAYWALL_ENABLED) return;
-        set({ sandboxEnforcePaywall });
-      },
     }),
     {
       name: 'paivate-subscription-v1',
@@ -125,7 +94,6 @@ export const useSubscriptionStore = create<SubscriptionState>()(
         expiresAt: state.expiresAt,
         lastVerifiedAt: state.lastVerifiedAt,
         isPremium: state.isPremium,
-        sandboxEnforcePaywall: state.sandboxEnforcePaywall,
       }),
       onRehydrateStorage: () => (state) => {
         state?.revalidateEntitlement(Date.now());

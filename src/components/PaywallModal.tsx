@@ -133,9 +133,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Alert.alert(
         t.vipPurchaseSuccessTitle,
-        result.isSandbox
-          ? t.vipPurchaseSuccessSandbox
-          : t.vipPurchaseSuccessStore,
+        t.vipPurchaseSuccessStore,
         [{ text: t.done, onPress: onClose }]
       );
       return;

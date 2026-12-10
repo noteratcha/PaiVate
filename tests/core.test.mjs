@@ -411,7 +411,7 @@ describe('mapsHelper (Google Maps detection & Android intent:// routing)', () =>
 
 describe('premium (Monthly $3 & Lifetime $10 USD VIP catalog)', () => {
   it('sells VIP Lifetime $10 and VIP Monthly $3 (no Yearly; owner decision 2026-12-09)', () => {
-    assert.equal(PAYWALL_ENABLED, false);
+    assert.equal(PAYWALL_ENABLED, true);
     assert.deepEqual(VIP_PLAN_CATALOG.map((p) => p.plan), ['lifetime', 'monthly']);
     assert.equal(getPlanCatalogItem('lifetime').priceDisplayUsd, '$10');
     assert.equal(getPlanCatalogItem('monthly').priceDisplayUsd, '$3');
@@ -474,22 +474,19 @@ describe('premium (Monthly $3 & Lifetime $10 USD VIP catalog)', () => {
       ),
       false
     );
-    assert.equal(isPaywallActive(false), false);
-    assert.equal(isPaywallActive(true), true);
-    assert.equal(canUseFeature('unlimitedDailyUsage', false, true), false);
-    assert.equal(canUseFeature('unlimitedDailyUsage', true, true), true);
+    assert.equal(isPaywallActive(), true);
+    assert.equal(canUseFeature('unlimitedDailyUsage', false), false);
+    assert.equal(canUseFeature('unlimitedDailyUsage', true), true);
   });
 
-  it('store builds: sandbox is ignored and VIP needs a store check within the offline grace', () => {
+  it('production release: PAYWALL_ENABLED is true, sandbox is rejected, and VIP needs store verification within offline grace', () => {
     const now = Date.UTC(2026, 11, 4, 12, 0, 0);
-    assert.equal(PAYWALL_ENABLED, false, 'test runs are not store builds');
+    assert.equal(PAYWALL_ENABLED, true, 'production build always enforces real billing');
     const lifetime = { plan: 'lifetime', status: 'active', source: 'google_play', expiresAt: null };
-    assert.equal(isEntitlementActive({ ...lifetime, lastVerifiedAt: now - 1000 }, now, true), true);
-    assert.equal(isEntitlementActive({ ...lifetime, lastVerifiedAt: now - OFFLINE_GRACE_MS - 1 }, now, true), false);
-    assert.equal(isEntitlementActive({ ...lifetime, lastVerifiedAt: null }, now, true), false);
-    assert.equal(isEntitlementActive({ ...lifetime, source: 'sandbox', lastVerifiedAt: now }, now, true), false);
-    // Sideload / test builds keep the old behaviour
-    assert.equal(isEntitlementActive({ ...lifetime, lastVerifiedAt: null }, now, false), true);
+    assert.equal(isEntitlementActive({ ...lifetime, lastVerifiedAt: now - 1000 }, now), true);
+    assert.equal(isEntitlementActive({ ...lifetime, lastVerifiedAt: now - OFFLINE_GRACE_MS - 1 }, now), false);
+    assert.equal(isEntitlementActive({ ...lifetime, lastVerifiedAt: null }, now), false);
+    assert.equal(isEntitlementActive({ ...lifetime, source: 'sandbox', lastVerifiedAt: now }, now), false);
   });
 
   it('maps the RevenueCat vip entitlement to PaiVate plans', () => {

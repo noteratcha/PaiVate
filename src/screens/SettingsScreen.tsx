@@ -18,7 +18,6 @@ import {
   Crown,
   ExternalLink,
   EyeOff,
-  FlaskConical,
   Globe,
   Headphones,
   Lock,
@@ -44,7 +43,7 @@ import {
   formatRemainingQuotaWithPrefix,
   getRemainingSeconds,
 } from '../utils/dailyQuota';
-import { isPaywallActive, PAYWALL_ENABLED } from '../utils/premium';
+import { isPaywallActive } from '../utils/premium';
 
 interface SettingsScreenProps {
   visible: boolean;
@@ -95,17 +94,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const vipPlan = useSubscriptionStore((s) => s.plan);
   const isPremium = useSubscriptionStore((s) => s.isPremium);
   const vipExpiresAt = useSubscriptionStore((s) => s.expiresAt);
-  const sandboxEnforcePaywall = useSubscriptionStore(
-    (s) => s.sandboxEnforcePaywall
-  );
-  const setSandboxEnforcePaywall = useSubscriptionStore(
-    (s) => s.setSandboxEnforcePaywall
-  );
-  const resetToFree = useSubscriptionStore((s) => s.resetToFree);
 
   const quotaState = useUsageQuotaStore();
   const remainingSeconds = getRemainingSeconds(quotaState, isPremium);
-  const paywallActive = isPaywallActive(sandboxEnforcePaywall);
+  const paywallActive = isPaywallActive();
   const quotaRatio = isPremium
     ? 1
     : Math.max(0, Math.min(1, remainingSeconds / DAILY_FREE_LIMIT_SECONDS));
@@ -334,106 +326,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 </Pressable>
               </View>
             </View>
-
-            {/* Phase 1 Sandbox Preview Controls (automatically hidden when PAYWALL_ENABLED = true) */}
-            {!PAYWALL_ENABLED ? (
-              <>
-                <View
-                  style={[styles.divider, { marginLeft: 0, backgroundColor: theme.border }]}
-                />
-                <View style={styles.sandboxBox}>
-                  <View style={styles.switchRowCompact}>
-                    <View style={styles.switchLeft}>
-                      <FlaskConical size={18} color={theme.accent} />
-                      <View style={styles.switchTextWrap}>
-                        <Text style={[styles.sandboxTitle, { color: theme.text }]}>
-                          {t.vipSandboxTitle}
-                        </Text>
-                        <Text
-                          style={[
-                            styles.rowDesc,
-                            { color: theme.textSecondary },
-                          ]}
-                        >
-                          {t.vipSandboxEnforceToggle}
-                        </Text>
-                      </View>
-                    </View>
-                    <Switch
-                      value={sandboxEnforcePaywall}
-                      onValueChange={setSandboxEnforcePaywall}
-                      trackColor={{ false: theme.border, true: theme.accent }}
-                    />
-                  </View>
-
-                  <View style={styles.sandboxChipRow}>
-                    <Pressable
-                      onPress={() => {
-                        resetToFree();
-                        setSandboxEnforcePaywall(true);
-                        quotaState.simulateRemainingSeconds(300);
-                        onClose();
-                      }}
-                      style={[
-                        styles.sandboxChip,
-                        { backgroundColor: theme.surfaceSecondary },
-                      ]}
-                    >
-                      <Clock size={12} color={theme.accent} />
-                      <Text
-                        style={[styles.sandboxChipText, { color: theme.text }]}
-                      >
-                        {t.vipSandboxSim5Min}
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      onPress={() => {
-                        resetToFree();
-                        setSandboxEnforcePaywall(true);
-                        quotaState.simulateRemainingSeconds(0);
-                        onClose();
-                      }}
-                      style={[
-                        styles.sandboxChip,
-                        { backgroundColor: theme.dangerSoft },
-                      ]}
-                    >
-                      <Clock size={12} color={theme.danger} />
-                      <Text
-                        style={[
-                          styles.sandboxChipText,
-                          { color: theme.danger },
-                        ]}
-                      >
-                        {t.vipSandboxSimExpired}
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      onPress={() => {
-                        resetToFree();
-                        quotaState.resetQuotaForSandbox();
-                      }}
-                      style={[
-                        styles.sandboxChip,
-                        { backgroundColor: theme.surfaceSecondary },
-                      ]}
-                    >
-                      <RotateCcw size={12} color={theme.textSecondary} />
-                      <Text
-                        style={[
-                          styles.sandboxChipText,
-                          { color: theme.textSecondary },
-                        ]}
-                      >
-                        {t.vipSandboxResetFree}
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              </>
-            ) : null}
           </View>
 
           {/* General Section */}
@@ -923,37 +815,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   vipBtnText: {
-    fontSize: 13.5,
-    fontWeight: '600',
-  },
-  sandboxBox: {
-    padding: 14,
-    gap: 10,
-  },
-  switchRowCompact: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
-  sandboxTitle: {
-    fontSize: 14.5,
-    fontWeight: '700',
-  },
-  sandboxChipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  sandboxChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 9,
-  },
-  sandboxChipText: {
     fontSize: 13.5,
     fontWeight: '600',
   },

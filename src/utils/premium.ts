@@ -55,13 +55,11 @@ export interface VipPlanCatalogItem {
 }
 
 /**
- * Store build switch (2026-12-04). `true` only in builds made for Google Play /
- * the App Store (`EXPO_PUBLIC_PAIVATE_STORE_BUILD=1`, set by the `.aab` CI
- * workflow): real billing via RevenueCat, the 1-hour free limit is enforced
- * and the Sandbox test tools disappear. Sideload test APKs stay `false`.
+ * Production billing switch: always enabled for commercial release.
+ * Enforces the 1-hour/day free quota and requires verified Google Play /
+ * Apple App Store purchases via RevenueCat (zero sandbox/test bypasses).
  */
-export const PAYWALL_ENABLED: boolean =
-  process.env.EXPO_PUBLIC_PAIVATE_STORE_BUILD === '1';
+export const PAYWALL_ENABLED: boolean = true;
 
 /** RevenueCat entitlement identifier that unlocks VIP (both plans attach to it). */
 export const VIP_ENTITLEMENT_ID = 'vip';
@@ -191,16 +189,15 @@ export function needsEntitlementRefresh(
   return nowMs - entitlement.lastVerifiedAt >= maxAge;
 }
 
-export function isPaywallActive(sandboxEnforcePaywall = false): boolean {
-  return PAYWALL_ENABLED || (!PAYWALL_ENABLED && sandboxEnforcePaywall);
+export function isPaywallActive(): boolean {
+  return PAYWALL_ENABLED;
 }
 
 export function canUseFeature(
   feature: PremiumFeature,
-  isPremium: boolean,
-  sandboxEnforcePaywall = false
+  isPremium: boolean
 ): boolean {
-  if (!isPaywallActive(sandboxEnforcePaywall) || !isPremiumFeature(feature)) {
+  if (!isPaywallActive() || !isPremiumFeature(feature)) {
     return true;
   }
   return isPremium;

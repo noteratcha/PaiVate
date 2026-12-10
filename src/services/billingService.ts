@@ -3,10 +3,8 @@ import { useSubscriptionStore } from '../store/useSubscriptionStore';
 import { useUsageQuotaStore } from '../store/useUsageQuotaStore';
 import {
   BILLING_URLS,
-  getPlanCatalogItem,
   isEntitlementActive,
   PaidVipPlan,
-  PAYWALL_ENABLED,
   VIP_PLAN_CATALOG,
   VipEntitlement,
   VipPlanCatalogItem,
@@ -21,31 +19,20 @@ import {
 export interface BillingOperationResult {
   success: boolean;
   entitlement?: VipEntitlement;
-  isSandbox?: boolean;
   errorCode?: 'not_configured' | 'cancelled' | 'no_purchases' | 'unknown';
 }
 
 /**
- * Billing Service Adapter (Phase 1 -> Phase 2 ready).
- *
- * Phase 1 (current, `PAYWALL_ENABLED = false`):
- * - Uses the catalog from `premium.ts` (2026-12-03: ฿99 yearly / ฿199
- *   lifetime) in Sandbox Preview mode so the owner can verify the entire
- *   Paywall, VIP status card, 1-hour limit, and restore flow on a real phone.
- * - Syncs server time via `HEAD https://paivate.vercel.app/favicon.svg` to guard
- *   against device clock rollback tampering.
- *
- * Phase 2 (store builds, `PAYWALL_ENABLED`): purchase / restore / refresh go
- * through RevenueCat (`./revenueCat.ts`); the store is the source of truth
- * and the on-device record is only a cache with a 3-day offline grace.
+ * Production Billing Service Adapter.
+ * All purchases, restores, and entitlement refreshes go directly through
+ * RevenueCat (Google Play Billing / Apple StoreKit). The on-device record
+ * in SecureStore acts strictly as a short-lived cache (3-day offline grace).
  */
 export function getVipCatalog(): readonly VipPlanCatalogItem[] {
   return VIP_PLAN_CATALOG;
 }
 
-/** Store builds: pull the latest VIP state from RevenueCat (if reachable). */
 async function syncWithStore(): Promise<void> {
-  if (!PAYWALL_ENABLED) return;
   const entitlement = await fetchStoreEntitlement();
   if (entitlement) {
     useSubscriptionStore.getState().applyEntitlement(entitlement);
@@ -85,27 +72,12 @@ export async function purchaseVipPlan(
   const store = useSubscriptionStore.getState();
   store.setSyncing(true);
   try {
-    if (PAYWALL_ENABLED) {
-      const result = await purchaseWithStore(plan);
-      if (!result.ok) return { success: false, errorCode: result.reason };
-      store.applyEntitlement(result.entitlement);
-      return isEntitlementActive(result.entitlement)
-        ? { success: true, entitlement: result.entitlement }
-        : { success: false, errorCode: 'unknown' };
-    }
-
-    // Phase 1 Sandbox preview: grant realistic timed/lifetime entitlement locally.
-    const item = getPlanCatalogItem(plan);
-    const now = Date.now();
-    const entitlement: VipEntitlement = {
-      plan,
-      status: 'active',
-      source: 'sandbox',
-      expiresAt: item.durationMs !== null ? now + item.durationMs : null,
-      lastVerifiedAt: now,
-    };
-    store.applyEntitlement(entitlement, now);
-    return { success: true, entitlement, isSandbox: true };
+    const result = await purchaseWithStore(plan);
+    if (!result.ok) return { success: false, errorCode: result.reason };
+    store.applyEntitlement(result.entitlement);
+    return isEntitlementActive(result.entitlement)
+      ? { success: true, entitlement: result.entitlement }
+      : { success: false, errorCode: 'unknown' };
   } finally {
     store.setSyncing(false);
   }
@@ -115,26 +87,12 @@ export async function restoreVipPurchases(): Promise<BillingOperationResult> {
   const store = useSubscriptionStore.getState();
   store.setSyncing(true);
   try {
-    if (PAYWALL_ENABLED) {
-      const result = await restoreWithStore();
-      if (!result.ok) return { success: false, errorCode: result.reason };
-      store.applyEntitlement(result.entitlement);
-      return isEntitlementActive(result.entitlement)
-        ? { success: true, entitlement: result.entitlement }
-        : { success: false, errorCode: 'no_purchases' };
-    }
-
-    const current: VipEntitlement = {
-      plan: store.plan,
-      status: store.status,
-      source: store.source,
-      expiresAt: store.expiresAt,
-      lastVerifiedAt: store.lastVerifiedAt,
-    };
-    if (isEntitlementActive(current, Date.now())) {
-      return { success: true, entitlement: current, isSandbox: true };
-    }
-    return { success: false, errorCode: 'no_purchases', isSandbox: true };
+    const result = await restoreWithStore();
+    if (!result.ok) return { success: false, errorCode: result.reason };
+    store.applyEntitlement(result.entitlement);
+    return isEntitlementActive(result.entitlement)
+      ? { success: true, entitlement: result.entitlement }
+      : { success: false, errorCode: 'no_purchases' };
   } finally {
     store.setSyncing(false);
   }

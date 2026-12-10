@@ -119,7 +119,6 @@ export interface TranslationStrings {
   vipRestoreEmpty: string;
   vipPurchaseSuccessTitle: string;
   vipPurchaseFailed: string;
-  vipPurchaseSuccessSandbox: string;
   vipPurchaseSuccessStore: string;
   vipNotReadyMessage: string;
   vipPlanWeekly: string;
@@ -148,12 +147,6 @@ export interface TranslationStrings {
   dailyQuotaResetCountdown: string;
   dailyQuotaClockWarning: string;
   vipOpenSettings: string;
-  vipSandboxTitle: string;
-  vipSandboxDesc: string;
-  vipSandboxEnforceToggle: string;
-  vipSandboxSim5Min: string;
-  vipSandboxSimExpired: string;
-  vipSandboxResetFree: string;
   blockedCount: string;
   versionLabel: string;
   // Privacy & Lock
@@ -296,7 +289,6 @@ const th: TranslationStrings = {
   vipRestoreEmpty: 'ไม่พบประวัติการสมัคร VIP ที่ยังใช้งานอยู่ในบัญชีนี้',
   vipPurchaseSuccessTitle: 'ปลดล็อก PaiVate VIP สำเร็จ!',
   vipPurchaseFailed: 'ทำรายการไม่สำเร็จ กรุณาตรวจการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่อีกครั้ง',
-  vipPurchaseSuccessSandbox: 'เปิดสิทธิ์ทดสอบ (Sandbox) เรียบร้อยแล้ว ใช้งานได้ไม่จำกัดเวลา',
   vipPurchaseSuccessStore: 'ขอบคุณที่สนับสนุน PaiVate สิทธิ์ VIP ของคุณเปิดใช้งานแล้ว',
   vipNotReadyMessage: 'ระบบชำระเงิน Google Play กำลังเตรียมเปิดให้บริการเร็ว ๆ นี้',
   vipPlanWeekly: 'รายสัปดาห์',
@@ -325,12 +317,6 @@ const th: TranslationStrings = {
   dailyQuotaResetCountdown: 'รีเซ็ตใช้งานฟรีอีกครั้งใน',
   dailyQuotaClockWarning: 'ตรวจพบการปรับเวลาเครื่อง กรุณาเชื่อมต่ออินเทอร์เน็ตเพื่อตรวจสอบเวลาที่ถูกต้อง',
   vipOpenSettings: 'ตั้งค่า',
-  vipSandboxTitle: 'โหมดทดสอบ VIP & โควต้า 1 ชม. (Sandbox)',
-  vipSandboxDesc: 'ใช้ทดสอบหน้าจ่ายเงินและระบบจับเวลาก่อนเชื่อม Google Play จริง (ซ่อนอัตโนมัติเมื่อเปิดขายจริง)',
-  vipSandboxEnforceToggle: 'เปิดบังคับจำกัดเวลาฟรี 1 ชม./วัน',
-  vipSandboxSim5Min: 'จำลองเหลือ 5 นาที',
-  vipSandboxSimExpired: 'จำลองครบ 1 ชม.',
-  vipSandboxResetFree: 'รีเซ็ตเป็น Free (60 นาที)',
   blockedCount: 'บล็อกแล้ว',
   versionLabel: 'เวอร์ชัน',
   appLockedTitle: 'PaiVate ถูกล็อกอยู่',
@@ -470,7 +456,6 @@ const en: TranslationStrings = {
   vipRestoreEmpty: 'No active VIP purchase was found for this account.',
   vipPurchaseSuccessTitle: 'PaiVate VIP Unlocked!',
   vipPurchaseFailed: 'Could not complete. Check your internet connection and try again.',
-  vipPurchaseSuccessSandbox: 'Sandbox preview VIP is now active with unlimited usage.',
   vipPurchaseSuccessStore: 'Thank you for upgrading! Your PaiVate VIP access is active.',
   vipNotReadyMessage: 'Google Play Billing is coming soon.',
   vipPlanWeekly: 'Weekly',
@@ -499,12 +484,6 @@ const en: TranslationStrings = {
   dailyQuotaResetCountdown: 'Free quota resets in',
   dailyQuotaClockWarning: 'Device clock change detected. Connect to the internet to verify current time.',
   vipOpenSettings: 'Settings',
-  vipSandboxTitle: 'VIP & 1-Hour Quota Preview (Sandbox)',
-  vipSandboxDesc: 'Test the Paywall and 1-hour timer before enabling Google Play Billing (hidden in production).',
-  vipSandboxEnforceToggle: 'Enforce 1-hour/day free limit',
-  vipSandboxSim5Min: 'Simulate 5m left',
-  vipSandboxSimExpired: 'Simulate 1h reached',
-  vipSandboxResetFree: 'Reset Free (60m)',
   blockedCount: 'Blocked',
   versionLabel: 'Version',
   appLockedTitle: 'PaiVate is Locked',
@@ -644,7 +623,6 @@ const zh: TranslationStrings = {
   vipRestoreEmpty: '当前账号未找到生效中的 VIP 购买记录。',
   vipPurchaseSuccessTitle: 'PaiVate VIP 解锁成功！',
   vipPurchaseFailed: '操作未完成，请检查网络连接后重试。',
-  vipPurchaseSuccessSandbox: '已开启测试体验 VIP (Sandbox)，可不限时使用。',
   vipPurchaseSuccessStore: '感谢您的支持！您的 PaiVate VIP 权益已立即生效。',
   vipNotReadyMessage: 'Google Play 自动支付即将上线，敬请期待。',
   vipPlanWeekly: '周卡',
@@ -673,12 +651,6 @@ const zh: TranslationStrings = {
   dailyQuotaResetCountdown: '距离下次免费重置还有',
   dailyQuotaClockWarning: '检测到设备时间异常，请连接网络以校验准确时间。',
   vipOpenSettings: '设置',
-  vipSandboxTitle: 'VIP 与 1 小时限额预览模式 (Sandbox)',
-  vipSandboxDesc: '用于接入 Google Play 支付前测试弹窗与计时器 (正式上线后自动隐藏)。',
-  vipSandboxEnforceToggle: '开启每日 1 小时免费时长限制',
-  vipSandboxSim5Min: '模拟剩余 5 分钟',
-  vipSandboxSimExpired: '模拟用满 1 小时',
-  vipSandboxResetFree: '重置免费额度 (60分钟)',
   blockedCount: '已拦截',
   versionLabel: '版本',
   appLockedTitle: 'PaiVate 已锁定',

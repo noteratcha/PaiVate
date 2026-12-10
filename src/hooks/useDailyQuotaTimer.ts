@@ -54,9 +54,6 @@ export function useDailyQuotaTimer({
   paused,
 }: UseDailyQuotaTimerOptions): DailyQuotaStatus {
   const isPremium = useSubscriptionStore((s) => s.isPremium);
-  const sandboxEnforcePaywall = useSubscriptionStore(
-    (s) => s.sandboxEnforcePaywall
-  );
   const dateKey = useUsageQuotaStore((s) => s.dateKey);
   const usedSeconds = useUsageQuotaStore((s) => s.usedSeconds);
   const highestSeenDateKey = useUsageQuotaStore((s) => s.highestSeenDateKey);
@@ -74,7 +71,7 @@ export function useDailyQuotaTimer({
   );
   const lastTickAtRef = useRef<number>(Date.now());
 
-  const paywallActive = isPaywallActive(sandboxEnforcePaywall);
+  const paywallActive = isPaywallActive();
 
   const quotaSnapshot = {
     dateKey,
