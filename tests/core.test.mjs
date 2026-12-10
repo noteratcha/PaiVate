@@ -739,3 +739,15 @@ describe('appCategories (home page = video apps only)', () => {
     assert.ok(!upgraded.some((i) => i.url.includes('waze.com')));
   });
 });
+
+describe('withRevenueCatPods (iOS Podfile CocoaPods trunk fix)', () => {
+  it('injects RevenueCat and PurchasesHybridCommon git pods idempotently inside target block', async () => {
+    const mod = await import('../plugins/withRevenueCatPods.js');
+    const patch = mod.default?.patchPodfileForRevenueCat ?? mod.patchPodfileForRevenueCat;
+    const sample = "platform :ios, '16.4'\n\ntarget 'PaiVate' do\n  use_expo_modules!\nend\n";
+    const once = patch(sample);
+    assert.match(once, /pod 'RevenueCat', :git => 'https:\/\/github\.com\/RevenueCat\/purchases-ios\.git', :tag => '5\.106\.0'/);
+    assert.match(once, /pod 'PurchasesHybridCommon', :git => 'https:\/\/github\.com\/RevenueCat\/purchases-hybrid-common\.git', :tag => '21\.3\.0'/);
+    assert.equal(patch(once), once);
+  });
+});
