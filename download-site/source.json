@@ -1,7 +1,7 @@
 {
   "$schema": "https://github.com/SideStore/sidestore-source-types/raw/main/schema.json",
   "name": "PaiVate (ไปเวท)",
-  "identifier": "com.yourcompany.paivate.source",
+  "identifier": "com.noteratcha.paivate.source",
   "sourceURL": "https://paivate.vercel.app/source.json",
   "subtitle": "เบราว์เซอร์ส่วนตัวมินิมอล อ่านง่าย",
   "description": "แหล่งดาวน์โหลดอย่างเป็นทางการของ PaiVate (ไปเวท) สำหรับติดตั้งผ่าน SideStore / AltStore บน iOS ฟรี",
@@ -9,47 +9,46 @@
   "website": "https://paivate.vercel.app",
   "tintColor": "#22C55E",
   "featuredApps": [
-    "com.yourcompany.paivate"
+    "com.noteratcha.paivate"
   ],
   "apps": [
     {
       "name": "PaiVate",
-      "bundleIdentifier": "com.yourcompany.paivate",
+      "bundleIdentifier": "com.noteratcha.paivate",
       "developerName": "PaiVate",
-      "subtitle": "เบราว์เซอร์ส่วนตัวมินิมอล · โหมดส่วนตัว · Face ID",
-      "localizedDescription": "PaiVate (ไปเวท) เบราว์เซอร์มือถือที่เน้นความเป็นส่วนตัวและความเร็ว มาพร้อมหน้าแรกทางลัดอ่านง่าย, โหมดส่วนตัวแยกข้อมูล 100% พร้อมปุ่ม Quick Burn, ตัวบล็อกโฆษณาและตัวติดตาม, เล่นเสียงพื้นหลัง/AirPlay และล็อกแอปด้วย Face ID\n\nหมายเหตุ: บิลด์นี้ถอดสิทธิ์ CarPlay แบบจำกัดออกเพื่อให้บัญชี Apple ID ฟรีสามารถเซ็นผ่าน SideStore / AltStore ได้อย่างสมบูรณ์",
+      "subtitle": "เบราว์เซอร์ส่วนตัวมินิมอล · โหมดส่วนตัว · โหมดจอรถ",
+      "localizedDescription": "PaiVate (ไปเวท) เบราว์เซอร์ส่วนตัวมินิมอล รวดเร็ว อ่านง่าย มาพร้อมโหมดจอรถแนวนอน, โหมดส่วนตัวแยกข้อมูล 100% พร้อมปุ่ม Quick Burn, ตัวบล็อกโฆษณา, ขยายขนาดตัวอักษร, ป้องกันหน้าจอดับ, เล่นเสียงพื้นหลัง/AirPlay และล็อกแอปด้วย Face ID\n\nหมายเหตุ: บิลด์นี้ถอดสิทธิ์ CarPlay แบบจำกัดออกเพื่อให้บัญชี Apple ID ฟรีสามารถเซ็นผ่าน SideStore / AltStore ได้อย่างสมบูรณ์",
       "iconURL": "https://paivate.vercel.app/icon.png",
       "tintColor": "#22C55E",
       "category": "utilities",
       "versions": [
         {
-          "version": "1.0.0",
-          "buildVersion": "1",
-          "date": "2026-11-29",
-          "localizedDescription": "เวอร์ชันแรกอย่างเป็นทางการของ PaiVate (iOS Unsigned IPA สำหรับ SideStore / AltStore) — รองรับ Split Screen (YouTube + Google Maps พร้อม Contained Fullscreen), โหมดส่วนตัว + Quick Burn, Ad Blocker, Background Audio / AirPlay, Face ID App Lock และโหมดจอรถ",
-          "downloadURL": "https://paivate.vercel.app/downloads/PaiVate-v1.0.0-unsigned.ipa",
-          "size": 11757450,
+          "version": "2026.1210.0842",
+          "buildVersion": "40",
+          "date": "2026-12-10",
+          "localizedDescription": "เวอร์ชันขายจริง v2026.1210.0842 (Build #40) — โหมดจอรถแนวนอนแบบ CBrowser, ไอคอน PV รถยนต์ใหม่, ไอคอนเว็บอ้างอิงของจริง, ปุ่ม Video Mode & ขยายตัวอักษร, ป้องกันหน้าจอดับ (Keep Screen Awake), ภาษาเริ่มต้นอังกฤษ และตัดเมนูทดสอบ Sandbox ออกทั้งหมด",
+          "downloadURL": "https://paivate.vercel.app/downloads/PaiVate-v2026.1210.0842-unsigned.ipa",
+          "size": 17177952,
           "minOSVersion": "16.4"
         }
       ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {
-          "NSFaceIDUsageDescription": "PaiVate uses Face ID to lock and protect your browsing privacy.",
-          "NSLocationWhenInUseUsageDescription": "PaiVate uses your location so maps (e.g. Google Maps in Split Screen) can show where you are."
+          "NSFaceIDUsageDescription": "PaiVate uses Face ID to lock and protect your browsing privacy."
         }
       }
     }
   ],
   "news": [
     {
-      "title": "PaiVate v1.0.0 พร้อมให้ดาวน์โหลดแล้ว!",
-      "identifier": "paivate-release-1-0-0",
-      "caption": "เบราว์เซอร์ส่วนตัวสำหรับ iPhone ผ่าน SideStore",
-      "date": "2026-11-29",
+      "title": "PaiVate v2026.1210.0842 พร้อมให้ดาวน์โหลดแล้ว!",
+      "identifier": "paivate-release-2026-1210-0842",
+      "caption": "โหมดจอรถแนวนอน + ไอคอน PV ใหม่ + กันหน้าจอดับ สำหรับ iPhone และ Android",
+      "date": "2026-12-10",
       "tintColor": "#22C55E",
       "notify": true,
-      "appID": "com.yourcompany.paivate"
+      "appID": "com.noteratcha.paivate"
     }
   ]
 }

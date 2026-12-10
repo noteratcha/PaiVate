@@ -459,7 +459,7 @@
 ### BUG-040 — [iOS CI · CocoaPods] `Build iOS Unsigned IPA` ล้มเหลวที่ขั้นตอน `Install CocoaPods` ด้วย exit code `31`
 - **วันที่ / AI:** 2026-12-10 · Gemini (Antigravity) — พบใน GitHub Actions Run `#4` (`48444143537`, `macos-26`)
 - **ไฟล์ที่เกี่ยวข้อง:** `plugins/withRevenueCatPods.js`, `app.json`
-- **สถานะ:** `Needs Retest 🔄` (`v2026.1210.0835`, Build `#39` — unit test ผ่าน รอ re-run iOS workflow)
+- **สถานะ:** `Resolved ✅` (ยืนยันบน GitHub Actions `Build iOS Unsigned IPA #8` ผ่าน 100% ใน 14m 43s ได้ไฟล์ `PaiVate-v2026.1210.0842-unsigned.ipa` 16.4 MB)
 - **อาการ & สาเหตุ:** หลังติดตั้ง `react-native-purchases@12.1.0` ไฟล์ `RNPurchases.podspec` อ้างอิง `PurchasesHybridCommon 21.3.0` → `RevenueCat 5.106.0` แต่ CocoaPods trunk หยุดรับเวอร์ชันใหม่ก่อนหน้านั้น (trunk มีถึงแค่ `PurchasesHybridCommon 20.16.0` และไม่มี `RevenueCat 5.106.0`) ทำให้ `pod install --repo-update` ล้มเหลวทันทีด้วย exit code `31`
 - **วิธีที่แก้ไขไปแล้ว:** สร้าง Expo Config Plugin `plugins/withRevenueCatPods.js` และผูกใน `app.json` เพื่อแทรก `:git` pod ของ `RevenueCat` (`5.106.0`) และ `PurchasesHybridCommon` (`21.3.0`) พร้อม `:modular_headers => true` ลงใน `ios/Podfile` อัตโนมัติระหว่าง `expo prebuild --platform ios`
 - **ผลลัพธ์:** `tsc --noEmit` 0 errors · `npm test` 28/28 ผ่าน · รอเจ้าของกด **Run workflow → `main`** บน `Build iOS Unsigned IPA` เพื่อยืนยันบน `macos-26`

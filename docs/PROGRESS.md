@@ -14,7 +14,7 @@
 - **Google Play Policy Status:** `play-policy-insights` **🟢 Compliant** (`0 Critical`, `0 Important`, `0 Suggestion`)
 - **Expo Doctor Status:** `20/20 checks passed` (after adding `react-native-worklets`)
 - **Git Status:** Synced on `origin/main` (`https://github.com/noteratcha/PaiVate`)
-- **Download Portal (iOS + Android):** Live at `https://paivate.vercel.app` (`PaiVate-v2026.1209.2350-android.apk` Build #37 45.42 MB + `PaiVate-v1.0.0-unsigned.ipa` 11.21 MB + new PV Car icon + updated `/privacy` & `/terms` + SideStore `source.json`)
+- **Download Portal (iOS + Android):** Live at `https://paivate.vercel.app` (`PaiVate-v2026.1210.0842-android.apk` Build #40 45.4 MB + `PaiVate-v2026.1210.0842-unsigned.ipa` Build #40 16.4 MB + new PV Car icon + updated `/privacy`, `/terms` & SideStore `source.json`)
 - **Runtime Preview Status:** Installed & verified standalone native apps on **iPhone (`iPhone's Ratchawut`, iOS 27.2.1 via iLoader)** and **Android (`TCL 60R 5G / T519H`, Android 15 via USB ADB — `v2026.1209.2350` Build #37 installed & cold-launched cleanly)**
 
 ---
