@@ -618,7 +618,7 @@ describe('withAndroidCompatibility (Android 7–16+ manifest hardening)', () => 
       ],
     };
 
-    applyAndroidCompatibility(manifest);
+    applyAndroidCompatibility(manifest, { isStoreBuild: false });
 
     const appAttrs = manifest.application[0].$;
     assert.equal(appAttrs['android:usesCleartextTraffic'], 'true');
