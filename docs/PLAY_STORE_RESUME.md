@@ -1,7 +1,9 @@
 # PaiVate — คู่มือกลับมาทำต่อทันทีหลัง Google Play ยืนยันตัวตนเสร็จ
 
-> **อัปเดตล่าสุด:** 2026-12-10 · **เวอร์ชันปัจจุบัน:** `v2026.1210.0842` (`versionCode 40` / `buildNumber 40`, commit `c9c9b33`)  
-> **สถานะปัจจุบัน:** ⏳ รอ Google Play Console (`6072098336849922681`) อนุมัติเอกสารยืนยันตัวตน (อัปโหลดรอบใหม่ที่ตรงกับ `payments.google.com` แล้ว)
+> **อัปเดตล่าสุด:** 2026-12-10 20:54 ICT · **เวอร์ชันปัจจุบัน:** `v2026.1210.0842` (`versionCode 40` / `buildNumber 40`)  
+> **สถานะปัจจุบัน:** ✅ **ส่งขึ้น Closed Testing (Alpha) เข้าสู่การตรวจสอบของ Google Play เรียบร้อยแล้ว!** (ทดสอบซื้อ VIP จริงผ่าน Google Play + RevenueCat สำเร็จ 100% · ผูก Google Group `paivate-testers@googlegroups.com` แล้ว · รอ Google รีวิว 1–3 วัน เพื่อเริ่มนับ 12+ ผู้ทดสอบ × 14 วันสู่ Production)
+>
+> 📘 **คู่มือต้นแบบสำหรับขายแอปตัวต่อไป:** [docs/PLAY_STORE_LAUNCH_PLAYBOOK.md](PLAY_STORE_LAUNCH_PLAYBOOK.md)
 
 ---
 
