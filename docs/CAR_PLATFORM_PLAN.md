@@ -52,7 +52,8 @@
 - ปิดการเปิด CarPlay ใน build ที่ไม่มี entitlement (sideload ทำอยู่แล้วด้วย `PAIVATE_SIDELOAD=1`)
 - ผลลัพธ์: โค้ด CarPlay พร้อมยื่นขอ entitlement หมวด Audio
 
-### เฟส 2 — ชั้น Logic กลาง "สื่อที่กำลังเล่น" (กลาง · ไม่ต้องเสียเงิน)
+### เฟส 2 — ชั้น Logic กลาง "สื่อที่กำลังเล่น" (กลาง · ไม่ต้องเสียเงิน) — ✅ โค้ดเสร็จ 2026-12-22 (รอทดสอบบนเครื่อง)
+> ทำจริง: `src/core/media/nowPlaying.ts`, `src/core/media/mediaCommandBus.ts`, `src/store/useNowPlayingStore.ts`, การ์ด "กำลังเล่น" บนหน้าแรก · รายการล่าสุดเก็บในหน่วยความจำเท่านั้น · **ไม่ทำงานบนหน้า YouTube** (ตามกฎเดิมของเจ้าของ) — ถ้าต้องการให้ YouTube ส่งสถานะขึ้นจอรถ ต้องตรวจเงื่อนไข YouTube ก่อนแล้วค่อยปลดเงื่อนไขนี้
 แยก Logic ออกจาก UI — ทุกหน้าจอ (มือถือ / CarPlay / Android) อ่านจากที่เดียว
 - `src/core/media/` (TypeScript ล้วน ไม่มี React) — สถานะ: ชื่อ, ช่อง/ศิลปิน, รูปปก, ความยาว, ตำแหน่ง, กำลังเล่นไหม, รายการล่าสุด (ไม่บันทึกจากแท็บส่วนตัว)
 - ฝั่ง WebView: ต่อยอด `src/utils/mediaHelper.ts` ให้อ่าน `navigator.mediaSession.metadata` + สถานะ `<video>` แล้ว `postMessage` ขึ้นมา

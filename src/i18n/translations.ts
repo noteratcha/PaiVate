@@ -174,6 +174,11 @@ export interface TranslationStrings {
   carVideoMode: string;
   pageTextZoom: string;
   pageTextZoomButton: string;
+  nowPlayingLabel: string;
+  nowPlayingOpenTab: string;
+  mediaPlay: string;
+  mediaPause: string;
+  mediaNext: string;
 }
 
 const th: TranslationStrings = {
@@ -341,6 +346,11 @@ const th: TranslationStrings = {
   carVideoMode: 'โหมดวิดีโอ',
   pageTextZoom: 'ขนาดตัวอักษร',
   pageTextZoomButton: 'กก',
+  nowPlayingLabel: 'กำลังเล่น',
+  nowPlayingOpenTab: 'เปิดแท็บที่กำลังเล่น',
+  mediaPlay: 'เล่น',
+  mediaPause: 'หยุดชั่วคราว',
+  mediaNext: 'ถัดไป',
 };
 
 const en: TranslationStrings = {
@@ -508,6 +518,11 @@ const en: TranslationStrings = {
   carVideoMode: 'Video Mode',
   pageTextZoom: 'Text Size',
   pageTextZoomButton: 'Aa',
+  nowPlayingLabel: 'Now playing',
+  nowPlayingOpenTab: 'Open the playing tab',
+  mediaPlay: 'Play',
+  mediaPause: 'Pause',
+  mediaNext: 'Next',
 };
 
 const zh: TranslationStrings = {
@@ -675,6 +690,11 @@ const zh: TranslationStrings = {
   carVideoMode: '视频模式',
   pageTextZoom: '字体大小',
   pageTextZoomButton: 'Aa',
+  nowPlayingLabel: '正在播放',
+  nowPlayingOpenTab: '打开正在播放的标签页',
+  mediaPlay: '播放',
+  mediaPause: '暂停',
+  mediaNext: '下一首',
 };
 
 export function getTranslations(lang: AppLanguage): TranslationStrings {

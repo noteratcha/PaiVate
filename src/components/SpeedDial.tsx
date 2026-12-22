@@ -12,12 +12,23 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { Clock, Crown, Plus, ShieldCheck, X } from 'lucide-react-native';
+import {
+  Clock,
+  Crown,
+  Pause,
+  Play,
+  Plus,
+  ShieldCheck,
+  SkipForward,
+  X,
+} from 'lucide-react-native';
+import type { MediaCommand, NowPlayingInfo } from '../core/media/nowPlaying';
 import { TranslationStrings } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import { AppLanguage, SpeedDialItem, ThemePalette } from '../types';
 import { partitionSpeedDialSections } from '../utils/appCategories';
 import { formatRemainingQuotaWithPrefix } from '../utils/dailyQuota';
+import { getDisplayHost } from '../utils/urlHelper';
 import { SiteIcon } from './SiteIcon';
 import LOGO from '../../assets/splash-icon.png';
 
@@ -32,6 +43,10 @@ interface SpeedDialProps {
   t: TranslationStrings;
   onNavigate: (input: string) => void;
   onOpenPaywall?: () => void;
+  /** Player in another tab (already filtered to the current Normal/Private mode). */
+  nowPlaying?: NowPlayingInfo | null;
+  onMediaCommand?: (command: MediaCommand) => void;
+  onOpenNowPlaying?: () => void;
 }
 
 /**
@@ -51,6 +66,9 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
   t,
   onNavigate,
   onOpenPaywall,
+  nowPlaying = null,
+  onMediaCommand,
+  onOpenNowPlaying,
 }) => {
   const { width } = useWindowDimensions();
   const speedDial = useBookmarksStore((s) => s.speedDial);
@@ -334,6 +352,81 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
         </Pressable>
       ) : null}
 
+      {nowPlaying && onMediaCommand ? (
+        <View
+          style={[
+            styles.nowPlayingCard,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+            !theme.isDark && styles.softShadow,
+          ]}
+        >
+          <Pressable
+            onPress={onOpenNowPlaying}
+            accessibilityRole="button"
+            accessibilityLabel={`${t.nowPlayingOpenTab}: ${nowPlaying.title}`}
+            style={({ pressed }) => [
+              styles.nowPlayingInfo,
+              pressed && { opacity: 0.7 },
+            ]}
+          >
+            <SiteIcon
+              url={nowPlaying.pageUrl}
+              title={nowPlaying.title}
+              size={44}
+              emptyIconColor={theme.accent}
+            />
+            <View style={styles.nowPlayingText}>
+              <Text
+                numberOfLines={1}
+                style={[styles.nowPlayingLabel, { color: theme.accent }]}
+              >
+                {t.nowPlayingLabel} · {getDisplayHost(nowPlaying.pageUrl)}
+              </Text>
+              <Text
+                numberOfLines={2}
+                style={[styles.nowPlayingTitle, { color: theme.text }]}
+              >
+                {nowPlaying.title || getDisplayHost(nowPlaying.pageUrl)}
+              </Text>
+            </View>
+          </Pressable>
+          <Pressable
+            onPress={() => onMediaCommand('toggle')}
+            accessibilityRole="button"
+            accessibilityLabel={
+              nowPlaying.isPlaying ? t.mediaPause : t.mediaPlay
+            }
+            hitSlop={6}
+            style={({ pressed }) => [
+              styles.nowPlayingButton,
+              { backgroundColor: theme.accent },
+              pressed && styles.tilePressed,
+            ]}
+          >
+            {nowPlaying.isPlaying ? (
+              <Pause size={22} color="#FFFFFF" fill="#FFFFFF" />
+            ) : (
+              <Play size={22} color="#FFFFFF" fill="#FFFFFF" />
+            )}
+          </Pressable>
+          {nowPlaying.canNext ? (
+            <Pressable
+              onPress={() => onMediaCommand('next')}
+              accessibilityRole="button"
+              accessibilityLabel={t.mediaNext}
+              hitSlop={6}
+              style={({ pressed }) => [
+                styles.nowPlayingButton,
+                { backgroundColor: theme.accentSoft },
+                pressed && styles.tilePressed,
+              ]}
+            >
+              <SkipForward size={22} color={theme.accent} />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
       {isPrivate ? (
         <View
           style={[
@@ -540,6 +633,42 @@ const styles = StyleSheet.create({
   quotaVipText: {
     fontSize: 12,
     fontWeight: '800',
+  },
+  nowPlayingCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingLeft: 12,
+    paddingRight: 10,
+    paddingVertical: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 16,
+  },
+  nowPlayingInfo: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  nowPlayingText: {
+    flex: 1,
+  },
+  nowPlayingLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    marginBottom: 2,
+  },
+  nowPlayingTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  nowPlayingButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   privateCard: {
     flexDirection: 'row',

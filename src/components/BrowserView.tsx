@@ -63,6 +63,13 @@ import {
   isExternalScheme,
   isYouTubeUrl,
 } from '../utils/urlHelper';
+import {
+  buildMediaCommandJS,
+  MEDIA_SESSION_BRIDGE_JS,
+  MediaCommand,
+  MediaStatePayload,
+  parseMediaStateMessage,
+} from '../core/media/nowPlaying';
 import { getUserAgent } from '../utils/userAgents';
 
 export interface BrowserViewHandle {
@@ -77,6 +84,7 @@ export interface BrowserViewHandle {
   clearFindInPage: () => void;
   exitFullscreen: () => void;
   triggerVideoMode: () => void;
+  sendMediaCommand: (command: MediaCommand) => void;
 }
 
 interface BrowserViewProps {
@@ -107,6 +115,15 @@ interface BrowserViewProps {
     source: BrowserEventSource,
     current: number,
     total: number
+  ) => void;
+  /**
+   * "Now playing" reports from the page (Phase 2 media layer). `null` means
+   * the page is gone / reloading, so this tab no longer plays anything.
+   */
+  onMediaState?: (
+    source: BrowserEventSource,
+    payload: MediaStatePayload | null,
+    pageUrl: string
   ) => void;
 }
 
@@ -188,6 +205,7 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
       containFullscreen = false,
       onPseudoFullscreenChange = NOOP_PSEUDO_FULLSCREEN,
       onFindInPageResult,
+      onMediaState,
     },
     ref
   ) => {
@@ -226,6 +244,9 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
       },
       triggerVideoMode: () => {
         webViewRef.current?.injectJavaScript(TRIGGER_VIDEO_FOCUS_JS);
+      },
+      sendMediaCommand: (command: MediaCommand) => {
+        webViewRef.current?.injectJavaScript(buildMediaCommandJS(command));
       },
     }));
 
@@ -275,7 +296,7 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
     const scrolledTopForKeyRef = useRef<string | null>(null);
     const beforeContentJS = useMemo(() => {
       const fullscreenJS = getContainFullscreenJS(containRef.current, __DEV__);
-      const base = `${fullscreenJS}\n${AUTO_UNMUTE_INJECTED_JS}`;
+      const base = `${fullscreenJS}\n${AUTO_UNMUTE_INJECTED_JS}\n${MEDIA_SESSION_BRIDGE_JS}`;
       return backgroundAudioEnabled
         ? `${base}\n${BACKGROUND_AUDIO_INJECTED_JS}`
         : base;
@@ -321,10 +342,13 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
         pageTextZoom !== DEFAULT_PAGE_TEXT_ZOOM
           ? `\n${buildPageTextZoomJS(pageTextZoom)}`
           : '';
+      // The media bridge is guarded (window.__pvMediaBridge): this second
+      // copy only installs it when the before-content injection was skipped.
+      const base = `${SCROLL_DETECTION_INJECTED_JS}\n${MEDIA_SESSION_BRIDGE_JS}`;
       if (adBlockerEnabled) {
-        return `${SCROLL_DETECTION_INJECTED_JS}\n${AD_BLOCK_INJECTED_JS}${zoomJS}`;
+        return `${base}\n${AD_BLOCK_INJECTED_JS}${zoomJS}`;
       }
-      return `${SCROLL_DETECTION_INJECTED_JS}${zoomJS}`;
+      return `${base}${zoomJS}`;
     }, [adBlockerEnabled, pageTextZoom]);
 
     const handleShouldStartLoad = (
@@ -452,6 +476,15 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
           onPseudoFullscreenChange(eventSource, parsed.active);
         } else if (isScrollMessage(parsed)) {
           onScrollDirection(parsed.direction);
+        } else {
+          const media = parseMediaStateMessage(parsed);
+          if (media) {
+            onMediaState?.(
+              eventSource,
+              media,
+              reportedUrlRef.current || tab.url
+            );
+          }
         }
       } catch {
         // Ignore non-JSON messages from third-party scripts
@@ -473,11 +506,14 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
     };
 
     const handleError = (event: WebViewErrorEvent) => {
+      // The error view replaces (unmounts) the WebView and its player.
+      onMediaState?.(eventSource, null, '');
       setLoadError(event.nativeEvent.description || t.pageLoadErrorDesc);
     };
 
     const handleHttpError = (event: WebViewHttpErrorEvent) => {
       if (event.nativeEvent.statusCode >= 500) {
+        onMediaState?.(eventSource, null, '');
         setLoadError(`HTTP ${event.nativeEvent.statusCode}`);
       }
     };
@@ -558,6 +594,10 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
             onNavigationChange(eventSource, nav);
           }}
           onLoadProgress={handleProgress}
+          onLoadStart={() => {
+            // A new document replaces the old player.
+            onMediaState?.(eventSource, null, '');
+          }}
           onLoadEnd={() => {
             // Re-apply the flag; the page itself reports whether it is still
             // in contained fullscreen (no blind reset that pops the bars back

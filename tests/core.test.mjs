@@ -83,6 +83,18 @@ import {
   upgradeSpeedDialToCategorized,
 } from '../src/utils/appCategories.ts';
 import { getTranslations } from '../src/i18n/translations.ts';
+import {
+  addRecentMedia,
+  buildMediaCommandJS,
+  clearPrivateNowPlaying,
+  EMPTY_NOW_PLAYING,
+  MAX_RECENT_MEDIA,
+  MEDIA_REPORT_NOW_JS,
+  MEDIA_SESSION_BRIDGE_JS,
+  parseMediaStateMessage,
+  pruneNowPlayingTabs,
+  reduceMediaState,
+} from '../src/core/media/nowPlaying.ts';
 
 describe('urlHelper', () => {
   it('resolves full URLs, bare domains, IPs, and search queries', () => {
@@ -746,5 +758,160 @@ describe('withRevenueCatPods (iOS Podfile CocoaPods trunk fix)', () => {
     assert.match(once, /pod 'RevenueCat', :git => 'https:\/\/github\.com\/RevenueCat\/purchases-ios\.git', :tag => '5\.106\.0'/);
     assert.match(once, /pod 'PurchasesHybridCommon', :git => 'https:\/\/github\.com\/RevenueCat\/purchases-hybrid-common\.git', :tag => '21\.3\.0'/);
     assert.equal(patch(once), once);
+  });
+});
+
+describe('now playing media layer (car plan phase 2)', () => {
+  const normal = { tabId: 'n1', isPrivate: false };
+  const other = { tabId: 'n2', isPrivate: false };
+  const priv = { tabId: 'p1', isPrivate: true };
+  const msg = (extra = {}) => ({
+    type: 'PV_MEDIA_STATE',
+    hasMedia: true,
+    isPlaying: true,
+    title: 'Song A',
+    artist: 'Artist',
+    album: '',
+    artwork: 'https://cdn.example.com/a.jpg',
+    duration: 200.4,
+    position: 12.6,
+    canNext: true,
+    canPrevious: false,
+    ...extra,
+  });
+
+  it('parses and sanitises PV_MEDIA_STATE messages', () => {
+    const p = parseMediaStateMessage(msg({ title: '  Song\n  A  ', artwork: 'javascript:alert(1)' }));
+    assert.equal(p.title, 'Song A');
+    assert.equal(p.artworkUrl, '');
+    assert.equal(p.durationSec, 200);
+    assert.equal(p.positionSec, 13);
+    assert.equal(parseMediaStateMessage(msg({ artwork: 'data:image/png;base64,AAAA' })).artworkUrl, '');
+    assert.equal(parseMediaStateMessage(msg({ duration: Infinity })).durationSec, 0);
+    assert.equal(parseMediaStateMessage(msg({ title: 'x'.repeat(500) })).title.length, 200);
+    assert.equal(parseMediaStateMessage({ type: 'SCROLL' }), null);
+    assert.equal(parseMediaStateMessage({ type: 'PV_MEDIA_STATE', hasMedia: 'yes' }), null);
+    assert.equal(parseMediaStateMessage(null), null);
+    assert.equal(parseMediaStateMessage(msg({ hasMedia: false })).isPlaying, false);
+  });
+
+  it('most recent playing tab wins; paused reports from other tabs are ignored', () => {
+    let s = reduceMediaState(EMPTY_NOW_PLAYING, normal, parseMediaStateMessage(msg()), 'https://a.com/x', 1);
+    assert.equal(s.current.tabId, 'n1');
+    const paused = parseMediaStateMessage(msg({ isPlaying: false, title: 'B' }));
+    assert.equal(reduceMediaState(s, other, paused, 'https://b.com', 2), s);
+    s = reduceMediaState(s, normal, parseMediaStateMessage(msg({ isPlaying: false })), 'https://a.com/x', 3);
+    assert.equal(s.current.isPlaying, false);
+    s = reduceMediaState(s, other, parseMediaStateMessage(msg({ title: 'B' })), 'https://b.com', 4);
+    assert.equal(s.current.tabId, 'n2');
+    // "no media" from a tab that is not current changes nothing
+    assert.equal(reduceMediaState(s, normal, null, '', 5), s);
+    s = reduceMediaState(s, other, null, '', 6);
+    assert.equal(s.current, null);
+  });
+
+  it('never records Private tabs in recent, and Quick Burn clears a Private player', () => {
+    const s = reduceMediaState(EMPTY_NOW_PLAYING, priv, parseMediaStateMessage(msg()), 'https://secret.com', 1);
+    assert.equal(s.current.isPrivate, true);
+    assert.deepEqual(s.recent, []);
+    assert.equal(clearPrivateNowPlaying(s).current, null);
+    const n = reduceMediaState(EMPTY_NOW_PLAYING, normal, parseMediaStateMessage(msg()), 'https://a.com', 1);
+    assert.equal(clearPrivateNowPlaying(n), n);
+  });
+
+  it('recent is deduplicated (ignoring #fragment / trailing slash) and capped', () => {
+    const info = (title, pageUrl) => ({ ...parseMediaStateMessage(msg({ title })), tabId: 'n1', isPrivate: false, pageUrl, updatedAt: 0 });
+    let r = addRecentMedia([], info('A', 'https://a.com/x/'), 1);
+    const same = addRecentMedia(r, info('A', 'https://a.com/x#t=5'), 2);
+    assert.equal(same, r);
+    r = addRecentMedia(r, info('B', 'https://b.com'), 3);
+    r = addRecentMedia(r, info('A', 'https://a.com/x'), 4);
+    assert.deepEqual(r.map((i) => i.title), ['A', 'B']);
+    for (let i = 0; i < 40; i++) r = addRecentMedia(r, info(`T${i}`, `https://c.com/${i}`), i);
+    assert.equal(r.length, MAX_RECENT_MEDIA);
+  });
+
+  it('drops the player when its WebView is no longer mounted', () => {
+    const s = reduceMediaState(EMPTY_NOW_PLAYING, normal, parseMediaStateMessage(msg()), 'https://a.com', 1);
+    assert.equal(pruneNowPlayingTabs(s, ['n1', 'n2']), s);
+    assert.equal(pruneNowPlayingTabs(s, ['n2']).current, null);
+  });
+
+  it('command JS is whitelisted and syntactically valid', () => {
+    for (const cmd of ['play', 'pause', 'toggle', 'next', 'previous']) {
+      const js = buildMediaCommandJS(cmd);
+      assert.match(js, new RegExp(`__pvMediaCommand\\('${cmd}'\\)`));
+      assert.doesNotThrow(() => new Function(js));
+    }
+    assert.equal(buildMediaCommandJS("play'); alert(1); ('"), 'true;');
+    assert.doesNotThrow(() => new Function(MEDIA_REPORT_NOW_JS));
+    assert.doesNotThrow(() => new Function(MEDIA_SESSION_BRIDGE_JS));
+  });
+
+  // Minimal fake DOM to run the injected bridge for real.
+  function runBridge(hostname) {
+    const listeners = {};
+    const posted = [];
+    const video = {
+      tagName: 'VIDEO', paused: true, ended: false, duration: 180, currentTime: 0, isConnected: true,
+      play() { this.paused = false; return Promise.resolve(); },
+      pause() { this.paused = true; },
+    };
+    const document = {
+      title: 'Page title',
+      addEventListener(name, fn) { (listeners[name] ||= []).push(fn); },
+      querySelectorAll: () => [video],
+    };
+    const handlers = {};
+    const navigator = {
+      mediaSession: {
+        metadata: { title: 'Track 1', artist: 'Band', album: 'LP', artwork: [{ src: 'https://cdn.example.com/s.jpg' }, { src: 'https://cdn.example.com/l.jpg' }] },
+        setActionHandler(action, fn) { handlers[action] = fn; },
+      },
+    };
+    const window = { ReactNativeWebView: { postMessage: (m) => posted.push(JSON.parse(m)) } };
+    new Function('window', 'document', 'navigator', 'location', MEDIA_SESSION_BRIDGE_JS)(window, document, navigator, { hostname });
+    const fire = (name) => (listeners[name] || []).forEach((fn) => fn({ type: name, target: video }));
+    return { window, video, navigator, posted, fire, listeners };
+  }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  it('bridge reports playback and runs play/pause/next commands', async () => {
+    const b = runBridge('music.example.com');
+    let nextCalls = 0;
+    b.navigator.mediaSession.setActionHandler('nexttrack', () => { nextCalls++; });
+    b.video.paused = false;
+    b.fire('playing');
+    await wait(300);
+    const last = b.posted.at(-1);
+    assert.equal(last.type, 'PV_MEDIA_STATE');
+    assert.equal(last.isPlaying, true);
+    assert.equal(last.title, 'Track 1');
+    assert.equal(last.artwork, 'https://cdn.example.com/l.jpg');
+    assert.equal(last.canNext, true);
+    // unchanged state within 5 s is not re-posted
+    const count = b.posted.length;
+    b.fire('timeupdate');
+    await wait(300);
+    assert.equal(b.posted.length, count);
+
+    b.window.__pvMediaCommand('toggle');
+    assert.equal(b.video.paused, true);
+    await wait(350);
+    assert.equal(b.posted.at(-1).isPlaying, false);
+    b.window.__pvMediaCommand('play');
+    assert.equal(b.video.paused, false);
+    b.window.__pvMediaCommand('next');
+    assert.equal(nextCalls, 1);
+    b.video.currentTime = 50;
+    b.window.__pvMediaCommand('previous');
+    assert.equal(b.video.currentTime, 0);
+    await wait(350);
+  });
+
+  it('bridge stays off on YouTube pages (owner rule)', () => {
+    const b = runBridge('m.youtube.com');
+    assert.equal(b.window.__pvMediaCommand, undefined);
+    assert.equal(Object.keys(b.listeners).length, 0);
   });
 });

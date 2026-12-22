@@ -39,6 +39,12 @@ import { useBookmarksStore } from '../store/useBookmarksStore';
 import { useHistoryStore } from '../store/useHistoryStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useTabsStore } from '../store/useTabsStore';
+import { useNowPlayingStore } from '../store/useNowPlayingStore';
+import {
+  dispatchMediaCommand,
+  setMediaCommandHandler,
+} from '../core/media/mediaCommandBus';
+import type { MediaCommand, MediaStatePayload } from '../core/media/nowPlaying';
 import { resolveTheme } from '../theme/colors';
 import { DEFAULT_PAGE_TEXT_ZOOM, stepPageTextZoom } from '../utils/pageHelper';
 import { updateMountedTabPool } from '../utils/tabPool';
@@ -159,6 +165,52 @@ export const MainBrowserScreen: React.FC = () => {
       .map((id) => tabById.get(id))
       .filter((tab): tab is NonNullable<typeof tab> => Boolean(tab && tab.url));
   }, [effectiveMountedTabIds, tabs]);
+
+  // "Now playing" (Phase 2 media layer). A WebView that is no longer mounted
+  // (closed tab, evicted from the MRU pool, Quick Burn) cannot be playing.
+  const nowPlaying = useNowPlayingStore((s) => s.current);
+  const applyMediaState = useNowPlayingStore((s) => s.applyMediaState);
+  const pruneNowPlayingTabs = useNowPlayingStore((s) => s.pruneTabs);
+  const clearPrivateNowPlaying = useNowPlayingStore((s) => s.clearPrivate);
+
+  useEffect(() => {
+    pruneNowPlayingTabs(mountedTabs.map((tab) => tab.id));
+  }, [mountedTabs, pruneNowPlayingTabs]);
+
+  const handleMediaState = useCallback(
+    (
+      source: BrowserEventSource,
+      payload: MediaStatePayload | null,
+      pageUrl: string
+    ) => {
+      const target = useTabsStore
+        .getState()
+        .tabs.find((tab) => tab.id === source.tabId);
+      // Late report from a closed / burned tab (same rule as BUG-014).
+      if (!target) return;
+      applyMediaState(
+        { tabId: target.id, isPrivate: source.isPrivate || target.isPrivate },
+        payload,
+        pageUrl
+      );
+    },
+    [applyMediaState]
+  );
+
+  // Single entry point for play / pause / next / previous — the phone UI now,
+  // CarPlay and Android Auto later (see src/core/media/mediaCommandBus.ts).
+  useEffect(
+    () =>
+      setMediaCommandHandler((command: MediaCommand) => {
+        const current = useNowPlayingStore.getState().current;
+        if (!current) return false;
+        const browser = browserRefs.current.get(current.tabId);
+        if (!browser) return false;
+        browser.sendMediaCommand(command);
+        return true;
+      }),
+    []
+  );
 
   const getActiveBrowser = useCallback(
     () => browserRefs.current.get(activeTab.id),
@@ -462,12 +514,13 @@ export const MainBrowserScreen: React.FC = () => {
       }
     }
     quickBurnPrivateTabs();
+    clearPrivateNowPlaying();
     setFindVisible(false);
     setFindQuery('');
     setFindMatch({ current: 0, total: 0 });
     setSiteInfoVisible(false);
     setBarsVisible(true);
-  }, [quickBurnPrivateTabs]);
+  }, [clearPrivateNowPlaying, quickBurnPrivateTabs]);
 
   const addressBar = (
     <>
@@ -617,6 +670,7 @@ export const MainBrowserScreen: React.FC = () => {
                 onScrollDirection={isActive ? handleScrollDirection : NOOP_SCROLL}
                 onAdBlocked={incrementBlockedAds}
                 onFindInPageResult={handleFindInPageResult}
+                onMediaState={handleMediaState}
               />
             </View>
           );
@@ -634,6 +688,18 @@ export const MainBrowserScreen: React.FC = () => {
               t={t}
               onNavigate={handleNavigate}
               onOpenPaywall={() => setPaywallOpen(true)}
+              nowPlaying={
+                // Never show a Private player in Normal mode or vice versa.
+                nowPlaying && nowPlaying.isPrivate === activeTab.isPrivate
+                  ? nowPlaying
+                  : null
+              }
+              onMediaCommand={dispatchMediaCommand}
+              onOpenNowPlaying={() => {
+                if (!nowPlaying) return;
+                setActiveTab(nowPlaying.tabId);
+                setBarsVisible(true);
+              }}
             />
           </View>
         )}
