@@ -909,6 +909,67 @@ describe('now playing media layer (car plan phase 2)', () => {
     await wait(350);
   });
 
+  // Android WebView: no mediaSession, and a player that is not in the page.
+  function runAndroidBridge(hostname = 'music.example.com') {
+    const posted = [];
+    class HTMLMediaElement {
+      constructor(duration) {
+        Object.assign(this, { tagName: 'AUDIO', paused: true, ended: false, duration, currentTime: 0, isConnected: false, src: 'https://cdn.example.com/a.mp3', on: {} });
+      }
+      addEventListener(name, fn) { (this.on[name] ||= []).push(fn); }
+      fire(name) { (this.on[name] || []).forEach((fn) => fn({ type: name, target: this })); }
+      play() { this.paused = false; this.fire('playing'); return 'played'; }
+      pause() { this.paused = true; this.fire('pause'); }
+    }
+    const originalPlay = HTMLMediaElement.prototype.play;
+    const document = { title: 'Page title', addEventListener() {}, querySelectorAll: () => [] };
+    const navigator = {};
+    const window = { HTMLMediaElement, ReactNativeWebView: { postMessage: (m) => posted.push(JSON.parse(m)) } };
+    new Function('window', 'document', 'navigator', 'location', MEDIA_SESSION_BRIDGE_JS)(window, document, navigator, { hostname });
+    return { window, navigator, posted, HTMLMediaElement, originalPlay };
+  }
+
+  it('bridge supplies Media Session and finds detached players (BUG-041/042)', async () => {
+    const b = runAndroidBridge();
+    let nextCalls = 0;
+    b.navigator.mediaSession.metadata = new b.window.MediaMetadata({ title: 'Song', artist: 'Singer' });
+    b.navigator.mediaSession.setActionHandler('nexttrack', () => { nextCalls++; });
+    b.navigator.mediaSession.setPositionState({ duration: 1 });
+    const audio = new b.HTMLMediaElement(200);
+    assert.equal(audio.play(), 'played');
+    await wait(300);
+    const last = b.posted.at(-1);
+    assert.equal(last.isPlaying, true);
+    assert.equal(last.title, 'Song');
+    assert.equal(last.artist, 'Singer');
+    assert.equal(last.canNext, true);
+    assert.equal(last.canPrevious, false);
+    b.window.__pvMediaCommand('next');
+    assert.equal(nextCalls, 1);
+    b.window.__pvMediaCommand('pause');
+    assert.equal(audio.paused, true);
+    await wait(350);
+    assert.equal(b.posted.at(-1).hasMedia, true);
+    assert.equal(b.posted.at(-1).isPlaying, false);
+    b.window.__pvMediaCommand('play');
+    assert.equal(audio.paused, false);
+    await wait(350);
+  });
+
+  it('bridge ignores short detached sound effects', async () => {
+    const b = runAndroidBridge();
+    new b.HTMLMediaElement(1).play();
+    await wait(300);
+    assert.equal(b.posted.some((m) => m.hasMedia), false);
+  });
+
+  it('bridge leaves YouTube untouched on Android too', () => {
+    const b = runAndroidBridge('m.youtube.com');
+    assert.equal(b.navigator.mediaSession, undefined);
+    assert.equal(b.window.MediaMetadata, undefined);
+    assert.equal(b.HTMLMediaElement.prototype.play, b.originalPlay);
+  });
+
   it('bridge stays off on YouTube pages (owner rule)', () => {
     const b = runBridge('m.youtube.com');
     assert.equal(b.window.__pvMediaCommand, undefined);

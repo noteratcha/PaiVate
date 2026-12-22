@@ -212,6 +212,10 @@ const SKIP_ON_YOUTUBE_JS = `if (/(^|\\.)(youtube\\.com|youtu\\.be|youtube-nocook
 /**
  * Injected before page scripts (and again after load, guarded) on every page.
  * Read-only observer: never plays, pauses or mutes anything by itself.
+ * - Android WebView has no Media Session API, so a minimal stand-in is
+ *   provided there (BUG-041); sites then publish track info and next/previous.
+ * - Players created outside the page (new Audio()) never send events through
+ *   document, so they are picked up when play() is called (BUG-042).
  * - Watches <video>/<audio> events (capture phase) and Media Session metadata.
  * - Remembers the page's own Media Session next/previous handlers so
  *   PaiVate's "next" uses the site's real playlist logic.
@@ -228,7 +232,34 @@ export const MEDIA_SESSION_BRIDGE_JS = `
 
   var handlers = {};
   var ms = navigator.mediaSession;
-  if (ms && typeof ms.setActionHandler === 'function') {
+  if (!ms) {
+    var fakeMetadata = null;
+    var fake = {
+      playbackState: 'none',
+      setActionHandler: function (action, handler) {
+        handlers[action] = handler || null;
+        schedule();
+      },
+      setPositionState: function () {}
+    };
+    Object.defineProperty(fake, 'metadata', {
+      get: function () { return fakeMetadata; },
+      set: function (value) { fakeMetadata = value || null; schedule(); }
+    });
+    try {
+      Object.defineProperty(navigator, 'mediaSession', { value: fake, configurable: true });
+      ms = fake;
+      if (typeof window.MediaMetadata !== 'function') {
+        window.MediaMetadata = function (init) {
+          init = init || {};
+          this.title = init.title || '';
+          this.artist = init.artist || '';
+          this.album = init.album || '';
+          this.artwork = init.artwork || [];
+        };
+      }
+    } catch (e) {}
+  } else if ( typeof ms.setActionHandler === 'function') {
     var originalSet = ms.setActionHandler.bind(ms);
     try {
       ms.setActionHandler = function (action, handler) {
@@ -243,15 +274,23 @@ export const MEDIA_SESSION_BRIDGE_JS = `
   var lastSentAt = 0;
   var timer = null;
 
+  // Players that were not in the page when play() was called.
+  var detached = [];
+  function isDetachedPlayer(el) {
+    if (el.isConnected || !(el.currentSrc || el.src || el.srcObject)) return false;
+    // Skip notification beeps and click sounds.
+    return !(el.duration > 0 && el.duration < 5);
+  }
   function mediaEls() {
-    return Array.prototype.slice.call(document.querySelectorAll('video, audio'));
+    return detached.filter(isDetachedPlayer).concat(
+      Array.prototype.slice.call(document.querySelectorAll('video, audio')));
   }
   function pick() {
     var els = mediaEls();
     for (var i = 0; i < els.length; i++) {
       if (!els[i].paused && !els[i].ended) return els[i];
     }
-    if (lastEl && lastEl.isConnected) return lastEl;
+    if (lastEl && (lastEl.isConnected || els.indexOf(lastEl) !== -1)) return lastEl;
     return null;
   }
   function num(v) {
@@ -297,10 +336,30 @@ export const MEDIA_SESSION_BRIDGE_JS = `
     if (e.type === 'play' || e.type === 'playing') lastEl = t;
     schedule();
   }
-  ['play', 'playing', 'pause', 'ended', 'emptied', 'loadedmetadata',
-    'durationchange', 'timeupdate'].forEach(function (name) {
+  var MEDIA_EVENTS = ['play', 'playing', 'pause', 'ended', 'emptied',
+    'loadedmetadata', 'durationchange', 'timeupdate'];
+  MEDIA_EVENTS.forEach(function (name) {
     document.addEventListener(name, onMediaEvent, true);
   });
+  function trackDetached(el) {
+    if (el.isConnected || detached.indexOf(el) !== -1) return;
+    // Keep the list short so finished players can be freed.
+    if (detached.length >= 8) {
+      detached = detached.filter(function (d) { return !d.paused || d === lastEl; });
+    }
+    detached.push(el);
+    if (el.__pvMediaTracked) return;
+    el.__pvMediaTracked = true;
+    MEDIA_EVENTS.forEach(function (name) { el.addEventListener(name, onMediaEvent); });
+  }
+  var MP = window.HTMLMediaElement && window.HTMLMediaElement.prototype;
+  if (MP && typeof MP.play === 'function') {
+    var originalPlay = MP.play;
+    MP.play = function () {
+      try { trackDetached(this); } catch (e) {}
+      return originalPlay.apply(this, arguments);
+    };
+  }
 
   window.__pvMediaReport = function () { report(true); };
   window.__pvMediaCommand = function (cmd) {

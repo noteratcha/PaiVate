@@ -464,4 +464,26 @@
 - **วิธีที่แก้ไขไปแล้ว:** สร้าง Expo Config Plugin `plugins/withRevenueCatPods.js` และผูกใน `app.json` เพื่อแทรก `:git` pod ของ `RevenueCat` (`5.106.0`) และ `PurchasesHybridCommon` (`21.3.0`) พร้อม `:modular_headers => true` ลงใน `ios/Podfile` อัตโนมัติระหว่าง `expo prebuild --platform ios`
 - **ผลลัพธ์:** `tsc --noEmit` 0 errors · `npm test` 28/28 ผ่าน · รอเจ้าของกด **Run workflow → `main`** บน `Build iOS Unsigned IPA` เพื่อยืนยันบน `macos-26`
 
+### BUG-041 — [Android · Now Playing] ปุ่ม "ถัดไป" ไม่มีทางขึ้นบน Android เพราะ WebView ไม่มี `navigator.mediaSession`
+- **วันที่ / AI:** 2026-12-22 · Claude Code (Opus 5.6) — QA ผ่าน USB ADB บน TCL 60R 5G (`2026.1222.1917`, Build `#41`)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/core/media/nowPlaying.ts` (`MEDIA_SESSION_BRIDGE_JS`)
+- **สถานะ:** `Needs Retest 🔄` (แก้ใน `2026.1222.2319`, Build `#42`)
+- **อาการ & สาเหตุ:** หน้า `googlechrome.github.io/samples/media-session/audio.html` แสดง "The Media Session API is not yet available" ใน PaiVate · bridge ดัก `setActionHandler` เฉพาะเมื่อมี `navigator.mediaSession` อยู่แล้ว → บน Android `canNext`/`canPrevious` เป็น false เสมอ และชื่อเพลง/ศิลปินใช้ได้แค่ `document.title`
+- **วิธีที่แก้ไขไปแล้ว:** bridge สร้าง `navigator.mediaSession` + `MediaMetadata` แบบจำลองเมื่อ WebView ไม่มี (ไม่ทำบน YouTube) และรายงานใหม่เมื่อเว็บตั้ง handler/metadata
+- **ผลลัพธ์:** `tsc` 0 errors · `npm test` 39/39 · รอทดสอบบน TCL
 
+### BUG-042 — [Now Playing] ตัวเล่นที่สร้างนอก DOM (`new Audio()` / `createElement('audio')`) น่าจะไม่ถูกตรวจพบ
+- **วันที่ / AI:** 2026-12-22 · Claude Code (Opus 5.6) — พบจากการอ่านโค้ดระหว่าง QA
+- **ไฟล์ที่เกี่ยวข้อง:** `src/core/media/nowPlaying.ts` (`MEDIA_SESSION_BRIDGE_JS`)
+- **สถานะ:** `Needs Retest 🔄` (แก้ใน `2026.1222.2319`, Build `#42`)
+- **อาการ & สาเหตุ:** bridge ฟัง event ที่ `document` และค้นด้วย `querySelectorAll('video, audio')` · element ที่ไม่ได้ต่อเข้า DOM ส่ง event มาไม่ถึง `document` และค้นไม่เจอ → การ์ดไม่ขึ้น (รูปแบบนี้พบได้ในเว็บเพลง)
+- **วิธีที่แก้ไขไปแล้ว:** ครอบ `HTMLMediaElement.prototype.play` เพื่อติดตามตัวเล่นที่อยู่นอก DOM (ข้ามเสียงสั้นกว่า 5 วินาที, เก็บรายการสั้น ๆ) · หน้า YouTube ไม่ถูกแตะ
+- **ผลลัพธ์:** `tsc` 0 errors · `npm test` 39/39 · รอทดสอบบน TCL
+
+### BUG-043 — [UI · Now Playing] การ์ดยังเขียน "กำลังเล่น" ตอนหยุดชั่วคราว
+- **วันที่ / AI:** 2026-12-22 · Claude Code (Opus 5.6) — QA บน TCL 60R 5G (`2026.1222.1917`)
+- **ไฟล์ที่เกี่ยวข้อง:** `src/components/SpeedDial.tsx`, `src/i18n/translations.ts`
+- **สถานะ:** `Needs Retest 🔄` (แก้ใน `2026.1222.2319`, Build `#42`)
+- **อาการ & สาเหตุ:** กดหยุดแล้วปุ่มเปลี่ยนเป็น ▶ ถูกต้อง แต่ป้ายยังเป็น `Now playing · plyr.io` เพราะใช้ `nowPlayingLabel` ค่าเดียวทุกสถานะ
+- **วิธีที่แก้ไขไปแล้ว:** เพิ่ม `nowPlayingPaused` (หยุดชั่วคราว / Paused / 已暂停) แสดงเมื่อไม่ได้เล่นอยู่
+- **ผลลัพธ์:** `tsc` 0 errors · `npm test` 39/39 · รอทดสอบบน TCL

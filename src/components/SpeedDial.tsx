@@ -380,7 +380,7 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
                 numberOfLines={1}
                 style={[styles.nowPlayingLabel, { color: theme.accent }]}
               >
-                {t.nowPlayingLabel} · {getDisplayHost(nowPlaying.pageUrl)}
+                {nowPlaying.isPlaying ? t.nowPlayingLabel : t.nowPlayingPaused} · {getDisplayHost(nowPlaying.pageUrl)}
               </Text>
               <Text
                 numberOfLines={2}

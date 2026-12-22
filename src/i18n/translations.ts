@@ -175,6 +175,7 @@ export interface TranslationStrings {
   pageTextZoom: string;
   pageTextZoomButton: string;
   nowPlayingLabel: string;
+  nowPlayingPaused: string;
   nowPlayingOpenTab: string;
   mediaPlay: string;
   mediaPause: string;
@@ -347,6 +348,7 @@ const th: TranslationStrings = {
   pageTextZoom: 'ขนาดตัวอักษร',
   pageTextZoomButton: 'กก',
   nowPlayingLabel: 'กำลังเล่น',
+  nowPlayingPaused: 'หยุดชั่วคราว',
   nowPlayingOpenTab: 'เปิดแท็บที่กำลังเล่น',
   mediaPlay: 'เล่น',
   mediaPause: 'หยุดชั่วคราว',
@@ -519,6 +521,7 @@ const en: TranslationStrings = {
   pageTextZoom: 'Text Size',
   pageTextZoomButton: 'Aa',
   nowPlayingLabel: 'Now playing',
+  nowPlayingPaused: 'Paused',
   nowPlayingOpenTab: 'Open the playing tab',
   mediaPlay: 'Play',
   mediaPause: 'Pause',
@@ -691,6 +694,7 @@ const zh: TranslationStrings = {
   pageTextZoom: '字体大小',
   pageTextZoomButton: 'Aa',
   nowPlayingLabel: '正在播放',
+  nowPlayingPaused: '已暂停',
   nowPlayingOpenTab: '打开正在播放的标签页',
   mediaPlay: '播放',
   mediaPause: '暂停',
