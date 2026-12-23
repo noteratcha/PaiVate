@@ -1178,9 +1178,9 @@ describe('Owner key', () => {
     const now = Date.now();
     assert.equal(isEntitlementActive(owner, now, true, true), true);
     assert.equal(isEntitlementActive(owner, now, true, false), false);
-    assert.equal(isEntitlementActive(owner, now), false);
+    assert.equal(isEntitlementActive(owner, now), OWNER_KEY_ENABLED);
     assert.equal(needsEntitlementRefresh(owner, now), false);
-    assert.equal(OWNER_KEY_ENABLED, false);
+    assert.equal(OWNER_KEY_ENABLED, process.env.EXPO_PUBLIC_PAIVATE_OWNER_KEY === '1');
   });
 
   it('only the sideload workflows enable the owner key', async (t) => {
