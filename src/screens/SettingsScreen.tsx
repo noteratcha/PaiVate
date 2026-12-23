@@ -5,9 +5,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,21 +13,25 @@ import Constants from 'expo-constants';
 import * as LocalAuthentication from 'expo-local-authentication';
 import {
   Car,
-  Clock,
   Crown,
-  ExternalLink,
   EyeOff,
   Globe,
   Headphones,
-  KeyRound,
   Lock,
   Palette,
-  RotateCcw,
   Search,
   ShieldCheck,
   Sun,
-  X,
 } from 'lucide-react-native';
+import {
+  Button,
+  ChoiceRow,
+  Field,
+  Row,
+  ScreenHeader,
+  SectionTitle,
+  SwitchRow,
+} from '../components/ui';
 import { TranslationStrings } from '../i18n/translations';
 import {
   openLegalDocument,
@@ -48,6 +50,17 @@ import {
 } from '../utils/dailyQuota';
 import { OWNER_KEY_ENABLED } from '../utils/ownerKey';
 import { isPaywallActive } from '../utils/premium';
+
+const LANGUAGES: ReadonlyArray<{ value: AppLanguage; label: string }> = [
+  { value: 'th', label: 'ไทย' },
+  { value: 'en', label: 'English' },
+  { value: 'zh', label: '中文' },
+];
+
+const SEARCH_ENGINES: ReadonlyArray<{ value: SearchEngine; label: string }> = [
+  { value: 'google', label: 'Google' },
+  { value: 'duckduckgo', label: 'DuckDuckGo' },
+];
 
 interface SettingsScreenProps {
   visible: boolean;
@@ -101,6 +114,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const isOwner = useSubscriptionStore((s) => s.source === 'owner' && s.isPremium);
   const resetToFree = useSubscriptionStore((s) => s.resetToFree);
   const [ownerKeyInput, setOwnerKeyInput] = useState('');
+  const [isCheckingKey, setIsCheckingKey] = useState(false);
 
   const quotaState = useUsageQuotaStore();
   const remainingSeconds = getRemainingSeconds(quotaState, isPremium);
@@ -110,7 +124,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     : Math.max(0, Math.min(1, remainingSeconds / DAILY_FREE_LIMIT_SECONDS));
 
   const appVersion = Constants.expoConfig?.version ?? '1.0.0';
-
 
   const formattedExpiry =
     vipExpiresAt !== null
@@ -132,12 +145,19 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     );
   };
 
-  const handleOwnerUnlock = () => {
-    if (unlockWithOwnerKey(ownerKeyInput)) {
+  const handleOwnerUnlock = async () => {
+    if (isCheckingKey || !ownerKeyInput.trim()) return;
+    setIsCheckingKey(true);
+    const result = await unlockWithOwnerKey(ownerKeyInput);
+    setIsCheckingKey(false);
+    if (result === 'ok') {
       setOwnerKeyInput('');
       return;
     }
-    Alert.alert(t.ownerKeyLabel, t.ownerKeyWrong);
+    Alert.alert(
+      t.ownerKeyLabel,
+      result === 'wrong' ? t.ownerKeyWrong : t.ownerKeyUnavailable
+    );
   };
 
   const handleToggleAppLock = async (nextValue: boolean) => {
@@ -162,38 +182,25 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     }
   };
 
-  const renderPillOption = <T extends string>(
-    value: T,
-    current: T,
-    label: string,
-    onSelect: (val: T) => void
-  ) => {
-    const active = value === current;
-    return (
-      <Pressable
-        key={value}
-        onPress={() => onSelect(value)}
-        accessibilityRole="radio"
-        accessibilityState={{ selected: active }}
-        style={({ pressed }) => [
-          styles.pill,
-          {
-            backgroundColor: active ? theme.accent : theme.surfaceSecondary,
-            opacity: pressed ? 0.75 : 1,
-          },
-        ]}
-      >
-        <Text
-          style={[
-            styles.pillText,
-            { color: active ? '#FFFFFF' : theme.text },
-          ]}
-        >
-          {label}
-        </Text>
-      </Pressable>
-    );
-  };
+  const themeOptions: ReadonlyArray<{ value: ThemeMode; label: string }> = [
+    { value: 'system', label: t.themeSystem },
+    { value: 'light', label: t.themeLight },
+    { value: 'dark', label: t.themeDark },
+  ];
+
+  const vipTitle = isOwner
+    ? t.ownerStatus
+    : !isPremium
+      ? t.vipStatusFree
+      : vipPlan === 'lifetime'
+        ? t.vipStatusLifetime
+        : t.vipStatusActive;
+
+  const vipDescription = !isPremium
+    ? `${t.dailyQuotaLabel}: ${formatRemainingQuotaWithPrefix(t.dailyQuotaRemaining, remainingSeconds, language)}`
+    : formattedExpiry
+      ? `${t.vipRenewsUntil} ${formattedExpiry}`
+      : t.vipBenefitUnlimited;
 
   return (
     <Modal
@@ -205,515 +212,206 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       <SafeAreaView
         style={[styles.container, { backgroundColor: theme.background }]}
       >
-        <View
-          style={[
-            styles.header,
-            { backgroundColor: theme.surface, borderBottomColor: theme.border },
-          ]}
-        >
-          <Text style={[styles.headerTitle, { color: theme.text }]}>
-            {t.settings}
-          </Text>
-          <Pressable
-            onPress={onClose}
-            style={styles.closeBtn}
-            accessibilityLabel={t.close}
-          >
-            <X size={22} color={theme.textSecondary} />
-          </Pressable>
-        </View>
+        <ScreenHeader
+          title={t.settings}
+          closeLabel={t.close}
+          theme={theme}
+          onClose={onClose}
+        />
 
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
         >
-          {/* PaiVate VIP Membership & Daily Quota Section */}
-          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-            {t.vipSection}
-          </Text>
-          <View
-            style={[
-              styles.card,
-              {
-                backgroundColor: theme.surface,
-                borderColor: isPremium ? theme.accent : theme.border,
-              },
-            ]}
-          >
-            <View style={styles.vipCardBody}>
-              <View style={styles.vipHeaderRow}>
+          <Row
+            icon={Crown}
+            title={vipTitle}
+            description={vipDescription}
+            active={isPremium}
+            theme={theme}
+          />
+          <View style={styles.vipBody}>
+            {!isPremium && paywallActive ? (
+              <View
+                style={[
+                  styles.quotaTrack,
+                  { backgroundColor: theme.surfaceSecondary },
+                ]}
+              >
                 <View
                   style={[
-                    styles.vipIconBox,
-                    { backgroundColor: theme.accentSoft },
-                  ]}
-                >
-                  <Crown size={20} color={theme.accent} />
-                </View>
-                <View style={styles.switchTextWrap}>
-                  <Text style={[styles.rowTitle, { color: theme.text }]}>
-                    {isOwner
-                      ? t.ownerStatus
-                      : isPremium
-                      ? vipPlan === 'lifetime'
-                        ? t.vipStatusLifetime
-                        : t.vipStatusActive
-                      : t.vipStatusFree}
-                  </Text>
-                  <Text
-                    style={[styles.rowDesc, { color: theme.textSecondary }]}
-                  >
-                    {isPremium
-                      ? formattedExpiry
-                        ? `${t.vipRenewsUntil} ${formattedExpiry}`
-                        : t.vipBenefitUnlimited
-                      : `${t.dailyQuotaLabel}: ${formatRemainingQuotaWithPrefix(t.dailyQuotaRemaining, remainingSeconds, language)}`}
-                  </Text>
-                </View>
-              </View>
-
-              {!isPremium && paywallActive ? (
-                <View
-                  style={[
-                    styles.quotaBarTrack,
-                    { backgroundColor: theme.surfaceSecondary },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.quotaBarFill,
-                      {
-                        backgroundColor:
-                          remainingSeconds <= 300 ? theme.danger : theme.accent,
-                        width: `${Math.round(quotaRatio * 100)}%`,
-                      },
-                    ]}
-                  />
-                </View>
-              ) : null}
-
-              {isOwner ? (
-                <Pressable
-                  onPress={resetToFree}
-                  accessibilityRole="button"
-                  style={[
-                    styles.ownerRemoveBtn,
+                    styles.quotaFill,
                     {
-                      backgroundColor: theme.surfaceSecondary,
-                      borderColor: theme.border,
+                      backgroundColor:
+                        remainingSeconds <= 300 ? theme.danger : theme.accent,
+                      width: `${Math.round(quotaRatio * 100)}%`,
                     },
                   ]}
-                >
-                  <Text style={[styles.vipBtnText, { color: theme.text }]}>
-                    {t.ownerKeyRemove}
-                  </Text>
-                </Pressable>
-              ) : (
-              <View style={styles.vipActionsRow}>
+                />
+              </View>
+            ) : null}
+
+            {isOwner ? (
+              <Button
+                label={t.ownerKeyRemove}
+                theme={theme}
+                onPress={resetToFree}
+              />
+            ) : (
+              <>
                 {isPremium ? (
-                  <Pressable
+                  <Button
+                    label={t.vipManageSubscription}
+                    theme={theme}
                     onPress={() => void openManageSubscriptions()}
-                    style={[
-                      styles.vipSecondaryBtn,
-                      {
-                        backgroundColor: theme.surfaceSecondary,
-                        borderColor: theme.border,
-                      },
-                    ]}
-                  >
-                    <ExternalLink size={15} color={theme.text} />
-                    <Text style={[styles.vipBtnText, { color: theme.text }]}>
-                      {t.vipManageSubscription}
-                    </Text>
-                  </Pressable>
+                  />
                 ) : (
-                  <Pressable
+                  <Button
+                    label={t.vipUpgradeButton}
+                    theme={theme}
+                    kind="primary"
                     onPress={() => {
                       onClose();
                       onOpenPaywall();
                     }}
-                    style={[
-                      styles.vipPrimaryBtn,
-                      { backgroundColor: theme.accent },
-                    ]}
-                  >
-                    <Crown size={15} color="#FFFFFF" />
-                    <Text style={styles.vipPrimaryBtnText}>
-                      {t.vipUpgradeButton}
-                    </Text>
-                  </Pressable>
-                )}
-
-                <Pressable
-                  onPress={() => void handleRestore()}
-                  style={[
-                    styles.vipSecondaryBtn,
-                    {
-                      backgroundColor: theme.surfaceSecondary,
-                      borderColor: theme.border,
-                    },
-                  ]}
-                >
-                  <RotateCcw size={14} color={theme.textSecondary} />
-                  <Text
-                    style={[styles.vipBtnText, { color: theme.textSecondary }]}
-                  >
-                    {t.vipRestorePurchases}
-                  </Text>
-                </Pressable>
-              </View>
-              )}
-
-              {OWNER_KEY_ENABLED && !isPremium ? (
-                <View style={styles.vipActionsRow}>
-                  <TextInput
-                    value={ownerKeyInput}
-                    onChangeText={setOwnerKeyInput}
-                    onSubmitEditing={handleOwnerUnlock}
-                    placeholder={t.ownerKeyLabel}
-                    placeholderTextColor={theme.textSecondary}
-                    accessibilityLabel={t.ownerKeyLabel}
-                    autoCapitalize="characters"
-                    autoCorrect={false}
-                    autoComplete="off"
-                    spellCheck={false}
-                    returnKeyType="done"
-                    style={[
-                      styles.ownerKeyInput,
-                      {
-                        backgroundColor: theme.surfaceSecondary,
-                        borderColor: theme.border,
-                        color: theme.text,
-                      },
-                    ]}
                   />
-                  <Pressable
-                    onPress={handleOwnerUnlock}
-                    disabled={!ownerKeyInput.trim()}
-                    accessibilityRole="button"
-                    style={[
-                      styles.ownerKeyBtn,
-                      {
-                        backgroundColor: theme.surfaceSecondary,
-                        borderColor: theme.border,
-                        opacity: ownerKeyInput.trim() ? 1 : 0.5,
-                      },
-                    ]}
-                  >
-                    <KeyRound size={15} color={theme.text} />
-                    <Text style={[styles.vipBtnText, { color: theme.text }]}>
-                      {t.ownerKeyUnlock}
-                    </Text>
-                  </Pressable>
-                </View>
-              ) : null}
-            </View>
+                )}
+                <Button
+                  label={t.vipRestorePurchases}
+                  theme={theme}
+                  onPress={() => void handleRestore()}
+                />
+              </>
+            )}
+
+            {OWNER_KEY_ENABLED && !isPremium ? (
+              <View style={styles.keyRow}>
+                <Field
+                  theme={theme}
+                  value={ownerKeyInput}
+                  onChangeText={setOwnerKeyInput}
+                  onSubmitEditing={() => void handleOwnerUnlock()}
+                  placeholder={t.ownerKeyLabel}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="off"
+                  spellCheck={false}
+                  returnKeyType="done"
+                  editable={!isCheckingKey}
+                  style={styles.keyField}
+                />
+                <Button
+                  label={t.ownerKeyUnlock}
+                  theme={theme}
+                  disabled={isCheckingKey || !ownerKeyInput.trim()}
+                  onPress={() => void handleOwnerUnlock()}
+                />
+              </View>
+            ) : null}
           </View>
 
-          {/* General Section */}
-          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-            {t.generalSection}
-          </Text>
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <View style={styles.settingBlock}>
-              <View style={styles.labelRow}>
-                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
-                  <Search size={17} color={theme.accent} />
-                </View>
-                <Text style={[styles.rowTitle, { color: theme.text }]}>
-                  {t.searchEngine}
-                </Text>
-              </View>
-              <View style={styles.pillRow}>
-                {renderPillOption<SearchEngine>(
-                  'google',
-                  searchEngine,
-                  'Google',
-                  setSearchEngine
-                )}
-                {renderPillOption<SearchEngine>(
-                  'duckduckgo',
-                  searchEngine,
-                  'DuckDuckGo',
-                  setSearchEngine
-                )}
-              </View>
-            </View>
+          <SectionTitle label={t.generalSection} theme={theme} />
+          <ChoiceRow
+            icon={Globe}
+            title={t.language}
+            theme={theme}
+            value={language}
+            options={LANGUAGES}
+            onChange={setLanguage}
+          />
+          <ChoiceRow
+            icon={Search}
+            title={t.searchEngine}
+            theme={theme}
+            value={searchEngine}
+            options={SEARCH_ENGINES}
+            onChange={setSearchEngine}
+          />
+          <ChoiceRow
+            icon={Palette}
+            title={t.theme}
+            theme={theme}
+            value={themeMode}
+            options={themeOptions}
+            onChange={setTheme}
+          />
 
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
+          <SectionTitle label={t.privacySection} theme={theme} />
+          <SwitchRow
+            icon={ShieldCheck}
+            title={t.adBlocker}
+            description={`${t.adBlockerDesc} (${t.blockedCount}: ${blockedAdsCount})`}
+            theme={theme}
+            value={adBlockerEnabled}
+            onChange={setAdBlockerEnabled}
+          />
+          <SwitchRow
+            icon={Lock}
+            title={t.appLock}
+            description={t.appLockDesc}
+            theme={theme}
+            value={appLockEnabled}
+            onChange={(value) => void handleToggleAppLock(value)}
+          />
+          <SwitchRow
+            icon={EyeOff}
+            title={t.privacyBlur}
+            description={t.privacyBlurDesc}
+            theme={theme}
+            value={privacyBlurEnabled}
+            onChange={setPrivacyBlurEnabled}
+          />
 
-            <View style={styles.settingBlock}>
-              <View style={styles.labelRow}>
-                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
-                  <Globe size={17} color={theme.accent} />
-                </View>
-                <Text style={[styles.rowTitle, { color: theme.text }]}>
-                  {t.language}
-                </Text>
-              </View>
-              <View style={styles.pillRow}>
-                {renderPillOption<AppLanguage>(
-                  'th',
-                  language,
-                  'ไทย',
-                  setLanguage
-                )}
-                {renderPillOption<AppLanguage>(
-                  'en',
-                  language,
-                  'English',
-                  setLanguage
-                )}
-                {renderPillOption<AppLanguage>(
-                  'zh',
-                  language,
-                  '中文',
-                  setLanguage
-                )}
-              </View>
-            </View>
-          </View>
+          <SectionTitle label={t.mediaSection} theme={theme} />
+          <SwitchRow
+            icon={Headphones}
+            title={t.backgroundAudio}
+            description={t.backgroundAudioDesc}
+            theme={theme}
+            value={backgroundAudioEnabled}
+            onChange={setBackgroundAudioEnabled}
+          />
+          <SwitchRow
+            icon={Car}
+            title={t.carMode}
+            description={t.carModeDesc}
+            theme={theme}
+            value={carModeEnabled}
+            onChange={setCarModeEnabled}
+          />
+          <SwitchRow
+            icon={Sun}
+            title={t.keepScreenAwake}
+            description={t.keepScreenAwakeDesc}
+            theme={theme}
+            value={keepScreenAwakeEnabled}
+            onChange={setKeepScreenAwakeEnabled}
+          />
 
-          {/* Appearance Section */}
-          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-            {t.appearanceSection}
-          </Text>
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <View style={styles.settingBlock}>
-              <View style={styles.labelRow}>
-                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
-                  <Palette size={17} color={theme.accent} />
-                </View>
-                <Text style={[styles.rowTitle, { color: theme.text }]}>
-                  {t.theme}
-                </Text>
-              </View>
-              <View style={styles.pillRow}>
-                {renderPillOption<ThemeMode>(
-                  'system',
-                  themeMode,
-                  t.themeSystem,
-                  setTheme
-                )}
-                {renderPillOption<ThemeMode>(
-                  'light',
-                  themeMode,
-                  t.themeLight,
-                  setTheme
-                )}
-                {renderPillOption<ThemeMode>(
-                  'dark',
-                  themeMode,
-                  t.themeDark,
-                  setTheme
-                )}
-              </View>
-            </View>
-          </View>
-
-          {/* Privacy & Security Section */}
-          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-            {t.privacySection}
-          </Text>
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <View style={styles.switchRow}>
-              <View style={styles.switchLeft}>
-                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
-                  <ShieldCheck size={17} color={theme.accent} />
-                </View>
-                <View style={styles.switchTextWrap}>
-                  <Text style={[styles.rowTitle, { color: theme.text }]}>
-                    {t.adBlocker}
-                  </Text>
-                  <Text
-                    style={[styles.rowDesc, { color: theme.textSecondary }]}
-                  >
-                    {t.adBlockerDesc} ({t.blockedCount}: {blockedAdsCount})
-                  </Text>
-                </View>
-              </View>
-              <Switch
-                value={adBlockerEnabled}
-                onValueChange={setAdBlockerEnabled}
-                trackColor={{ false: theme.border, true: theme.accent }}
-              />
-            </View>
-
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
-
-            <View style={styles.switchRow}>
-              <View style={styles.switchLeft}>
-                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
-                  <Lock size={17} color={theme.accent} />
-                </View>
-                <View style={styles.switchTextWrap}>
-                  <Text style={[styles.rowTitle, { color: theme.text }]}>
-                    {t.appLock}
-                  </Text>
-                  <Text
-                    style={[styles.rowDesc, { color: theme.textSecondary }]}
-                  >
-                    {t.appLockDesc}
-                  </Text>
-                </View>
-              </View>
-              <Switch
-                value={appLockEnabled}
-                onValueChange={(val) => void handleToggleAppLock(val)}
-                trackColor={{ false: theme.border, true: theme.accent }}
-              />
-            </View>
-
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
-
-            <View style={styles.switchRow}>
-              <View style={styles.switchLeft}>
-                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
-                  <EyeOff size={17} color={theme.accent} />
-                </View>
-                <View style={styles.switchTextWrap}>
-                  <Text style={[styles.rowTitle, { color: theme.text }]}>
-                    {t.privacyBlur}
-                  </Text>
-                  <Text
-                    style={[styles.rowDesc, { color: theme.textSecondary }]}
-                  >
-                    {t.privacyBlurDesc}
-                  </Text>
-                </View>
-              </View>
-              <Switch
-                value={privacyBlurEnabled}
-                onValueChange={setPrivacyBlurEnabled}
-                trackColor={{ false: theme.border, true: theme.accent }}
-              />
-            </View>
-          </View>
-
-          {/* Media & CarPlay Section */}
-          <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
-            {t.mediaSection}
-          </Text>
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <View style={styles.switchRow}>
-              <View style={styles.switchLeft}>
-                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
-                  <Headphones size={17} color={theme.accent} />
-                </View>
-                <View style={styles.switchTextWrap}>
-                  <Text style={[styles.rowTitle, { color: theme.text }]}>
-                    {t.backgroundAudio}
-                  </Text>
-                  <Text
-                    style={[styles.rowDesc, { color: theme.textSecondary }]}
-                  >
-                    {t.backgroundAudioDesc}
-                  </Text>
-                </View>
-              </View>
-              <Switch
-                value={backgroundAudioEnabled}
-                onValueChange={setBackgroundAudioEnabled}
-                trackColor={{ false: theme.border, true: theme.accent }}
-              />
-            </View>
-
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
-
-            <View style={styles.switchRow}>
-              <View style={styles.switchLeft}>
-                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
-                  <Car size={17} color={theme.accent} />
-                </View>
-                <View style={styles.switchTextWrap}>
-                  <Text style={[styles.rowTitle, { color: theme.text }]}>
-                    {t.carMode}
-                  </Text>
-                  <Text
-                    style={[styles.rowDesc, { color: theme.textSecondary }]}
-                  >
-                    {t.carModeDesc}
-                  </Text>
-                </View>
-              </View>
-              <Switch
-                value={carModeEnabled}
-                onValueChange={setCarModeEnabled}
-                trackColor={{ false: theme.border, true: theme.accent }}
-              />
-            </View>
-
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
-
-            <View style={styles.switchRow}>
-              <View style={styles.switchLeft}>
-                <View style={[styles.iconTile, { backgroundColor: theme.accentSoft }]}>
-                  <Sun size={17} color={theme.accent} />
-                </View>
-                <View style={styles.switchTextWrap}>
-                  <Text style={[styles.rowTitle, { color: theme.text }]}>
-                    {t.keepScreenAwake}
-                  </Text>
-                  <Text
-                    style={[styles.rowDesc, { color: theme.textSecondary }]}
-                  >
-                    {t.keepScreenAwakeDesc}
-                  </Text>
-                </View>
-              </View>
-              <Switch
-                value={keepScreenAwakeEnabled}
-                onValueChange={setKeepScreenAwakeEnabled}
-                trackColor={{ false: theme.border, true: theme.accent }}
-              />
-            </View>
-          </View>
-
-          {/* Legal & Explicit App Version Footer */}
           <View style={styles.footer}>
-            <View style={styles.legalLinksRow}>
-              <Pressable onPress={() => void openLegalDocument('privacy')}>
-                <Text
-                  style={[styles.legalLink, { color: theme.textSecondary }]}
-                >
+            <View style={styles.legalRow}>
+              <Pressable
+                onPress={() => void openLegalDocument('privacy')}
+                accessibilityRole="link"
+                hitSlop={10}
+              >
+                <Text style={[styles.legalLink, { color: theme.accent }]}>
                   {t.privacyPolicy}
                 </Text>
               </Pressable>
-              <Text style={[styles.footerText, { color: theme.textSecondary }]}>
-                ·
-              </Text>
-              <Pressable onPress={() => void openLegalDocument('terms')}>
-                <Text
-                  style={[styles.legalLink, { color: theme.textSecondary }]}
-                >
+              <Pressable
+                onPress={() => void openLegalDocument('terms')}
+                accessibilityRole="link"
+                hitSlop={10}
+              >
+                <Text style={[styles.legalLink, { color: theme.accent }]}>
                   {t.termsOfService}
                 </Text>
               </Pressable>
             </View>
-            <Text
-              style={[styles.footerText, { color: theme.textSecondary }]}
-            >
+            <Text style={[styles.version, { color: theme.textSecondary }]}>
               {t.appName} · {t.versionLabel} v{appVersion}
             </Text>
           </View>
@@ -724,207 +422,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    height: 56,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  closeBtn: {
-    width: 38,
-    height: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  container: { flex: 1 },
   scrollContent: {
-    padding: 16,
-    paddingBottom: 40,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+    paddingBottom: 32,
   },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    marginTop: 18,
-    marginBottom: 8,
-    marginLeft: 6,
-  },
-  iconTile: {
-    width: 30,
-    height: 30,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  card: {
-    borderRadius: 18,
-    borderWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-    marginBottom: 8,
-  },
-  settingBlock: {
-    padding: 14,
-    gap: 10,
-  },
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  pillRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  pill: {
-    minWidth: 72,
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 999,
-  },
-  pillText: {
-    fontSize: 14.5,
-    fontWeight: '600',
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 14,
-    gap: 12,
-  },
-  switchLeft: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  switchTextWrap: {
-    flex: 1,
-  },
-  rowTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  rowDesc: {
-    fontSize: 13.5,
-    marginTop: 2,
-    lineHeight: 16,
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 56,
-  },
-  footer: {
-    alignItems: 'center',
-    paddingVertical: 24,
-    gap: 10,
-  },
-  legalLinksRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  legalLink: {
-    fontSize: 13.5,
-    textDecorationLine: 'underline',
-  },
-  footerText: {
-    fontSize: 14.5,
-    fontWeight: '500',
-  },
-  vipCardBody: {
-    padding: 14,
-    gap: 12,
-  },
-  vipHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  vipIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quotaBarTrack: {
-    height: 6,
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  quotaBarFill: {
-    height: '100%',
-    borderRadius: 3,
-  },
-  vipActionsRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  vipPrimaryBtn: {
-    flex: 1,
-    height: 40,
-    borderRadius: 11,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  vipPrimaryBtnText: {
-    color: '#FFFFFF',
-    fontSize: 14.5,
-    fontWeight: '700',
-  },
-  vipSecondaryBtn: {
-    flex: 1,
-    height: 40,
-    borderRadius: 11,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 8,
-  },
-  ownerRemoveBtn: {
-    height: 40,
-    borderRadius: 11,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ownerKeyInput: {
-    flex: 1,
-    height: 44,
-    borderRadius: 11,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 12,
-    paddingVertical: 0,
-    fontSize: 14.5,
-  },
-  ownerKeyBtn: {
-    height: 44,
-    borderRadius: 11,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-  },
-  vipBtnText: {
-    fontSize: 13.5,
-    fontWeight: '600',
-  },
+  vipBody: { paddingHorizontal: 20, paddingTop: 6, gap: 10 },
+  quotaTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  quotaFill: { height: '100%', borderRadius: 3 },
+  keyRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  keyField: { flex: 1, minWidth: 0 },
+  footer: { alignItems: 'center', paddingTop: 30, gap: 12 },
+  legalRow: { flexDirection: 'row', gap: 22 },
+  legalLink: { fontSize: 15, lineHeight: 23 },
+  version: { fontSize: 14, lineHeight: 21 },
 });

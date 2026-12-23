@@ -25,18 +25,12 @@ export interface TranslationStrings {
   close: string;
   open: string;
   // Speed Dial & Categorized Apps
-  speedDialTitle: string;
   privateModeBannerTitle: string;
   privateModeBannerDesc: string;
   // Menu
   menu: string;
   toolbarHome: string;
   toolbarTabs: string;
-  quickBookmark: string;
-  quickBookmarked: string;
-  quickDesktop: string;
-  quickMobile: string;
-  quickFind: string;
   bookmarks: string;
   history: string;
   settings: string;
@@ -45,6 +39,7 @@ export interface TranslationStrings {
   desktopSite: string;
   mobileSite: string;
   reload: string;
+  stopLoading: string;
   share: string;
   // Find in Page
   findInPage: string;
@@ -77,7 +72,6 @@ export interface TranslationStrings {
   // Settings
   generalSection: string;
   privacySection: string;
-  appearanceSection: string;
   mediaSection: string;
   searchEngine: string;
   language: string;
@@ -104,7 +98,6 @@ export interface TranslationStrings {
   openGoogleMapsApp: string;
   goBack: string;
   // VIP Billing & Daily 1-Hour Quota
-  vipSection: string;
   vipBadge: string;
   vipTitle: string;
   vipSubtitle: string;
@@ -121,6 +114,9 @@ export interface TranslationStrings {
   ownerKeyLabel: string;
   ownerKeyUnlock: string;
   ownerKeyWrong: string;
+  ownerKeyUnavailable: string;
+  today: string;
+  yesterday: string;
   ownerKeyRemove: string;
   vipPurchaseSuccessTitle: string;
   vipPurchaseFailed: string;
@@ -227,26 +223,21 @@ const th: TranslationStrings = {
   done: 'เสร็จสิ้น',
   close: 'ปิด',
   open: 'เปิด',
-  speedDialTitle: 'ทางลัด',
   privateModeBannerTitle: 'โหมดท่องเว็บส่วนตัว',
   privateModeBannerDesc:
     'ไม่บันทึกประวัติการเข้าชม แคช หรือคุกกี้ของแท็บนี้',
   menu: 'เมนู',
   toolbarHome: 'หน้าแรก',
   toolbarTabs: 'แท็บ',
-  quickBookmark: 'บุ๊กมาร์ก',
-  quickBookmarked: 'บันทึกแล้ว',
-  quickDesktop: 'เดสก์ท็อป',
-  quickMobile: 'มือถือ',
-  quickFind: 'ค้นหา',
   bookmarks: 'บุ๊กมาร์ก',
   history: 'ประวัติการเข้าชม',
   settings: 'ตั้งค่า',
   addBookmark: 'เพิ่มในบุ๊กมาร์ก',
   removeBookmark: 'ลบออกจากบุ๊กมาร์ก',
-  desktopSite: 'ขอเว็บไซต์เดสก์ท็อป',
+  desktopSite: 'เว็บแบบเดสก์ท็อป',
   mobileSite: 'ขอเว็บไซต์มือถือ',
   reload: 'โหลดซ้ำ',
+  stopLoading: 'หยุดโหลด',
   share: 'แชร์',
   findInPage: 'ค้นหาในหน้าเว็บ',
   findInPagePlaceholder: 'พิมพ์คำที่ต้องการค้นหา...',
@@ -274,7 +265,6 @@ const th: TranslationStrings = {
   emptyHistory: 'ยังไม่มีประวัติการเข้าชม',
   generalSection: 'ทั่วไป',
   privacySection: 'ความเป็นส่วนตัวและความปลอดภัย',
-  appearanceSection: 'การแสดงผล',
   mediaSection: 'สื่อและ CarPlay',
   searchEngine: 'เครื่องมือค้นหา',
   language: 'ภาษา (Language)',
@@ -300,7 +290,6 @@ const th: TranslationStrings = {
   stayOnMapsWeb: 'ใช้หน้าเว็บต่อ',
   openGoogleMapsApp: 'เปิดแอป Google Maps',
   goBack: 'ย้อนกลับ',
-  vipSection: 'สมาชิก PaiVate VIP',
   vipBadge: 'VIP',
   vipTitle: 'อัปเกรดเป็น PaiVate VIP',
   vipSubtitle: 'ดูได้เต็มที่ ไม่จำกัดเวลา',
@@ -318,6 +307,9 @@ const th: TranslationStrings = {
   ownerKeyUnlock: 'ปลดล็อก',
   ownerKeyWrong: 'คีย์ไม่ถูกต้อง ตรวจตัวอักษรแล้วลองอีกครั้ง',
   ownerKeyRemove: 'เอาคีย์ออก',
+  ownerKeyUnavailable: 'ตรวจคีย์ไม่ได้ตอนนี้ เช็กอินเทอร์เน็ตแล้วลองใหม่',
+  today: 'วันนี้',
+  yesterday: 'เมื่อวาน',
   vipPurchaseSuccessTitle: 'ปลดล็อก PaiVate VIP สำเร็จ!',
   vipPurchaseFailed: 'ทำรายการไม่สำเร็จ กรุณาตรวจการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่อีกครั้ง',
   vipPurchaseSuccessStore: 'ขอบคุณที่สนับสนุน PaiVate สิทธิ์ VIP ของคุณเปิดใช้งานแล้ว',
@@ -420,26 +412,21 @@ const en: TranslationStrings = {
   done: 'Done',
   close: 'Close',
   open: 'Open',
-  speedDialTitle: 'Shortcuts',
   privateModeBannerTitle: 'Private Browsing',
   privateModeBannerDesc:
     'History, cache, and cookies are never saved for this tab.',
   menu: 'Menu',
   toolbarHome: 'Home',
   toolbarTabs: 'Tabs',
-  quickBookmark: 'Bookmark',
-  quickBookmarked: 'Saved',
-  quickDesktop: 'Desktop',
-  quickMobile: 'Mobile',
-  quickFind: 'Find',
   bookmarks: 'Bookmarks',
   history: 'History',
   settings: 'Settings',
   addBookmark: 'Add Bookmark',
   removeBookmark: 'Remove Bookmark',
-  desktopSite: 'Request Desktop Site',
+  desktopSite: 'Desktop site',
   mobileSite: 'Request Mobile Site',
   reload: 'Reload',
+  stopLoading: 'Stop loading',
   share: 'Share',
   findInPage: 'Find in Page',
   findInPagePlaceholder: 'Find text on this page...',
@@ -467,7 +454,6 @@ const en: TranslationStrings = {
   emptyHistory: 'No browsing history yet',
   generalSection: 'General',
   privacySection: 'Privacy & Security',
-  appearanceSection: 'Appearance',
   mediaSection: 'Media & CarPlay',
   searchEngine: 'Search Engine',
   language: 'Language',
@@ -493,7 +479,6 @@ const en: TranslationStrings = {
   stayOnMapsWeb: 'Stay on this page',
   openGoogleMapsApp: 'Open Google Maps App',
   goBack: 'Go Back',
-  vipSection: 'PaiVate VIP Membership',
   vipBadge: 'VIP',
   vipTitle: 'Upgrade to PaiVate VIP',
   vipSubtitle: 'Watch as long as you like',
@@ -511,6 +496,9 @@ const en: TranslationStrings = {
   ownerKeyUnlock: 'Unlock',
   ownerKeyWrong: 'That key is not correct. Check it and try again.',
   ownerKeyRemove: 'Remove key',
+  ownerKeyUnavailable: 'Could not check the key. Check your connection and try again.',
+  today: 'Today',
+  yesterday: 'Yesterday',
   vipPurchaseSuccessTitle: 'PaiVate VIP Unlocked!',
   vipPurchaseFailed: 'Could not complete. Check your internet connection and try again.',
   vipPurchaseSuccessStore: 'Thank you for upgrading! Your PaiVate VIP access is active.',
@@ -613,18 +601,12 @@ const zh: TranslationStrings = {
   done: '完成',
   close: '关闭',
   open: '打开',
-  speedDialTitle: '快捷方式',
   privateModeBannerTitle: '无痕隐私浏览',
   privateModeBannerDesc:
     '此标签页不会保存浏览记录、缓存或 Cookie。',
   menu: '菜单',
   toolbarHome: '首页',
   toolbarTabs: '标签',
-  quickBookmark: '书签',
-  quickBookmarked: '已收藏',
-  quickDesktop: '桌面版',
-  quickMobile: '移动版',
-  quickFind: '查找',
   bookmarks: '书签',
   history: '历史记录',
   settings: '设置',
@@ -633,6 +615,7 @@ const zh: TranslationStrings = {
   desktopSite: '切换桌面版网站',
   mobileSite: '切换移动版网站',
   reload: '刷新',
+  stopLoading: '停止加载',
   share: '分享',
   findInPage: '页内查找',
   findInPagePlaceholder: '输入要查找的内容...',
@@ -660,7 +643,6 @@ const zh: TranslationStrings = {
   emptyHistory: '暂无浏览历史记录',
   generalSection: '通用',
   privacySection: '隐私与安全',
-  appearanceSection: '外观',
   mediaSection: '媒体与 CarPlay',
   searchEngine: '搜索引擎',
   language: '语言 (Language)',
@@ -686,7 +668,6 @@ const zh: TranslationStrings = {
   stayOnMapsWeb: '继续使用网页',
   openGoogleMapsApp: '打开 Google Maps 应用',
   goBack: '返回',
-  vipSection: 'PaiVate VIP 会员',
   vipBadge: 'VIP',
   vipTitle: '升级为 PaiVate VIP',
   vipSubtitle: '尽情观看，不限时长',
@@ -704,6 +685,9 @@ const zh: TranslationStrings = {
   ownerKeyUnlock: '解锁',
   ownerKeyWrong: '密钥不正确，请检查后重试。',
   ownerKeyRemove: '移除密钥',
+  ownerKeyUnavailable: '暂时无法验证密钥，请检查网络后重试。',
+  today: '今天',
+  yesterday: '昨天',
   vipPurchaseSuccessTitle: 'PaiVate VIP 解锁成功！',
   vipPurchaseFailed: '操作未完成，请检查网络连接后重试。',
   vipPurchaseSuccessStore: '感谢您的支持！您的 PaiVate VIP 权益已立即生效。',

@@ -13,6 +13,36 @@ export const OWNER_KEY_ENABLED: boolean =
 export const OWNER_KEY_SHA256 =
   'cbb7c5e032ea0af868921d8d190ed5ddc7bc91cee585ff87487fe1181dbe027a';
 
+/**
+ * Web app that compares a typed key with the owner's private sheet
+ * (scripts/owner-key/Code.gs). It answers yes or no, so neither the key nor
+ * a hash of it ships in the app or in this public repository.
+ */
+export const OWNER_KEY_CHECK_URL: string =
+  process.env.EXPO_PUBLIC_PAIVATE_OWNER_KEY_URL ?? '';
+
+export type OwnerKeyResult = 'ok' | 'wrong' | 'unavailable';
+
+/** Only HTTPS Google Apps Script web apps are accepted as the checker. */
+export function isOwnerKeyCheckUrl(url: string): boolean {
+  return /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/.test(
+    url
+  );
+}
+
+export function parseOwnerKeyReply(body: string): OwnerKeyResult {
+  try {
+    const data: unknown = JSON.parse(body);
+    if (typeof data === 'object' && data !== null && 'result' in data) {
+      if (data.result === 'ok') return 'ok';
+      if (data.result === 'wrong') return 'wrong';
+    }
+  } catch {
+    // Not JSON: a Google sign-in or error page.
+  }
+  return 'unavailable';
+}
+
 const OWNER_KEY_LENGTH = 20;
 
 /** Upper case, no separators; O, I and L are read as the digits they look like. */

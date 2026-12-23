@@ -135,7 +135,7 @@ export const PrivacyOverlay: React.FC<PrivacyOverlayProps> = ({
         <View
           style={[
             styles.iconCircle,
-            { backgroundColor: theme.accentSoft, borderColor: theme.accent },
+            { backgroundColor: theme.accentSoft },
           ]}
         >
           {isLocked ? (
@@ -156,7 +156,7 @@ export const PrivacyOverlay: React.FC<PrivacyOverlayProps> = ({
               onPress={() => void authenticate()}
               style={[styles.unlockButton, { backgroundColor: theme.accent }]}
             >
-              <Text style={styles.unlockText}>{t.unlockWithBiometrics}</Text>
+              <Text style={[styles.unlockText, { color: theme.onAccent }]}>{t.unlockWithBiometrics}</Text>
             </Pressable>
           </>
         ) : null}
@@ -181,8 +181,7 @@ const styles = StyleSheet.create({
   iconCircle: {
     width: 80,
     height: 80,
-    borderRadius: 26,
-    borderWidth: 1.5,
+    borderRadius: 40,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
@@ -196,18 +195,20 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     color: '#CBD5E1',
-    fontSize: 14,
+    fontSize: 16,
+    lineHeight: 25,
     textAlign: 'center',
     marginBottom: 28,
   },
   unlockButton: {
     paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 14,
+    minHeight: 50,
+    justifyContent: 'center',
+    borderRadius: 25,
   },
   unlockText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 16,
+    lineHeight: 24,
+    fontWeight: '600',
   },
 });

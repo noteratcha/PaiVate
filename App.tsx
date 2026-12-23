@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, useColorScheme, View } from 'react-native';
+import React, { useEffect, useMemo } from 'react';
+import { NavigationBar } from 'expo-navigation-bar';
+import { Appearance, StyleSheet, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PrivacyOverlay } from './src/components/PrivacyOverlay';
 import { getTranslations } from './src/i18n/translations';
@@ -24,8 +25,16 @@ const AppContent: React.FC = () => {
 
   const t = useMemo(() => getTranslations(language), [language]);
 
+  // System bars and native dialogs follow the theme picked in the app, not only the phone's.
+  const nativeScheme =
+    activeMode === 'private' ? 'dark' : themeMode === 'system' ? 'unspecified' : themeMode;
+  useEffect(() => {
+    if (settingsHydrated) Appearance.setColorScheme(nativeScheme);
+  }, [nativeScheme, settingsHydrated]);
+
   return (
     <View style={styles.root}>
+      <NavigationBar style="auto" />
       <MainBrowserScreen />
       <PrivacyOverlay
         appLockEnabled={appLockEnabled}

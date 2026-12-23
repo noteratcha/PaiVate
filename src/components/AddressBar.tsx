@@ -14,8 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import {
   AlertTriangle,
-  ChevronLeft,
-  History,
+  ArrowLeft,
   House,
   Lock,
   Maximize2,
@@ -26,15 +25,16 @@ import {
   RotateCw,
   Search,
   Shield,
-  Smartphone,
   Star,
   X,
 } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { ThemePalette } from '../types';
 import { getDisplayHost, isSecureUrl } from '../utils/urlHelper';
+import { TabCount } from './BottomToolbar';
+import { IconButton } from './ui';
 
-export const ADDRESS_BAR_HEIGHT = 56;
+export const ADDRESS_BAR_HEIGHT = 60;
 
 /**
  * Android moves focus to the first focusable view (this EditText) when the
@@ -43,7 +43,7 @@ export const ADDRESS_BAR_HEIGHT = 56;
  * within this window (BUG-034).
  */
 const USER_FOCUS_WINDOW_MS = 1500;
-export const ADDRESS_BAR_CAR_HEIGHT = 68;
+export const ADDRESS_BAR_CAR_HEIGHT = 72;
 
 interface AddressBarProps {
   url: string;
@@ -69,7 +69,6 @@ interface AddressBarProps {
   onPressSiteInfo?: () => void;
   onGoBack?: () => void;
   onGoHome?: () => void;
-  onOpenHistory?: () => void;
   onOpenBookmarks?: () => void;
   onToggleBookmark?: () => void;
   onToggleFullscreen?: () => void;
@@ -103,7 +102,6 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   onPressSiteInfo,
   onGoBack,
   onGoHome,
-  onOpenHistory,
   onOpenBookmarks,
   onToggleBookmark,
   onToggleFullscreen,
@@ -172,24 +170,8 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   const isHome = !url;
   const backEnabled = Boolean(canGoBack || url);
   const isZoomed = pageTextZoom !== 100;
+  const isWide = isCarLayout || isCarLandscape;
 
-  // Frosted Glass palette for Car Landscape Top Bar (CBrowser aesthetic)
-  const glassBg = theme.isDark
-    ? 'rgba(255, 255, 255, 0.13)'
-    : 'rgba(255, 255, 255, 0.84)';
-  const glassBorder = theme.isDark
-    ? 'rgba(255, 255, 255, 0.24)'
-    : 'rgba(15, 23, 42, 0.12)';
-
-  const carPillStyle = (active: boolean, disabled = false) =>
-    ({ pressed }: { pressed: boolean }) => [
-      styles.carPillButton,
-      {
-        backgroundColor: active ? theme.accentSoft : glassBg,
-        borderColor: active ? theme.accent : glassBorder,
-        opacity: disabled ? 0.38 : pressed ? 0.72 : 1,
-      },
-    ];
 
   return (
     <Animated.View
@@ -197,7 +179,6 @@ export const AddressBar: React.FC<AddressBarProps> = ({
         styles.wrapper,
         {
           backgroundColor: theme.surface,
-          borderBottomColor: theme.border,
         },
         containerAnimatedStyle,
       ]}
@@ -206,63 +187,44 @@ export const AddressBar: React.FC<AddressBarProps> = ({
         style={[
           styles.innerRow,
           { height: barHeight - 3 },
-          (isCarLayout || isCarLandscape) && styles.innerRowCar,
+          !isCarLandscape && !isFocused && url ? styles.innerRowTight : null,
         ]}
       >
-        {/* Car Landscape Left Cluster: Back · History · Home */}
         {isCarLandscape ? (
-          <View style={styles.carCluster}>
-            <Pressable
-              onPress={onGoBack}
+          <>
+            <IconButton
+              icon={ArrowLeft}
+              label={t.carGoBack}
+              theme={theme}
+              size={24}
               disabled={!backEnabled}
-              accessibilityRole="button"
-              accessibilityLabel={t.carGoBack}
-              style={carPillStyle(false, !backEnabled)}
-            >
-              <ChevronLeft size={23} color={theme.text} />
-            </Pressable>
-
-            <Pressable
-              onPress={onOpenHistory}
-              accessibilityRole="button"
-              accessibilityLabel={t.history}
-              style={carPillStyle(false)}
-            >
-              <History size={21} color={theme.text} />
-            </Pressable>
-
-            <Pressable
-              onPress={onGoHome}
-              accessibilityRole="button"
-              accessibilityLabel={t.toolbarHome}
-              accessibilityState={{ selected: isHome }}
-              style={carPillStyle(isHome)}
-            >
-              <House size={21} color={isHome ? theme.accent : theme.text} />
-            </Pressable>
-          </View>
+              onPress={() => onGoBack?.()}
+            />
+            <IconButton
+              icon={House}
+              label={t.toolbarHome}
+              theme={theme}
+              size={24}
+              color={isHome ? theme.accent : theme.text}
+              onPress={() => onGoHome?.()}
+            />
+          </>
         ) : null}
 
-        {/* Center Search / URL Pill */}
         <View
           style={[
-            styles.inputContainer,
-            (isCarLayout || isCarLandscape) && styles.inputContainerCar,
-            isCarLandscape && styles.inputContainerCarPill,
+            styles.field,
+            isWide && styles.fieldWide,
             {
-              backgroundColor: isCarLandscape ? glassBg : theme.surfaceSecondary,
-              borderColor: isFocused
-                ? theme.accent
-                : isCarLandscape
-                  ? glassBorder
-                  : 'transparent',
+              backgroundColor: theme.surfaceSecondary,
+              borderColor: isFocused ? theme.accent : theme.surfaceSecondary,
             },
           ]}
         >
           <Pressable
             disabled={!url || isFocused || !onPressSiteInfo}
             onPress={onPressSiteInfo}
-            hitSlop={8}
+            hitSlop={12}
             style={styles.leadingIcon}
             accessibilityRole={
               url && !isFocused && onPressSiteInfo ? 'button' : 'none'
@@ -270,13 +232,13 @@ export const AddressBar: React.FC<AddressBarProps> = ({
             accessibilityLabel={t.siteInfoTitle}
           >
             {isPrivate ? (
-              <Shield size={16} color={theme.accent} />
+              <Shield size={18} color={theme.accent} />
             ) : url && secure ? (
-              <Lock size={15} color={theme.accent} />
+              <Lock size={17} color={theme.textSecondary} />
             ) : url ? (
-              <AlertTriangle size={15} color="#F59E0B" />
+              <AlertTriangle size={17} color={theme.warning} />
             ) : (
-              <Search size={16} color={theme.textSecondary} />
+              <Search size={18} color={theme.textSecondary} />
             )}
           </Pressable>
 
@@ -292,6 +254,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
             onSubmitEditing={handleSubmit}
             placeholder={t.searchOrEnterUrl}
             placeholderTextColor={theme.textSecondary}
+            selectionColor={theme.accent}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
@@ -299,7 +262,7 @@ export const AddressBar: React.FC<AddressBarProps> = ({
             selectTextOnFocus
             style={[
               styles.input,
-              (isCarLayout || isCarLandscape) && styles.inputCar,
+              isWide && styles.inputWide,
               { color: theme.text },
             ]}
             accessibilityLabel={t.searchOrEnterUrl}
@@ -308,171 +271,112 @@ export const AddressBar: React.FC<AddressBarProps> = ({
           {isFocused && inputValue.length > 0 ? (
             <Pressable
               onPress={() => setInputValue('')}
-              hitSlop={8}
-              style={styles.iconButton}
+              hitSlop={12}
+              style={styles.clearButton}
+              accessibilityRole="button"
               accessibilityLabel={t.close}
             >
-              <X size={16} color={theme.textSecondary} />
-            </Pressable>
-          ) : isCarLandscape && url ? (
-            <Pressable
-              onPress={isLoading ? onStopLoading : onReload}
-              hitSlop={8}
-              style={styles.iconButton}
-              accessibilityLabel={t.reload}
-            >
-              {isLoading ? (
-                <X size={18} color={theme.text} />
-              ) : (
-                <RotateCw size={17} color={theme.textSecondary} />
-              )}
+              <X size={18} color={theme.textSecondary} />
             </Pressable>
           ) : null}
         </View>
 
-        {/* Car Landscape Right Cluster: Bookmark · Fullscreen · Tabs · Desktop · Menu */}
+        {!isFocused && url ? (
+          <>
+            {isDesktopMode ? (
+              <IconButton
+                icon={Monitor}
+                label={t.mobileSite}
+                theme={theme}
+                color={theme.accent}
+                onPress={onToggleDesktopMode}
+              />
+            ) : null}
+            <IconButton
+              icon={isLoading ? X : RotateCw}
+              label={isLoading ? t.stopLoading : t.reload}
+              theme={theme}
+              onPress={isLoading ? onStopLoading : onReload}
+            />
+          </>
+        ) : null}
+
         {isCarLandscape ? (
-          <View style={styles.carCluster}>
-            <Pressable
-              onPress={url ? onToggleBookmark : onOpenBookmarks}
-              accessibilityRole="button"
-              accessibilityLabel={
+          <>
+            {url ? (
+              <>
+                <IconButton
+                  icon={isFullscreen ? Minimize2 : Maximize2}
+                  label={
+                    isFullscreen ? t.carFullscreenExit : t.carFullscreenEnter
+                  }
+                  theme={theme}
+                  onPress={() => onToggleFullscreen?.()}
+                />
+                <IconButton
+                  icon={Play}
+                  label={t.carVideoMode}
+                  theme={theme}
+                  onPress={() => onTriggerVideoMode?.()}
+                />
+                <Pressable
+                  onPress={onCycleTextZoom}
+                  onLongPress={onResetTextZoom}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.pageTextZoom} ${pageTextZoom}%`}
+                  style={({ pressed }) => [
+                    styles.zoomButton,
+                    pressed && { backgroundColor: theme.surfaceSecondary },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.zoomText,
+                      isZoomed && styles.zoomPercent,
+                      { color: isZoomed ? theme.accent : theme.text },
+                    ]}
+                  >
+                    {isZoomed ? `${pageTextZoom}%` : t.pageTextZoomButton}
+                  </Text>
+                </Pressable>
+              </>
+            ) : null}
+            <IconButton
+              icon={url && isBookmarked ? StarFilled : Star}
+              label={
                 url
                   ? isBookmarked
                     ? t.removeBookmark
                     : t.addBookmark
                   : t.bookmarks
               }
-              style={carPillStyle(Boolean(url && isBookmarked))}
-            >
-              <Star
-                size={20}
-                color={url && isBookmarked ? theme.accent : theme.text}
-                fill={url && isBookmarked ? theme.accent : 'none'}
-              />
-            </Pressable>
-
-            <Pressable
-              onPress={onToggleFullscreen}
-              disabled={!url}
-              accessibilityRole="button"
-              accessibilityLabel={
-                isFullscreen ? t.carFullscreenExit : t.carFullscreenEnter
-              }
-              style={carPillStyle(isFullscreen, !url)}
-            >
-              {isFullscreen ? (
-                <Minimize2 size={20} color={theme.accent} />
-              ) : (
-                <Maximize2 size={20} color={theme.text} />
-              )}
-            </Pressable>
-
-            <Pressable
-              onPress={onTriggerVideoMode}
-              disabled={!url}
-              accessibilityRole="button"
-              accessibilityLabel={t.carVideoMode}
-              style={carPillStyle(false, !url)}
-            >
-              <Play size={19} color={theme.text} />
-            </Pressable>
-
+              theme={theme}
+              size={23}
+              color={url && isBookmarked ? theme.accent : theme.text}
+              onPress={() => (url ? onToggleBookmark?.() : onOpenBookmarks?.())}
+            />
             <Pressable
               onPress={onOpenTabs}
               accessibilityRole="button"
-              accessibilityLabel={isPrivate ? t.privateTabs : t.normalTabs}
-              style={carPillStyle(isPrivate)}
-            >
-              <View
-                style={[
-                  styles.carTabBadge,
-                  { borderColor: isPrivate ? theme.accent : theme.text },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.carTabBadgeText,
-                    { color: isPrivate ? theme.accent : theme.text },
-                  ]}
-                >
-                  {tabCount > 99 ? '99+' : String(tabCount)}
-                </Text>
-              </View>
-            </Pressable>
-
-            <Pressable
-              onPress={onCycleTextZoom}
-              onLongPress={onResetTextZoom}
-              accessibilityRole="button"
-              accessibilityLabel={`${t.pageTextZoom} ${pageTextZoom}%`}
-              style={carPillStyle(isZoomed)}
-            >
-              <Text
-                style={[
-                  styles.carZoomText,
-                  isZoomed && styles.carZoomTextPercent,
-                  { color: isZoomed ? theme.accent : theme.text },
-                ]}
-              >
-                {isZoomed ? `${pageTextZoom}%` : t.pageTextZoomButton}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={onOpenMenu}
-              accessibilityRole="button"
-              accessibilityLabel={t.menu}
-              style={carPillStyle(false)}
-            >
-              <Menu size={21} color={theme.text} />
-            </Pressable>
-          </View>
-        ) : !isFocused && url ? (
-          /* Standard Portrait Mobile Actions */
-          <View style={styles.actionsRow}>
-            <Pressable
-              onPress={onToggleDesktopMode}
-              accessibilityRole="button"
+              accessibilityLabel={`${isPrivate ? t.privateTabs : t.normalTabs} ${tabCount}`}
               style={({ pressed }) => [
-                styles.actionButton,
-                isCarLayout && styles.actionButtonCar,
-                isDesktopMode && { backgroundColor: theme.accentSoft },
-                pressed &&
-                  !isDesktopMode && { backgroundColor: theme.surfaceSecondary },
-              ]}
-              accessibilityLabel={isDesktopMode ? t.mobileSite : t.desktopSite}
-            >
-              {isDesktopMode ? (
-                <Monitor
-                  size={isCarLayout ? 22 : 18}
-                  color={theme.accent}
-                />
-              ) : (
-                <Smartphone
-                  size={isCarLayout ? 22 : 18}
-                  color={theme.textSecondary}
-                />
-              )}
-            </Pressable>
-
-            <Pressable
-              onPress={isLoading ? onStopLoading : onReload}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.actionButton,
-                isCarLayout && styles.actionButtonCar,
+                styles.zoomButton,
                 pressed && { backgroundColor: theme.surfaceSecondary },
               ]}
-              accessibilityLabel={t.reload}
             >
-              {isLoading ? (
-                <X size={isCarLayout ? 22 : 18} color={theme.text} />
-              ) : (
-                <RotateCw size={isCarLayout ? 22 : 18} color={theme.text} />
-              )}
+              <TabCount
+                count={tabCount}
+                color={isPrivate ? theme.accent : theme.text}
+              />
             </Pressable>
-          </View>
+            <IconButton
+              icon={Menu}
+              label={t.menu}
+              theme={theme}
+              size={24}
+              onPress={() => onOpenMenu?.()}
+            />
+          </>
         ) : null}
       </View>
 
@@ -489,112 +393,52 @@ export const AddressBar: React.FC<AddressBarProps> = ({
   );
 };
 
+const StarFilled: React.FC<{ size?: number; color?: string }> = ({
+  size,
+  color,
+}) => <Star size={size} color={color} fill={color} />;
+
 const styles = StyleSheet.create({
   wrapper: {
     overflow: 'hidden',
-    borderBottomWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
   },
   innerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
-    height: ADDRESS_BAR_HEIGHT - 3,
-    gap: 8,
-  },
-  innerRowCar: {
-    paddingHorizontal: 14,
-    gap: 8,
-  },
-  carCluster: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  carPillButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  carTabBadge: {
-    minWidth: 22,
-    height: 22,
-    paddingHorizontal: 4,
-    borderRadius: 6,
-    borderWidth: 1.8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  carTabBadgeText: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  carZoomText: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  carZoomTextPercent: {
-    fontSize: 11,
-  },
-  inputContainer: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 42,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    borderWidth: 1.5,
-  },
-  inputContainerCar: {
-    height: 46,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-  },
-  inputContainerCarPill: {
-    borderRadius: 23,
-  },
-  leadingIcon: {
-    marginRight: 8,
-  },
-  input: {
-    flex: 1,
-    fontSize: 16,
-    paddingVertical: 0,
-  },
-  inputCar: {
-    fontSize: 17,
-  },
-  iconButton: {
-    padding: 4,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 2,
   },
-  actionButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
+  innerRowTight: { paddingRight: 6 },
+  field: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 2,
+    paddingHorizontal: 14,
+  },
+  fieldWide: {
+    height: 52,
+    borderRadius: 26,
+    paddingHorizontal: 18,
+    marginHorizontal: 4,
+  },
+  leadingIcon: { marginRight: 10 },
+  input: { flex: 1, minWidth: 0, fontSize: 16, paddingVertical: 0 },
+  inputWide: { fontSize: 18 },
+  clearButton: { padding: 4, marginRight: -4 },
+  zoomButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionButtonCar: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-  },
-  progressTrack: {
-    height: 2,
-    width: '100%',
-    backgroundColor: 'transparent',
-  },
-  progressFill: {
-    height: '100%',
-    borderTopRightRadius: 2,
-    borderBottomRightRadius: 2,
-  },
+  zoomText: { fontSize: 18, lineHeight: 27, fontWeight: '600' },
+  zoomPercent: { fontSize: 13, lineHeight: 20 },
+  progressTrack: { height: 3, width: '100%' },
+  progressFill: { height: '100%' },
 });

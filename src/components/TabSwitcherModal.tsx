@@ -10,11 +10,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { Flame, Plus, Shield, X } from 'lucide-react-native';
+import { StatusBar } from 'expo-status-bar';
+import { ArrowLeft, Flame, Layers, Plus, Shield, X } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
+import { PRIVATE_THEME } from '../theme/colors';
 import { Tab, TabMode, ThemePalette } from '../types';
 import { getDisplayHost } from '../utils/urlHelper';
 import { SiteIcon } from './SiteIcon';
+import { Button, EmptyState, IconButton } from './ui';
 
 interface TabSwitcherModalProps {
   visible: boolean;
@@ -37,7 +40,7 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
   activeTabId,
   activeMode,
   isCarLayout = false,
-  theme,
+  theme: activeTheme,
   t,
   onClose,
   onSelectTab,
@@ -54,6 +57,8 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
     if (visible) setSelectedSegment(activeMode);
   }
   const numColumns = isCarLayout ? 3 : 2;
+  // The private list is always violet, whichever mode it was opened from.
+  const theme = selectedSegment === 'private' ? PRIVATE_THEME : activeTheme;
 
   const normalCount = useMemo(
     () => tabs.filter((tab) => !tab.isPrivate).length,
@@ -106,6 +111,7 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
     }
     const isActive = item.id === activeTabId;
     const host = item.url ? getDisplayHost(item.url) : '';
+    const title = item.title || (item.isPrivate ? t.privateTab : t.newTab);
 
     return (
       <Pressable
@@ -115,86 +121,82 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
         }}
         accessibilityRole="button"
         accessibilityState={{ selected: isActive }}
-        accessibilityLabel={item.title || host || t.newTab}
+        accessibilityLabel={title}
         style={({ pressed }) => [
           styles.card,
           {
-            backgroundColor: theme.surface,
-            borderColor: isActive ? theme.accent : theme.border,
-            borderWidth: isActive ? 2 : StyleSheet.hairlineWidth,
-            opacity: pressed ? 0.8 : 1,
-            transform: [{ scale: pressed ? 0.98 : 1 }],
+            backgroundColor: theme.surfaceSecondary,
+            borderColor: isActive ? theme.accent : theme.surfaceSecondary,
           },
+          pressed && styles.pressed,
         ]}
       >
-        <View style={styles.cardHeader}>
-          <View style={styles.cardTitleRow}>
-            <SiteIcon
-              url={item.url}
-              title={item.title}
-              size={18}
-              isPrivate={item.isPrivate}
-              privateAccentColor={theme.accent}
-              privateBackgroundColor={theme.accentSoft}
-              emptyIconColor={theme.textSecondary}
-            />
-            <Text
-              numberOfLines={1}
-              style={[styles.cardTitle, { color: theme.text }]}
-            >
-              {item.title || (item.isPrivate ? t.privateTab : t.newTab)}
-            </Text>
-          </View>
-
-          <Pressable
-            onPress={() => onCloseTab(item.id)}
-            hitSlop={10}
-            style={[
-              styles.closeTabBtn,
-              { backgroundColor: theme.surfaceSecondary },
-            ]}
-            accessibilityLabel={t.close}
-          >
-            <X size={15} color={theme.textSecondary} />
-          </Pressable>
-        </View>
-
-        <View
-          style={[styles.cardPreview, { backgroundColor: theme.surfaceSecondary }]}
-        >
+        <View style={styles.cardTop}>
           <SiteIcon
             url={item.url}
             title={item.title}
-            size={isCarLayout ? 44 : 36}
+            size={isCarLayout ? 44 : 38}
             isPrivate={item.isPrivate}
             privateAccentColor={theme.accent}
             privateBackgroundColor={theme.accentSoft}
             emptyIconColor={theme.textSecondary}
           />
+          <IconButton
+            icon={X}
+            label={`${t.close} ${title}`}
+            theme={theme}
+            size={19}
+            color={theme.textSecondary}
+            onPress={() => onCloseTab(item.id)}
+          />
         </View>
-
-        <View style={styles.cardBody}>
-          {item.isPrivate ? (
-            <View
-              style={[
-                styles.privateBadge,
-                { backgroundColor: theme.accentSoft },
-              ]}
-            >
-              <Shield size={12} color={theme.accent} />
-              <Text style={[styles.privateBadgeText, { color: theme.accent }]}>
-                {t.privateTabs}
-              </Text>
-            </View>
-          ) : null}
-
+        <View>
           <Text
-            numberOfLines={1}
-            style={[styles.cardUrl, { color: theme.textSecondary }]}
+            numberOfLines={2}
+            style={[styles.cardTitle, { color: theme.text }]}
           >
-            {host || t.speedDialTitle}
+            {title}
           </Text>
+          {host ? (
+            <Text
+              numberOfLines={1}
+              style={[styles.cardUrl, { color: theme.textSecondary }]}
+            >
+              {host}
+            </Text>
+          ) : null}
         </View>
+      </Pressable>
+    );
+  };
+
+  const renderSegment = (mode: TabMode, label: string, count: number) => {
+    const selected = selectedSegment === mode;
+    return (
+      <Pressable
+        onPress={() => setSelectedSegment(mode)}
+        accessibilityRole="tab"
+        accessibilityState={{ selected }}
+        style={[
+          styles.segment,
+          { backgroundColor: selected ? theme.accentSoft : theme.surfaceSecondary },
+        ]}
+      >
+        {mode === 'private' ? (
+          <Shield
+            size={17}
+            color={selected ? theme.accent : theme.textSecondary}
+          />
+        ) : null}
+        <Text
+          numberOfLines={1}
+          style={[
+            styles.segmentText,
+            { color: selected ? theme.accent : theme.textSecondary },
+          ]}
+        >
+          {label} {count}
+        </Text>
       </Pressable>
     );
   };
@@ -209,73 +211,24 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
       <SafeAreaView
         style={[styles.container, { backgroundColor: theme.background }]}
       >
-        <View
-          style={[
-            styles.header,
-            { borderBottomColor: theme.border, backgroundColor: theme.surface },
-          ]}
-        >
+        {visible ? <StatusBar style={theme.statusBarStyle} /> : null}
+        <View style={styles.header}>
+          <IconButton
+            icon={ArrowLeft}
+            label={t.close}
+            theme={theme}
+            size={23}
+            onPress={onClose}
+          />
           <View
+            accessibilityRole="tablist"
             style={[
-              styles.segmentedControl,
+              styles.segments,
               { backgroundColor: theme.surfaceSecondary },
             ]}
           >
-            <Pressable
-              onPress={() => setSelectedSegment('normal')}
-              style={[
-                styles.segmentButton,
-                selectedSegment === 'normal' && {
-                  backgroundColor: theme.surface,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.segmentText,
-                  {
-                    color:
-                      selectedSegment === 'normal'
-                        ? theme.text
-                        : theme.textSecondary,
-                  },
-                ]}
-              >
-                {t.normalTabs} ({normalCount})
-              </Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => setSelectedSegment('private')}
-              style={[
-                styles.segmentButton,
-                selectedSegment === 'private' && {
-                  backgroundColor: '#312E81',
-                },
-              ]}
-            >
-              <Shield
-                size={14}
-                color={
-                  selectedSegment === 'private'
-                    ? '#C4B5FD'
-                    : theme.textSecondary
-                }
-              />
-              <Text
-                style={[
-                  styles.segmentText,
-                  {
-                    color:
-                      selectedSegment === 'private'
-                        ? '#F8FAFC'
-                        : theme.textSecondary,
-                  },
-                ]}
-              >
-                {t.privateTabs} ({privateCount})
-              </Text>
-            </Pressable>
+            {renderSegment('normal', t.normalTabs, normalCount)}
+            {renderSegment('private', t.privateTabs, privateCount)}
           </View>
         </View>
 
@@ -288,62 +241,36 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
           contentContainerStyle={styles.gridContent}
           columnWrapperStyle={styles.gridRow}
           ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Shield size={36} color={theme.textSecondary} />
-              <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                {t.noOpenTabs}
-              </Text>
-            </View>
+            <EmptyState
+              icon={selectedSegment === 'private' ? Shield : Layers}
+              text={t.noOpenTabs}
+              theme={theme}
+            />
           }
         />
 
-        <View
-          style={[
-            styles.footer,
-            { backgroundColor: theme.surface, borderTopColor: theme.border },
-          ]}
-        >
-          <Pressable
-            onPress={handleQuickBurnPress}
-            accessibilityRole="button"
-            style={({ pressed }) => [
-              styles.burnButton,
-              { backgroundColor: theme.dangerSoft, opacity: pressed ? 0.7 : 1 },
-            ]}
-          >
-            <Flame size={16} color={theme.danger} />
-            <Text style={[styles.burnText, { color: theme.danger }]}>
-              {t.quickBurn}
-            </Text>
-          </Pressable>
-
-          <Pressable
+        <View style={styles.footer}>
+          {privateCount > 0 ? (
+            <Button
+              label={t.quickBurn}
+              icon={Flame}
+              kind="danger"
+              theme={theme}
+              style={styles.footerButton}
+              onPress={handleQuickBurnPress}
+            />
+          ) : null}
+          <Button
+            label={t.newTab}
+            icon={Plus}
+            kind="primary"
+            theme={theme}
+            style={styles.footerButton}
             onPress={() => {
               onCreateTab(selectedSegment === 'private');
               onClose();
             }}
-            style={({ pressed }) => [
-              styles.newTabButton,
-              {
-                backgroundColor:
-                  selectedSegment === 'private' ? '#8B5CF6' : theme.accent,
-                transform: [{ scale: pressed ? 0.92 : 1 }],
-              },
-            ]}
-            accessibilityLabel={t.newTab}
-          >
-            <Plus size={22} color="#FFFFFF" />
-          </Pressable>
-
-          <Pressable
-            onPress={onClose}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.doneButton, { opacity: pressed ? 0.6 : 1 }]}
-          >
-            <Text style={[styles.doneText, { color: theme.accent }]}>
-              {t.done}
-            </Text>
-          </Pressable>
+          />
         </View>
       </SafeAreaView>
     </Modal>
@@ -351,148 +278,63 @@ export const TabSwitcherModal: React.FC<TabSwitcherModalProps> = ({
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
+  pressed: { opacity: 0.7 },
   header: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  segmentedControl: {
+    height: 64,
     flexDirection: 'row',
-    borderRadius: 12,
-    padding: 3,
-    gap: 4,
+    alignItems: 'center',
+    gap: 6,
+    paddingLeft: 8,
+    paddingRight: 16,
   },
-  segmentButton: {
+  segments: { flex: 1, flexDirection: 'row', borderRadius: 22 },
+  segment: {
     flex: 1,
+    height: 44,
+    borderRadius: 22,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    height: 36,
-    borderRadius: 10,
+    paddingHorizontal: 8,
   },
   segmentText: {
-    fontSize: 15.5,
+    flexShrink: 1,
+    fontSize: 15,
+    lineHeight: 23,
     fontWeight: '600',
   },
-  gridContent: {
-    padding: 14,
-    gap: 12,
-    flexGrow: 1,
-  },
-  gridRow: {
-    gap: 12,
-  },
+  gridContent: { flexGrow: 1, padding: 16, paddingTop: 8, gap: 12 },
+  gridRow: { gap: 12 },
   card: {
     flex: 1,
-    minHeight: 168,
-    borderRadius: 18,
-    padding: 10,
+    minWidth: 0,
+    minHeight: 148,
+    justifyContent: 'space-between',
+    borderRadius: 16,
+    borderWidth: 2,
+    padding: 12,
     gap: 10,
   },
-  cardFiller: {
-    flex: 1,
-  },
-  cardHeader: {
+  // Same box as a card, so the last row keeps the column width.
+  cardFiller: { flex: 1, minWidth: 0, padding: 12, borderWidth: 2, borderColor: 'transparent' },
+  cardTop: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 6,
+    marginTop: -2,
+    marginRight: -6,
   },
-  cardTitleRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  cardTitle: {
-    flex: 1,
-    fontSize: 15.5,
-    fontWeight: '600',
-  },
-  closeTabBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardPreview: {
-    flex: 1,
-    minHeight: 72,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardBody: {
-    gap: 6,
-  },
-  privateBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-  },
-  privateBadgeText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  cardUrl: {
-    fontSize: 13.5,
-    lineHeight: 16,
-  },
-  emptyState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 80,
-    gap: 12,
-  },
-  emptyText: {
-    fontSize: 16,
-    fontWeight: '500',
-  },
+  cardTitle: { fontSize: 16, lineHeight: 24, fontWeight: '500' },
+  cardUrl: { fontSize: 14, lineHeight: 21 },
   footer: {
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 10,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  burnButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    height: 40,
-    borderRadius: 12,
-  },
-  burnText: {
-    fontSize: 14.5,
-    fontWeight: '700',
-  },
-  newTabButton: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  doneButton: {
-    minWidth: 64,
-    height: 40,
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-  },
-  doneText: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
+  footerButton: { flex: 1 },
 });

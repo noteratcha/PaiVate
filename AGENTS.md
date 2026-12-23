@@ -110,8 +110,9 @@ PaiVate/
    - WebView for private tabs MUST keep `incognito={true}`, `cacheEnabled={false}`, `thirdPartyCookiesEnabled={false}`, `sharedCookiesEnabled={false}`, and `domStorageEnabled={false}`.
    - Quick Burn MUST wipe all private tabs, clear WebView cache, increment `privateBurnCounter`, and trigger haptic feedback.
 3. **Design System (60-30-10 Rule):**
-   - **Normal Light/Dark:** Clean neutral backgrounds, elevated surfaces, vibrant green accent `#22C55E`.
-   - **Private Mode:** Deep slate `#0F172A` / `#1E293B` surfaces with violet accent `#8B5CF6`.
+   - **Design C (owner, 2026-12-24):** address pill on top, Home / Tabs / Menu below, plain rows without cards. Colours come only from `src/theme/colors.ts`; shared rows, buttons, sheets and dialogs from `src/components/ui.tsx`. Never hardcode white on the accent, use `theme.onAccent`. A test checks 4.5:1 contrast.
+   - **Normal Light/Dark:** neutral page with one blue accent (`#0F6B8F` light / `#7CC7E6` dark) for selection, switches and the primary button.
+   - **Private Mode:** `#17132A` surfaces with a violet accent `#B7A4FF`; violet is used nowhere else.
    - Preserve scroll auto-hide behavior on `AddressBar`. `BottomToolbar` **hides 3 s after the last touch and returns on any touch** (owner request 2026-12-24, replaces "always visible" of 2026-11-29); it floats over the page so nothing moves. Home shortcuts are only Chrome and Google Maps by default (owner request 2026-12-24).
 4. **Trilingual i18n (Thai Default + English + Simplified Chinese):**
    - Every user-facing string MUST be added to `TranslationStrings` and all three dictionaries (`th`, `en`, and `zh`) in `src/i18n/translations.ts`. Do not hardcode UI labels in components.

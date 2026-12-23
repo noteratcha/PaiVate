@@ -8,11 +8,11 @@ import { House, Menu } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { ThemePalette } from '../types';
 
-export const BOTTOM_TOOLBAR_HEIGHT = 54;
-export const BOTTOM_TOOLBAR_CAR_HEIGHT = 66;
+export const BOTTOM_TOOLBAR_HEIGHT = 68;
+export const BOTTOM_TOOLBAR_CAR_HEIGHT = 80;
 
 interface BottomToolbarProps {
-  /** True while the Speed Dial (video apps) is on screen. */
+  /** True while the home page is on screen. */
   isHome: boolean;
   tabCount: number;
   isPrivate: boolean;
@@ -39,38 +39,67 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
   onOpenTabs,
   onOpenMenu,
 }) => {
-  const toolbarHeight = isCarLayout
+  const height = isCarLayout
     ? BOTTOM_TOOLBAR_CAR_HEIGHT
     : BOTTOM_TOOLBAR_HEIGHT;
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateY: withTiming(visible ? 0 : toolbarHeight, { duration: 220 }) },
+      { translateY: withTiming(visible ? 0 : height, { duration: 220 }) },
     ],
     opacity: withTiming(visible ? 1 : 0, { duration: 180 }),
   }));
 
-  const iconSize = isCarLayout ? 25 : 21;
-  const renderLabel = (text: string, active: boolean) => (
-      <Text
-        numberOfLines={1}
-        style={[
-          styles.label,
-          isCarLayout && styles.labelCar,
-          { color: active ? theme.accent : theme.textSecondary },
-        ]}
-      >
-        {text}
-      </Text>
-    );
+  const iconSize = isCarLayout ? 26 : 23;
 
-  const buttonStyle = (active: boolean) =>
-    ({ pressed }: { pressed: boolean }) => [
-      styles.button,
-      isCarLayout && styles.buttonCar,
-      active && { backgroundColor: theme.accentSoft },
-      pressed && !active && { backgroundColor: theme.surfaceSecondary },
-    ];
+  const renderItem = (
+    label: string,
+    a11yLabel: string,
+    active: boolean,
+    icon: React.ReactNode,
+    onPress: () => void
+  ) => (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={a11yLabel}
+      accessibilityState={{ selected: active }}
+      style={styles.item}
+    >
+      {({ pressed }) => (
+        <>
+          <View
+            // New view per state: Android drops the rounded corners when a
+            // background is added to a view that had none.
+            key={active ? 'active' : pressed ? 'pressed' : 'idle'}
+            style={[
+              styles.pill,
+              isCarLayout && styles.pillCar,
+              {
+                backgroundColor: active
+                  ? theme.accentSoft
+                  : pressed
+                    ? theme.surfaceSecondary
+                    : 'transparent',
+              },
+            ]}
+          >
+            {icon}
+          </View>
+          <Text
+            numberOfLines={1}
+            style={[
+              styles.label,
+              isCarLayout && styles.labelCar,
+              { color: active ? theme.text : theme.textSecondary },
+            ]}
+          >
+            {label}
+          </Text>
+        </>
+      )}
+    </Pressable>
+  );
 
   return (
     <Animated.View
@@ -80,67 +109,49 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
       style={[
         styles.container,
         {
-          height: toolbarHeight,
+          height,
           backgroundColor: theme.surface,
           borderTopColor: theme.border,
         },
         animatedStyle,
       ]}
     >
-      <View style={[styles.row, { height: toolbarHeight }]}>
-        <Pressable
-          onPress={onGoHome}
-          style={buttonStyle(isHome)}
-          accessibilityRole="button"
-          accessibilityLabel={t.toolbarHome}
-          accessibilityState={{ selected: isHome }}
-        >
-          <House size={iconSize} color={isHome ? theme.accent : theme.text} />
-          {renderLabel(t.toolbarHome, isHome)}
-        </Pressable>
-
-        <Pressable
-          onPress={onOpenTabs}
-          style={buttonStyle(false)}
-          accessibilityRole="button"
-          accessibilityLabel={isPrivate ? t.privateTabs : t.normalTabs}
-        >
-          <View
-            style={[
-              styles.tabBadge,
-              isCarLayout && styles.tabBadgeCar,
-              {
-                borderColor: isPrivate ? theme.accent : theme.text,
-                backgroundColor: isPrivate ? theme.accentSoft : 'transparent',
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.tabBadgeText,
-                isCarLayout && styles.tabBadgeTextCar,
-                { color: isPrivate ? theme.accent : theme.text },
-              ]}
-            >
-              {tabCount > 99 ? '99+' : String(tabCount)}
-            </Text>
-          </View>
-          {renderLabel(t.toolbarTabs, false)}
-        </Pressable>
-
-        <Pressable
-          onPress={onOpenMenu}
-          style={buttonStyle(false)}
-          accessibilityRole="button"
-          accessibilityLabel={t.menu}
-        >
-          <Menu size={iconSize} color={theme.text} />
-          {renderLabel(t.menu, false)}
-        </Pressable>
-      </View>
+      {renderItem(
+        t.toolbarHome,
+        t.toolbarHome,
+        isHome,
+        <House size={iconSize} color={isHome ? theme.accent : theme.text} />,
+        onGoHome
+      )}
+      {renderItem(
+        t.toolbarTabs,
+        `${isPrivate ? t.privateTabs : t.normalTabs} ${tabCount}`,
+        false,
+        <TabCount count={tabCount} color={isPrivate ? theme.accent : theme.text} />,
+        onOpenTabs
+      )}
+      {renderItem(
+        t.menu,
+        t.menu,
+        false,
+        <Menu size={iconSize} color={theme.text} />,
+        onOpenMenu
+      )}
     </Animated.View>
   );
 };
+
+/** Outlined square with the number of open tabs. */
+export const TabCount: React.FC<{ count: number; color: string }> = ({
+  count,
+  color,
+}) => (
+  <View style={[styles.count, { borderColor: color }]}>
+    <Text style={[styles.countText, { color }]} allowFontScaling={false}>
+      {count > 99 ? '99+' : String(count)}
+    </Text>
+  </View>
+);
 
 const styles = StyleSheet.create({
   container: {
@@ -148,60 +159,33 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    overflow: 'hidden',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    justifyContent: 'center',
-  },
-  row: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    height: BOTTOM_TOOLBAR_HEIGHT,
-    paddingHorizontal: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  button: {
-    minWidth: 64,
-    height: 46,
-    paddingHorizontal: 10,
+  item: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    borderRadius: 14,
   },
-  buttonCar: {
-    minWidth: 88,
-    height: 58,
+  pill: {
+    width: 60,
+    height: 32,
     borderRadius: 16,
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.1,
-  },
-  labelCar: {
-    fontSize: 14.5,
-  },
-  tabBadge: {
-    minWidth: 22,
-    height: 22,
-    borderRadius: 7,
-    borderWidth: 1.8,
-    paddingHorizontal: 5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabBadgeCar: {
-    minWidth: 30,
-    height: 30,
-    borderRadius: 9,
+  pillCar: { width: 72, height: 38, borderRadius: 19 },
+  label: { fontSize: 13, lineHeight: 20, fontWeight: '500' },
+  labelCar: { fontSize: 15, lineHeight: 23 },
+  count: {
+    minWidth: 24,
+    height: 24,
+    borderRadius: 7,
     borderWidth: 2,
-    paddingHorizontal: 7,
+    paddingHorizontal: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  tabBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  tabBadgeTextCar: {
-    fontSize: 14,
-  },
+  countText: { fontSize: 12, fontWeight: '700' },
 });

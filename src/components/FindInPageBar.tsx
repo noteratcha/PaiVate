@@ -1,6 +1,5 @@
 import React, { ComponentRef, useEffect, useRef } from 'react';
 import {
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -9,6 +8,7 @@ import {
 import { ChevronDown, ChevronUp, Search, X } from 'lucide-react-native';
 import { TranslationStrings } from '../i18n/translations';
 import { ThemePalette } from '../types';
+import { IconButton } from './ui';
 
 interface FindInPageBarProps {
   visible: boolean;
@@ -57,30 +57,27 @@ export const FindInPageBar: React.FC<FindInPageBarProps> = ({
     <View
       style={[
         styles.container,
-        isCarLayout && styles.containerCar,
         {
           backgroundColor: theme.surface,
-          borderBottomColor: theme.border,
         },
       ]}
     >
       <View
         style={[
           styles.inputBox,
-          isCarLayout && styles.inputBoxCar,
           {
             backgroundColor: theme.surfaceSecondary,
-            borderColor: theme.border,
           },
         ]}
       >
-        <Search size={isCarLayout ? 18 : 15} color={theme.textSecondary} />
+        <Search size={18} color={theme.textSecondary} />
         <TextInput
           ref={inputRef}
           value={query}
           onChangeText={onChangeQuery}
           onSubmitEditing={onNext}
           placeholder={t.findInPagePlaceholder}
+          selectionColor={theme.accent}
           placeholderTextColor={theme.textSecondary}
           autoCapitalize="none"
           autoCorrect={false}
@@ -106,46 +103,21 @@ export const FindInPageBar: React.FC<FindInPageBarProps> = ({
         ) : null}
       </View>
 
-      <Pressable
+      <IconButton
+        icon={ChevronUp}
+        label={t.findPrevious}
+        theme={theme}
+        disabled={!hasMatches}
         onPress={onPrevious}
+      />
+      <IconButton
+        icon={ChevronDown}
+        label={t.findNext}
+        theme={theme}
         disabled={!hasMatches}
-        style={({ pressed }) => [
-          styles.iconBtn,
-          isCarLayout && styles.iconBtnCar,
-          { opacity: !hasMatches ? 0.35 : pressed ? 0.7 : 1 },
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel={t.findPrevious}
-      >
-        <ChevronUp size={isCarLayout ? 22 : 18} color={theme.text} />
-      </Pressable>
-
-      <Pressable
         onPress={onNext}
-        disabled={!hasMatches}
-        style={({ pressed }) => [
-          styles.iconBtn,
-          isCarLayout && styles.iconBtnCar,
-          { opacity: !hasMatches ? 0.35 : pressed ? 0.7 : 1 },
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel={t.findNext}
-      >
-        <ChevronDown size={isCarLayout ? 22 : 18} color={theme.text} />
-      </Pressable>
-
-      <Pressable
-        onPress={onClose}
-        style={({ pressed }) => [
-          styles.iconBtn,
-          isCarLayout && styles.iconBtnCar,
-          { opacity: pressed ? 0.7 : 1 },
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel={t.close}
-      >
-        <X size={isCarLayout ? 22 : 18} color={theme.textSecondary} />
-      </Pressable>
+      />
+      <IconButton icon={X} label={t.close} theme={theme} onPress={onClose} />
     </View>
   );
 };
@@ -154,54 +126,26 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    gap: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  containerCar: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    gap: 8,
+    paddingLeft: 12,
+    paddingRight: 6,
+    paddingBottom: 8,
   },
   inputBox: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    height: 36,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    gap: 7,
-  },
-  inputBoxCar: {
     height: 44,
-    borderRadius: 12,
+    borderRadius: 22,
     paddingHorizontal: 14,
+    gap: 8,
+    marginRight: 2,
   },
-  input: {
-    flex: 1,
-    fontSize: 15.5,
-    paddingVertical: 0,
-  },
-  inputCar: {
-    fontSize: 16,
-  },
+  input: { flex: 1, minWidth: 0, fontSize: 16, paddingVertical: 0 },
+  inputCar: { fontSize: 18 },
   counter: {
-    fontSize: 13.5,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '600',
     fontVariant: ['tabular-nums'],
-  },
-  iconBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconBtnCar: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
   },
 });

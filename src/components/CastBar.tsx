@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingLeft: 16,
     paddingRight: 6,
-    minHeight: 56,
+    minHeight: 62,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   texts: {
@@ -83,12 +83,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   device: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 16,
+    lineHeight: 24,
+    fontWeight: '600',
   },
   title: {
-    fontSize: 13,
-    marginTop: 2,
+    fontSize: 14,
+    lineHeight: 21,
   },
   button: {
     width: 44,

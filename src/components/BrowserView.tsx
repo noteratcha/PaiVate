@@ -587,8 +587,8 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
             }}
             style={[styles.retryButton, { backgroundColor: theme.accent }]}
           >
-            <RotateCw size={16} color="#FFFFFF" />
-            <Text style={styles.retryButtonText}>{t.retry}</Text>
+            <RotateCw size={18} color={theme.onAccent} />
+            <Text style={[styles.retryButtonText, { color: theme.onAccent }]}>{t.retry}</Text>
           </Pressable>
         </View>
       );
@@ -682,15 +682,16 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   errorTitle: {
-    fontSize: 19,
-    fontWeight: '700',
+    fontSize: 20,
+    lineHeight: 30,
+    fontWeight: '600',
     marginBottom: 8,
     textAlign: 'center',
   },
   errorDesc: {
-    fontSize: 14,
+    fontSize: 16,
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: 25,
     marginBottom: 24,
   },
   retryButton: {
@@ -698,12 +699,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 22,
-    paddingVertical: 12,
-    borderRadius: 12,
+    minHeight: 48,
+    borderRadius: 24,
   },
   retryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
   },
 });

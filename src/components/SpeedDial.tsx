@@ -3,24 +3,20 @@ import {
   Alert,
   DimensionValue,
   Image,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
 import {
   Clock,
-  Crown,
   Pause,
   Play,
   Plus,
   ShieldCheck,
   SkipForward,
-  X,
 } from 'lucide-react-native';
 import type { MediaCommand, NowPlayingInfo } from '../core/media/nowPlaying';
 import { TranslationStrings } from '../i18n/translations';
@@ -30,6 +26,7 @@ import { partitionSpeedDialSections } from '../utils/appCategories';
 import { formatRemainingQuotaWithPrefix } from '../utils/dailyQuota';
 import { getDisplayHost } from '../utils/urlHelper';
 import { SiteIcon } from './SiteIcon';
+import { Dialog, Field, IconButton } from './ui';
 import LOGO from '../../assets/splash-icon.png';
 
 interface SpeedDialProps {
@@ -49,12 +46,7 @@ interface SpeedDialProps {
   onOpenNowPlaying?: () => void;
 }
 
-/**
- * Home page shortcuts arranged into 2 zones ("ทางลัด" + "วิดีโอและเพลง").
- * In Car Landscape mode, renders large rounded glass-style cards across 5-6
- * columns for effortless in-car tapping while keeping neutral monogram icons
- * for App Store / Google Play IP compliance.
- */
+/** Home page: brand, what is playing, and the shortcuts. */
 export const SpeedDial: React.FC<SpeedDialProps> = ({
   isPrivate,
   isCarLayout = false,
@@ -86,15 +78,14 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
     [speedDial]
   );
 
-  const tileWidthPercent: DimensionValue = useMemo(() => {
-    if (isCarLandscape) {
-      if (width >= 1040) return '16.666%'; // 6 columns on wide car displays
-      if (width >= 740) return '20%'; // 5 columns on medium landscape
-      return '25%'; // 4 columns on compact landscape
-    }
-    if (isCarLayout) return '25%';
-    return '33.333%'; // 3 easy-to-read columns on portrait phones
-  }, [isCarLandscape, isCarLayout, width]);
+  // Three per row on a phone; more on wide screens, never a stretched tile.
+  const tileWidth: DimensionValue = isCarLandscape
+    ? Math.min(190, Math.floor((width - 48) / 5))
+    : isCarLayout
+      ? '25%'
+      : '33.333%';
+  const isWide = isCarLayout || isCarLandscape;
+  const circleSize = isWide ? 88 : 64;
 
   const openAddModal = () => {
     setEditingItem(null);
@@ -132,177 +123,104 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
     setModalVisible(false);
   };
 
-  const renderTile = (item: SpeedDialItem) => {
-    if (isCarLandscape) {
-      const glassCardBg = theme.isDark
-        ? 'rgba(255, 255, 255, 0.11)'
-        : theme.surface;
-      const glassCardBorder = theme.isDark
-        ? 'rgba(255, 255, 255, 0.22)'
-        : 'rgba(15, 23, 42, 0.10)';
-      return (
-        <View key={item.id} style={[styles.carTileSlot, { width: tileWidthPercent }]}>
-          <Pressable
-            onPress={() => onNavigate(item.url)}
-            onLongPress={() => handleLongPress(item)}
-            accessibilityRole="button"
-            accessibilityLabel={item.title}
-            style={({ pressed }) => [
-              styles.carCard,
-              {
-                backgroundColor: glassCardBg,
-                borderColor: glassCardBorder,
-              },
-              !theme.isDark && styles.softShadow,
-              pressed && styles.tilePressed,
-            ]}
-          >
-            <SiteIcon
-              url={item.url}
-              title={item.title}
-              size={58}
-              emptyIconColor={theme.accent}
-            />
-            <Text
-              numberOfLines={1}
-              style={[styles.carCardTitle, { color: theme.text }]}
-            >
-              {item.title}
-            </Text>
-          </Pressable>
-        </View>
-      );
-    }
-
-    return (
-      <Pressable
-        key={item.id}
-        onPress={() => onNavigate(item.url)}
-        onLongPress={() => handleLongPress(item)}
-        accessibilityRole="button"
-        accessibilityLabel={item.title}
-        style={({ pressed }) => [
-          styles.tile,
-          { width: tileWidthPercent },
-          pressed && styles.tilePressed,
+  const renderCircle = (
+    key: string,
+    title: string,
+    icon: React.ReactNode,
+    muted: boolean,
+    onPress: () => void,
+    onLongPress?: () => void
+  ) => (
+    <Pressable
+      key={key}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      style={({ pressed }) => [
+        styles.tile,
+        { width: tileWidth },
+        pressed && styles.tilePressed,
+      ]}
+    >
+      <View
+        style={[
+          styles.circle,
+          {
+            width: circleSize,
+            height: circleSize,
+            borderRadius: circleSize / 2,
+            borderColor: theme.border,
+            backgroundColor: 'transparent',
+          },
         ]}
       >
-        <View
-          style={[
-            styles.tileIconBox,
-            isCarLayout && styles.tileIconBoxCar,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-            !theme.isDark && styles.softShadow,
-          ]}
-        >
-          <SiteIcon
-            url={item.url}
-            title={item.title}
-            size={isCarLayout ? 54 : 52}
-            emptyIconColor={theme.accent}
-          />
-        </View>
-        <Text
-          numberOfLines={1}
-          style={[
-            styles.tileTitle,
-            isCarLayout && styles.tileTitleCar,
-            { color: theme.text },
-          ]}
-        >
-          {item.title}
-        </Text>
-      </Pressable>
-    );
-  };
-
-  const renderAddTile = () => {
-    if (isCarLandscape) {
-      return (
-        <View style={[styles.carTileSlot, { width: tileWidthPercent }]}>
-          <Pressable
-            onPress={openAddModal}
-            accessibilityRole="button"
-            accessibilityLabel={t.addShortcut}
-            style={({ pressed }) => [
-              styles.carCard,
-              styles.carCardAdd,
-              {
-                backgroundColor: theme.surfaceSecondary,
-                borderColor: theme.border,
-              },
-              pressed && styles.tilePressed,
-            ]}
-          >
-            <Plus size={32} color={theme.textSecondary} />
-            <Text
-              numberOfLines={1}
-              style={[styles.carCardTitle, { color: theme.textSecondary }]}
-            >
-              {t.addShortcut}
-            </Text>
-          </Pressable>
-        </View>
-      );
-    }
-
-    return (
-      <Pressable
-        onPress={openAddModal}
-        accessibilityRole="button"
-        accessibilityLabel={t.addShortcut}
-        style={({ pressed }) => [
-          styles.tile,
-          { width: tileWidthPercent },
-          pressed && styles.tilePressed,
+        {icon}
+      </View>
+      <Text
+        numberOfLines={2}
+        style={[
+          styles.tileTitle,
+          isWide && styles.tileTitleWide,
+          { color: muted ? theme.textSecondary : theme.text },
         ]}
       >
-        <View
-          style={[
-            styles.tileIconBox,
-            isCarLayout && styles.tileIconBoxCar,
-            {
-              backgroundColor: theme.surfaceSecondary,
-              borderColor: theme.border,
-              borderStyle: 'dashed',
-            },
-          ]}
-        >
-          <Plus size={isCarLayout ? 28 : 26} color={theme.textSecondary} />
-        </View>
-        <Text
-          numberOfLines={1}
-          style={[
-            styles.tileTitle,
-            isCarLayout && styles.tileTitleCar,
-            { color: theme.textSecondary },
-          ]}
-        >
-          {t.addShortcut}
-        </Text>
-      </Pressable>
+        {title}
+      </Text>
+    </Pressable>
+  );
+
+  const renderTile = (item: SpeedDialItem) =>
+    renderCircle(
+      item.id,
+      item.title,
+      <SiteIcon
+        url={item.url}
+        title={item.title}
+        size={circleSize - 3}
+        round
+        emptyIconColor={theme.accent}
+      />,
+      false,
+      () => onNavigate(item.url),
+      () => handleLongPress(item)
     );
-  };
+
+  const lowQuota = remainingQuotaSeconds <= 300;
+  const gridStyle = [styles.grid, isCarLandscape && styles.gridCentered];
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: theme.background }]}
-      contentContainerStyle={[
-        styles.content,
-        isCarLayout && styles.contentCar,
-        isCarLandscape && styles.contentCarLandscape,
-      ]}
+      contentContainerStyle={[styles.content, isWide && styles.contentWide]}
       keyboardShouldPersistTaps="handled"
     >
-      {/* Keep logo header in portrait; in Car Landscape maximize card space like a car dashboard */}
-      {isCarLandscape ? null : (
-        <View style={styles.brandHeader}>
+      {isPrivate ? (
+        <View style={styles.intro}>
+          <View style={styles.brandRow}>
+            <ShieldCheck size={28} color={theme.accent} />
+            <Text
+              accessibilityRole="header"
+              style={[styles.brandTitle, { color: theme.text }]}
+            >
+              {t.privateModeBannerTitle}
+            </Text>
+          </View>
+          <Text style={[styles.introText, { color: theme.textSecondary }]}>
+            {t.privateModeBannerDesc}
+          </Text>
+        </View>
+      ) : isCarLandscape ? null : (
+        <View style={[styles.intro, styles.brandRow]}>
           <Image
             source={LOGO}
-            style={styles.logoImage}
+            style={styles.logo}
             accessibilityIgnoresInvertColors
           />
-          <Text style={[styles.brandTitle, { color: theme.text }]}>
+          <Text
+            accessibilityRole="header"
+            style={[styles.brandTitle, { color: theme.text }]}
+          >
             {t.appName}
           </Text>
         </View>
@@ -311,82 +229,67 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
       {showQuotaBanner && onOpenPaywall ? (
         <Pressable
           onPress={onOpenPaywall}
+          accessibilityRole="button"
           style={({ pressed }) => [
-            styles.quotaBanner,
+            styles.strip,
             {
-              backgroundColor: theme.surface,
-              borderColor:
-                remainingQuotaSeconds <= 300 ? theme.danger : theme.border,
-              opacity: pressed ? 0.85 : 1,
+              backgroundColor: lowQuota
+                ? theme.dangerSoft
+                : theme.surfaceSecondary,
             },
+            pressed && styles.tilePressed,
           ]}
         >
           <Clock
-            size={16}
-            color={remainingQuotaSeconds <= 300 ? theme.danger : theme.accent}
+            size={20}
+            color={lowQuota ? theme.danger : theme.textSecondary}
           />
-          <Text style={[styles.quotaBannerText, { color: theme.text }]}>
+          <Text style={[styles.stripText, { color: theme.text }]}>
             {t.dailyQuotaLabel}:{' '}
-            <Text
-              style={{
-                fontWeight: '700',
-                color:
-                  remainingQuotaSeconds <= 300 ? theme.danger : theme.accent,
-              }}
-            >
-              {formatRemainingQuotaWithPrefix(
-                t.dailyQuotaRemaining,
-                remainingQuotaSeconds,
-                language
-              )}
-            </Text>
+            {formatRemainingQuotaWithPrefix(
+              t.dailyQuotaRemaining,
+              remainingQuotaSeconds,
+              language
+            )}
           </Text>
-          <View
-            style={[styles.quotaVipPill, { backgroundColor: theme.accentSoft }]}
-          >
-            <Crown size={12} color={theme.accent} />
-            <Text style={[styles.quotaVipText, { color: theme.accent }]}>
-              {t.vipBadge}
-            </Text>
-          </View>
+          <Text style={[styles.stripAction, { color: theme.accent }]}>
+            {t.vipBadge}
+          </Text>
         </Pressable>
       ) : null}
 
       {nowPlaying && onMediaCommand ? (
         <View
-          style={[
-            styles.nowPlayingCard,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-            !theme.isDark && styles.softShadow,
-          ]}
+          style={[styles.strip, { backgroundColor: theme.surfaceSecondary }]}
         >
           <Pressable
             onPress={onOpenNowPlaying}
             accessibilityRole="button"
             accessibilityLabel={`${t.nowPlayingOpenTab}: ${nowPlaying.title}`}
             style={({ pressed }) => [
-              styles.nowPlayingInfo,
-              pressed && { opacity: 0.7 },
+              styles.nowPlaying,
+              pressed && styles.tilePressed,
             ]}
           >
             <SiteIcon
               url={nowPlaying.pageUrl}
               title={nowPlaying.title}
-              size={44}
+              size={40}
               emptyIconColor={theme.accent}
             />
             <View style={styles.nowPlayingText}>
               <Text
                 numberOfLines={1}
-                style={[styles.nowPlayingLabel, { color: theme.accent }]}
-              >
-                {nowPlaying.isPlaying ? t.nowPlayingLabel : t.nowPlayingPaused} · {getDisplayHost(nowPlaying.pageUrl)}
-              </Text>
-              <Text
-                numberOfLines={2}
                 style={[styles.nowPlayingTitle, { color: theme.text }]}
               >
                 {nowPlaying.title || getDisplayHost(nowPlaying.pageUrl)}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={[styles.nowPlayingMeta, { color: theme.textSecondary }]}
+              >
+                {nowPlaying.isPlaying ? t.nowPlayingLabel : t.nowPlayingPaused}{' '}
+                · {getDisplayHost(nowPlaying.pageUrl)}
               </Text>
             </View>
           </Pressable>
@@ -396,429 +299,156 @@ export const SpeedDial: React.FC<SpeedDialProps> = ({
             accessibilityLabel={
               nowPlaying.isPlaying ? t.mediaPause : t.mediaPlay
             }
-            hitSlop={6}
             style={({ pressed }) => [
-              styles.nowPlayingButton,
+              styles.playButton,
               { backgroundColor: theme.accent },
               pressed && styles.tilePressed,
             ]}
           >
             {nowPlaying.isPlaying ? (
-              <Pause size={22} color="#FFFFFF" fill="#FFFFFF" />
+              <Pause size={21} color={theme.onAccent} fill={theme.onAccent} />
             ) : (
-              <Play size={22} color="#FFFFFF" fill="#FFFFFF" />
+              <Play size={21} color={theme.onAccent} fill={theme.onAccent} />
             )}
           </Pressable>
           {nowPlaying.canNext ? (
-            <Pressable
+            <IconButton
+              icon={SkipForward}
+              label={t.mediaNext}
+              theme={theme}
               onPress={() => onMediaCommand('next')}
-              accessibilityRole="button"
-              accessibilityLabel={t.mediaNext}
-              hitSlop={6}
-              style={({ pressed }) => [
-                styles.nowPlayingButton,
-                { backgroundColor: theme.accentSoft },
-                pressed && styles.tilePressed,
-              ]}
-            >
-              <SkipForward size={22} color={theme.accent} />
-            </Pressable>
+            />
           ) : null}
         </View>
       ) : null}
 
-      {isPrivate ? (
-        <View
-          style={[
-            styles.privateCard,
-            { backgroundColor: theme.surface, borderColor: theme.accent },
-          ]}
-        >
-          <ShieldCheck size={22} color={theme.accent} />
-          <View style={styles.privateCardText}>
-            <Text style={[styles.privateTitle, { color: theme.text }]}>
-              {t.privateModeBannerTitle}
-            </Text>
-            <Text style={[styles.privateDesc, { color: theme.textSecondary }]}>
-              {t.privateModeBannerDesc}
-            </Text>
-          </View>
-        </View>
-      ) : null}
-
-      {/* Zone 1: General Shortcuts + Add Shortcut */}
-      {isCarLandscape ? null : (
-        <Text
-          style={[
-            styles.sectionLabel,
-            isCarLayout && styles.sectionLabelCar,
-            { color: theme.text },
-          ]}
-        >
-          {t.speedDialTitle}
-        </Text>
-      )}
-      <View style={[styles.grid, isCarLandscape && styles.gridCarLandscape]}>
+      <View style={gridStyle}>
         {general.map(renderTile)}
-        {renderAddTile()}
+        {renderCircle(
+          'add-shortcut',
+          t.addShortcut,
+          <Plus size={isWide ? 32 : 25} color={theme.textSecondary} />,
+          true,
+          openAddModal
+        )}
       </View>
 
-      {/* Zone 2: Video & Music ("วิดีโอและเพลง") */}
       {media.length > 0 ? (
         <>
           <Text
+            accessibilityRole="header"
             style={[
-              styles.sectionLabel,
-              styles.sectionLabelMedia,
-              (isCarLayout || isCarLandscape) && styles.sectionLabelCar,
+              styles.sectionTitle,
+              isCarLandscape && styles.sectionTitleCentered,
               { color: theme.text },
             ]}
           >
             {t.speedDialMediaTitle}
           </Text>
-          <View style={[styles.grid, isCarLandscape && styles.gridCarLandscape]}>
-            {media.map(renderTile)}
-          </View>
+          <View style={gridStyle}>{media.map(renderTile)}</View>
         </>
       ) : null}
 
-      <Modal
+      <Dialog
         visible={modalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setModalVisible(false)}
+        title={editingItem ? t.editShortcut : t.addShortcut}
+        theme={theme}
+        cancelLabel={t.cancel}
+        confirmLabel={t.save}
+        confirmDisabled={!urlInput.trim()}
+        onCancel={() => setModalVisible(false)}
+        onConfirm={handleSaveShortcut}
       >
-        <View style={styles.modalBackdrop}>
-          <View
-            style={[
-              styles.modalCard,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: theme.text }]}>
-                {editingItem ? t.editShortcut : t.addShortcut}
-              </Text>
-              <Pressable
-                onPress={() => setModalVisible(false)}
-                hitSlop={8}
-                accessibilityLabel={t.close}
-              >
-                <X size={20} color={theme.textSecondary} />
-              </Pressable>
-            </View>
-            <TextInput
-              value={titleInput}
-              onChangeText={setTitleInput}
-              placeholder={t.shortcutTitle}
-              placeholderTextColor={theme.textSecondary}
-              style={[
-                styles.modalInput,
-                { backgroundColor: theme.surfaceSecondary, color: theme.text },
-              ]}
-            />
-            <TextInput
-              value={urlInput}
-              onChangeText={setUrlInput}
-              placeholder={t.shortcutUrl}
-              placeholderTextColor={theme.textSecondary}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              style={[
-                styles.modalInput,
-                { backgroundColor: theme.surfaceSecondary, color: theme.text },
-              ]}
-            />
-            <View style={styles.modalActions}>
-              <Pressable
-                onPress={() => setModalVisible(false)}
-                style={({ pressed }) => [
-                  styles.modalBtn,
-                  {
-                    backgroundColor: theme.surfaceSecondary,
-                    opacity: pressed ? 0.75 : 1,
-                  },
-                ]}
-              >
-                <Text style={[styles.modalBtnText, { color: theme.text }]}>
-                  {t.cancel}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={handleSaveShortcut}
-                disabled={!urlInput.trim()}
-                style={({ pressed }) => [
-                  styles.modalBtn,
-                  {
-                    backgroundColor: theme.accent,
-                    opacity: !urlInput.trim() ? 0.45 : pressed ? 0.8 : 1,
-                  },
-                ]}
-              >
-                <Text style={[styles.modalBtnText, { color: '#FFFFFF' }]}>
-                  {t.save}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        <Field
+          theme={theme}
+          value={titleInput}
+          onChangeText={setTitleInput}
+          placeholder={t.shortcutTitle}
+        />
+        <Field
+          theme={theme}
+          value={urlInput}
+          onChangeText={setUrlInput}
+          placeholder={t.shortcutUrl}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+        />
+      </Dialog>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   content: {
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 28,
-    paddingBottom: 96, // clears the floating bottom toolbar
+    paddingHorizontal: 16,
+    paddingTop: 22,
+    paddingBottom: 104, // clears the floating bottom toolbar
   },
-  contentCar: {
-    maxWidth: 960,
-    paddingHorizontal: 28,
-    paddingTop: 24,
-  },
-  contentCarLandscape: {
-    maxWidth: 1240,
-    paddingHorizontal: 18,
-    paddingTop: 14,
-    paddingBottom: 28,
-  },
-  brandHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    marginBottom: 24,
-  },
-  logoImage: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-  },
+  contentWide: { maxWidth: 1100, paddingHorizontal: 24 },
+  intro: { marginHorizontal: 8, marginBottom: 26 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  logo: { width: 44, height: 44, borderRadius: 11 },
   brandTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-    letterSpacing: -0.4,
+    flexShrink: 1,
+    fontSize: 22,
+    lineHeight: 34,
+    fontWeight: '600',
   },
-  quotaBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 14,
-    borderWidth: 1,
-    marginBottom: 16,
-  },
-  quotaBannerText: {
-    flex: 1,
-    fontSize: 14,
-  },
-  quotaVipPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  quotaVipText: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  nowPlayingCard: {
+  introText: { fontSize: 16, lineHeight: 25, marginTop: 8 },
+  strip: {
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingLeft: 12,
-    paddingRight: 10,
-    paddingVertical: 10,
     borderRadius: 16,
-    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     marginBottom: 16,
   },
-  nowPlayingInfo: {
+  stripText: { flex: 1, fontSize: 15, lineHeight: 23 },
+  stripAction: { fontSize: 15, lineHeight: 23, fontWeight: '600' },
+  nowPlaying: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  nowPlayingText: {
-    flex: 1,
-  },
-  nowPlayingLabel: {
-    fontSize: 12,
-    fontWeight: '800',
-    marginBottom: 2,
-  },
-  nowPlayingTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  nowPlayingButton: {
+  nowPlayingText: { flex: 1, minWidth: 0 },
+  nowPlayingTitle: { fontSize: 16, lineHeight: 24, fontWeight: '500' },
+  nowPlayingMeta: { fontSize: 14, lineHeight: 21 },
+  playButton: {
     width: 48,
     height: 48,
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  privateCard: {
-    flexDirection: 'row',
+  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: 6 },
+  gridCentered: { justifyContent: 'center', paddingTop: 20 },
+  tile: { alignItems: 'center', paddingHorizontal: 4, marginBottom: 20 },
+  tilePressed: { opacity: 0.65 },
+  circle: {
+    overflow: 'hidden',
+    borderWidth: 1.5,
     alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: 16,
-    borderWidth: 1,
-    marginBottom: 18,
+    justifyContent: 'center',
+    marginBottom: 8,
   },
-  privateCardText: {
-    flex: 1,
-  },
-  privateTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 2,
-  },
-  privateDesc: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  sectionLabel: {
+  tileTitle: { fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  tileTitleWide: { fontSize: 18, lineHeight: 27 },
+  sectionTitle: {
     fontSize: 18,
-    fontWeight: '700',
-    marginBottom: 14,
-  },
-  sectionLabelMedia: {
-    marginTop: 14,
-  },
-  sectionLabelCar: {
-    fontSize: 19,
-    marginBottom: 12,
-    marginLeft: 6,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: -6,
-  },
-  gridCarLandscape: {
-    marginHorizontal: -6,
-  },
-  carTileSlot: {
-    padding: 6,
-  },
-  carCard: {
-    width: '100%',
-    aspectRatio: 1.04,
-    borderRadius: 20,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 12,
-    gap: 10,
-  },
-  carCardAdd: {
-    borderStyle: 'dashed',
-  },
-  carCardTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    textAlign: 'center',
-    width: '100%',
-  },
-  tile: {
-    alignItems: 'center',
-    paddingHorizontal: 6,
-    marginBottom: 22,
-  },
-  tilePressed: {
-    opacity: 0.72,
-    transform: [{ scale: 0.96 }],
-  },
-  tileIconBox: {
-    width: 76,
-    height: 76,
-    borderRadius: 22,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  tileIconBoxCar: {
-    width: 82,
-    height: 82,
-    borderRadius: 24,
-  },
-  softShadow: {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  tileTitle: {
-    fontSize: 15,
+    lineHeight: 28,
     fontWeight: '600',
-    textAlign: 'center',
-    width: '100%',
+    marginTop: 12,
+    marginBottom: 10,
+    marginHorizontal: 8,
   },
-  tileTitleCar: {
-    fontSize: 16,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 400,
-    borderRadius: 22,
-    borderWidth: 1,
-    padding: 22,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  modalTitle: {
-    fontSize: 19,
-    fontWeight: '700',
-  },
-  modalInput: {
-    height: 50,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    fontSize: 16,
-    marginBottom: 12,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 8,
-  },
-  modalBtn: {
-    flex: 1,
-    height: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalBtnText: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
+  sectionTitleCentered: { textAlign: 'center' },
 });

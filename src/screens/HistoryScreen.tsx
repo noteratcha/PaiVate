@@ -1,20 +1,27 @@
 import React, { useMemo, useState } from 'react';
 import {
   Alert,
-  FlatList,
   Modal,
   Pressable,
+  SectionList,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Clock, Search, Trash2, X } from 'lucide-react-native';
+import { Clock, Trash2, X } from 'lucide-react-native';
 import { SiteIcon } from '../components/SiteIcon';
+import {
+  EmptyState,
+  Field,
+  IconButton,
+  ScreenHeader,
+  SectionTitle,
+} from '../components/ui';
 import { TranslationStrings } from '../i18n/translations';
 import { useHistoryStore } from '../store/useHistoryStore';
-import { ThemePalette } from '../types';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { AppLanguage, HistoryItem, ThemePalette } from '../types';
 import { getDisplayHost } from '../utils/urlHelper';
 
 interface HistoryScreenProps {
@@ -25,13 +32,62 @@ interface HistoryScreenProps {
   onSelectUrl: (url: string) => void;
 }
 
-function formatVisitTime(timestamp: number): string {
+interface DaySection {
+  key: string;
+  title: string;
+  data: HistoryItem[];
+}
+
+const LOCALES: Record<AppLanguage, string> = {
+  th: 'th-TH',
+  en: 'en-GB',
+  zh: 'zh-CN',
+};
+
+function formatTime(timestamp: number): string {
   const date = new Date(timestamp);
-  const hours = String(date.getHours()).padStart(2, '0');
-  const mins = String(date.getMinutes()).padStart(2, '0');
-  const day = date.getDate();
-  const month = date.getMonth() + 1;
-  return `${day}/${month} ${hours}:${mins}`;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Items arrive newest first, so equal days are always next to each other. */
+function groupByDay(
+  items: readonly HistoryItem[],
+  language: AppLanguage,
+  t: TranslationStrings
+): DaySection[] {
+  const now = new Date();
+  const today = now.toDateString();
+  const yesterday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - 1
+  ).toDateString();
+  const sections: DaySection[] = [];
+  for (const item of items) {
+    const date = new Date(item.visitedAt);
+    const key = date.toDateString();
+    const last = sections[sections.length - 1];
+    if (last?.key === key) {
+      last.data.push(item);
+      continue;
+    }
+    sections.push({
+      key,
+      title:
+        key === today
+          ? t.today
+          : key === yesterday
+            ? t.yesterday
+            : date.toLocaleDateString(LOCALES[language], {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              }),
+      data: [item],
+    });
+  }
+  return sections;
 }
 
 export const HistoryScreen: React.FC<HistoryScreenProps> = ({
@@ -44,18 +100,21 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
   const items = useHistoryStore((s) => s.items);
   const removeHistoryItem = useHistoryStore((s) => s.removeHistoryItem);
   const clearHistory = useHistoryStore((s) => s.clearHistory);
+  const language = useSettingsStore((s) => s.language);
 
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredItems = useMemo(() => {
+  const sections = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter(
-      (item) =>
-        item.title.toLowerCase().includes(q) ||
-        item.url.toLowerCase().includes(q)
-    );
-  }, [items, searchQuery]);
+    const matches = q
+      ? items.filter(
+          (item) =>
+            item.title.toLowerCase().includes(q) ||
+            item.url.toLowerCase().includes(q)
+        )
+      : items;
+    return groupByDay(matches, language, t);
+  }, [items, language, searchQuery, t]);
 
   const handleClearAll = () => {
     Alert.alert(t.clearHistoryConfirmTitle, t.clearHistoryConfirmMessage, [
@@ -78,95 +137,68 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
       <SafeAreaView
         style={[styles.container, { backgroundColor: theme.background }]}
       >
-        <View
-          style={[
-            styles.header,
-            { backgroundColor: theme.surface, borderBottomColor: theme.border },
-          ]}
+        <ScreenHeader
+          title={t.history}
+          closeLabel={t.close}
+          theme={theme}
+          onClose={onClose}
         >
-          <Text style={[styles.headerTitle, { color: theme.text }]}>
-            {t.history}
-          </Text>
-          <View style={styles.headerActions}>
-            {items.length > 0 ? (
-              <Pressable onPress={handleClearAll} style={styles.clearBtn}>
-                <Text style={[styles.clearBtnText, { color: theme.danger }]}>
-                  {t.clearAllHistory}
-                </Text>
-              </Pressable>
-            ) : null}
-            <Pressable
-              onPress={onClose}
-              style={styles.closeBtn}
-              accessibilityLabel={t.close}
-            >
-              <X size={22} color={theme.textSecondary} />
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={styles.searchWrapper}>
-          <View
-            style={[
-              styles.searchBar,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
-          >
-            <Search size={17} color={theme.textSecondary} />
-            <TextInput
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder={t.searchHistory}
-              placeholderTextColor={theme.textSecondary}
-              autoCapitalize="none"
-              autoCorrect={false}
-              style={[styles.searchInput, { color: theme.text }]}
+          {items.length > 0 ? (
+            <IconButton
+              icon={Trash2}
+              label={t.clearAllHistory}
+              theme={theme}
+              color={theme.danger}
+              onPress={handleClearAll}
             />
-            {searchQuery.length > 0 ? (
-              <Pressable onPress={() => setSearchQuery('')} hitSlop={8}>
-                <X size={16} color={theme.textSecondary} />
-              </Pressable>
-            ) : null}
-          </View>
+          ) : null}
+        </ScreenHeader>
+
+        <View style={styles.search}>
+          <Field
+            theme={theme}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder={t.searchHistory}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            clearButtonMode="while-editing"
+            style={styles.searchField}
+          />
         </View>
 
-        <FlatList
-          data={filteredItems}
+        <SectionList
+          sections={sections}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
+          keyboardShouldPersistTaps="handled"
+          stickySectionHeadersEnabled={false}
           ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Clock size={36} color={theme.textSecondary} />
-              <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                {t.emptyHistory}
-              </Text>
-            </View>
+            <EmptyState icon={Clock} text={t.emptyHistory} theme={theme} />
           }
+          renderSectionHeader={({ section }) => (
+            <SectionTitle label={section.title} theme={theme} />
+          )}
           renderItem={({ item }) => (
             <Pressable
               onPress={() => {
                 onSelectUrl(item.url);
                 onClose();
               }}
-              style={[
+              accessibilityRole="button"
+              accessibilityLabel={item.title}
+              style={({ pressed }) => [
                 styles.row,
-                { backgroundColor: theme.surface, borderColor: theme.border },
+                pressed && { backgroundColor: theme.surfaceSecondary },
               ]}
             >
-              <View
-                style={[
-                  styles.faviconBox,
-                  { backgroundColor: theme.surfaceSecondary },
-                ]}
-              >
-                <SiteIcon
-                  url={item.url}
-                  title={item.title}
-                  size={24}
-                  emptyIconColor={theme.textSecondary}
-                />
-              </View>
-
+              <SiteIcon
+                url={item.url}
+                title={item.title}
+                size={34}
+                emptyIconColor={theme.textSecondary}
+              />
               <View style={styles.meta}>
                 <Text
                   numberOfLines={1}
@@ -178,17 +210,17 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
                   numberOfLines={1}
                   style={[styles.subtext, { color: theme.textSecondary }]}
                 >
-                  {getDisplayHost(item.url)} · {formatVisitTime(item.visitedAt)}
+                  {formatTime(item.visitedAt)} · {getDisplayHost(item.url)}
                 </Text>
               </View>
-
-              <Pressable
+              <IconButton
+                icon={X}
+                label={`${t.delete} ${item.title}`}
+                theme={theme}
+                size={18}
+                color={theme.textSecondary}
                 onPress={() => removeHistoryItem(item.id)}
-                style={styles.deleteBtn}
-                accessibilityLabel={t.delete}
-              >
-                <Trash2 size={16} color={theme.textSecondary} />
-              </Pressable>
+              />
             </Pressable>
           )}
         />
@@ -198,108 +230,20 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    height: 56,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  clearBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  clearBtnText: {
-    fontSize: 14.5,
-    fontWeight: '600',
-  },
-  closeBtn: {
-    width: 38,
-    height: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchWrapper: {
-    paddingHorizontal: 14,
-    paddingTop: 12,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 42,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    gap: 8,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 16,
-  },
-  listContent: {
-    padding: 14,
-    gap: 10,
-    flexGrow: 1,
-  },
+  container: { flex: 1 },
+  search: { paddingHorizontal: 16, paddingTop: 4 },
+  searchField: { borderRadius: 25 },
+  listContent: { flexGrow: 1, paddingBottom: 24 },
   row: {
+    minHeight: 62,
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 12,
+    gap: 14,
+    paddingLeft: 20,
+    paddingRight: 8,
+    paddingVertical: 7,
   },
-  faviconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  favicon: {
-    width: 20,
-    height: 20,
-    borderRadius: 4,
-  },
-  meta: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 2,
-  },
-  subtext: {
-    fontSize: 13.5,
-  },
-  deleteBtn: {
-    width: 34,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 80,
-    gap: 12,
-  },
-  emptyText: {
-    fontSize: 16,
-    fontWeight: '500',
-  },
+  meta: { flex: 1, minWidth: 0 },
+  title: { fontSize: 16, lineHeight: 24 },
+  subtext: { fontSize: 14, lineHeight: 21 },
 });

@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,9 +17,16 @@ import {
   Pencil,
   Plus,
   Trash2,
-  X,
 } from 'lucide-react-native';
 import { SiteIcon } from '../components/SiteIcon';
+import {
+  Chip,
+  Dialog,
+  EmptyState,
+  Field,
+  IconButton,
+  ScreenHeader,
+} from '../components/ui';
 import { TranslationStrings } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import { Bookmark, ThemePalette } from '../types';
@@ -129,117 +135,67 @@ export const BookmarksScreen: React.FC<BookmarksScreenProps> = ({
       <SafeAreaView
         style={[styles.container, { backgroundColor: theme.background }]}
       >
-        <View
-          style={[
-            styles.header,
-            { backgroundColor: theme.surface, borderBottomColor: theme.border },
-          ]}
+        <ScreenHeader
+          title={t.bookmarks}
+          closeLabel={t.close}
+          theme={theme}
+          onClose={onClose}
         >
-          <Text style={[styles.headerTitle, { color: theme.text }]}>
-            {t.bookmarks}
-          </Text>
-          <View style={styles.headerActions}>
-            <Pressable
-              onPress={() => setFolderModalVisible(true)}
-              style={styles.iconBtn}
-              accessibilityLabel={t.newFolder}
-            >
-              <FolderPlus size={20} color={theme.accent} />
-            </Pressable>
-            <Pressable
-              onPress={openAddBookmark}
-              style={styles.iconBtn}
-              accessibilityLabel={t.addBookmark}
-            >
-              <Plus size={22} color={theme.accent} />
-            </Pressable>
-            <Pressable
-              onPress={onClose}
-              style={styles.iconBtn}
-              accessibilityLabel={t.close}
-            >
-              <X size={22} color={theme.textSecondary} />
-            </Pressable>
-          </View>
-        </View>
+          <IconButton
+            icon={FolderPlus}
+            label={t.newFolder}
+            theme={theme}
+            onPress={() => setFolderModalVisible(true)}
+          />
+          <IconButton
+            icon={Plus}
+            label={t.addBookmark}
+            theme={theme}
+            size={24}
+            onPress={openAddBookmark}
+          />
+        </ScreenHeader>
 
-        <View
-          style={[
-            styles.folderBar,
-            { borderBottomColor: theme.border, backgroundColor: theme.surface },
-          ]}
-        >
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.folderBarContent}
-          >
-            <Pressable
-              onPress={() => setSelectedFolderId(null)}
-              style={[
-                styles.folderPill,
-                {
-                  backgroundColor:
-                    selectedFolderId === null
-                      ? theme.accent
-                      : theme.surfaceSecondary,
-                },
-              ]}
+        {folders.length > 0 ? (
+          <View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.folderBar}
             >
-              <Text
-                style={[
-                  styles.folderPillText,
-                  {
-                    color: selectedFolderId === null ? '#FFFFFF' : theme.text,
-                  },
-                ]}
-              >
-                {t.allBookmarks}
-              </Text>
-            </Pressable>
-
-            {folders.map((folder) => {
-              const active = selectedFolderId === folder.id;
-              return (
-                <Pressable
+              <Chip
+                label={t.allBookmarks}
+                theme={theme}
+                selected={selectedFolderId === null}
+                onPress={() => setSelectedFolderId(null)}
+              />
+              {folders.map((folder) => (
+                <Chip
                   key={folder.id}
+                  icon={Folder}
+                  label={folder.name}
+                  theme={theme}
+                  selected={selectedFolderId === folder.id}
                   onPress={() => setSelectedFolderId(folder.id)}
-                  onLongPress={() => handleDeleteFolder(folder.id, folder.name)}
-                  style={[
-                    styles.folderPill,
-                    {
-                      backgroundColor: active
-                        ? theme.accent
-                        : theme.surfaceSecondary,
-                    },
-                  ]}
-                >
-                  <Folder size={13} color={active ? '#FFFFFF' : theme.accent} />
-                  <Text
-                    style={[
-                      styles.folderPillText,
-                      { color: active ? '#FFFFFF' : theme.text },
-                    ]}
-                  >
-                    {folder.name}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
+                  onLongPress={() =>
+                    handleDeleteFolder(folder.id, folder.name)
+                  }
+                />
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
 
         <FlatList
           data={filteredBookmarks}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}
           ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <BookmarkIcon size={36} color={theme.textSecondary} />
-              <Text style={[styles.emptyText, { color: theme.textSecondary }]}>
-                {t.emptyBookmarks}
-              </Text>
-            </View>
+            <EmptyState
+              icon={BookmarkIcon}
+              text={t.emptyBookmarks}
+              theme={theme}
+            />
           }
           renderItem={({ item }) => (
             <Pressable
@@ -247,384 +203,143 @@ export const BookmarksScreen: React.FC<BookmarksScreenProps> = ({
                 onSelectUrl(item.url);
                 onClose();
               }}
-              style={[
-                styles.itemRow,
-                {
-                  backgroundColor: theme.surface,
-                  borderColor: theme.border,
-                },
+              accessibilityRole="button"
+              accessibilityLabel={item.title}
+              style={({ pressed }) => [
+                styles.row,
+                pressed && { backgroundColor: theme.surfaceSecondary },
               ]}
             >
-              <View
-                style={[
-                  styles.faviconBox,
-                  { backgroundColor: theme.surfaceSecondary },
-                ]}
-              >
-                <SiteIcon
-                  url={item.url}
-                  title={item.title}
-                  size={26}
-                  emptyIconColor={theme.textSecondary}
-                />
-              </View>
-
-              <View style={styles.itemMeta}>
+              <SiteIcon
+                url={item.url}
+                title={item.title}
+                size={34}
+                emptyIconColor={theme.textSecondary}
+              />
+              <View style={styles.meta}>
                 <Text
                   numberOfLines={1}
-                  style={[styles.itemTitle, { color: theme.text }]}
+                  style={[styles.title, { color: theme.text }]}
                 >
                   {item.title}
                 </Text>
                 <Text
                   numberOfLines={1}
-                  style={[styles.itemUrl, { color: theme.textSecondary }]}
+                  style={[styles.subtext, { color: theme.textSecondary }]}
                 >
                   {getDisplayHost(item.url)}
                 </Text>
               </View>
-
-              <Pressable
-                onPress={() => openEditBookmark(item)}
-                style={styles.rowAction}
-                accessibilityLabel={t.edit}
-              >
-                <Pencil size={16} color={theme.textSecondary} />
-              </Pressable>
-              <Pressable
-                onPress={() => removeBookmark(item.id)}
-                style={styles.rowAction}
-                accessibilityLabel={t.delete}
-              >
-                <Trash2 size={16} color={theme.danger} />
-              </Pressable>
+              <View style={styles.actions}>
+                <IconButton
+                  icon={Pencil}
+                  label={`${t.edit} ${item.title}`}
+                  theme={theme}
+                  size={18}
+                  color={theme.textSecondary}
+                  onPress={() => openEditBookmark(item)}
+                />
+                <IconButton
+                  icon={Trash2}
+                  label={`${t.delete} ${item.title}`}
+                  theme={theme}
+                  size={18}
+                  color={theme.textSecondary}
+                  onPress={() => removeBookmark(item.id)}
+                />
+              </View>
             </Pressable>
           )}
         />
 
-        {/* Bookmark Add / Edit Modal */}
-        <Modal
+        <Dialog
           visible={editorVisible}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setEditorVisible(false)}
+          title={editingBookmark ? t.edit : t.addBookmark}
+          theme={theme}
+          cancelLabel={t.cancel}
+          confirmLabel={t.save}
+          confirmDisabled={!urlInput.trim()}
+          onCancel={() => setEditorVisible(false)}
+          onConfirm={handleSaveBookmark}
         >
-          <View style={styles.dialogBackdrop}>
-            <View
-              style={[
-                styles.dialogCard,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
+          <Field
+            theme={theme}
+            value={titleInput}
+            onChangeText={setTitleInput}
+            placeholder={t.bookmarkTitle}
+          />
+          <Field
+            theme={theme}
+            value={urlInput}
+            onChangeText={setUrlInput}
+            placeholder={t.bookmarkUrl}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+          />
+          {folders.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.folderPicker}
             >
-              <Text style={[styles.dialogTitle, { color: theme.text }]}>
-                {editingBookmark ? t.edit : t.addBookmark}
-              </Text>
-
-              <TextInput
-                value={titleInput}
-                onChangeText={setTitleInput}
-                placeholder={t.bookmarkTitle}
-                placeholderTextColor={theme.textSecondary}
-                style={[
-                  styles.dialogInput,
-                  { backgroundColor: theme.surfaceSecondary, color: theme.text },
-                ]}
+              <Chip
+                label={t.noFolder}
+                theme={theme}
+                selected={folderSelection === null}
+                onPress={() => setFolderSelection(null)}
               />
+              {folders.map((folder) => (
+                <Chip
+                  key={folder.id}
+                  label={folder.name}
+                  theme={theme}
+                  selected={folderSelection === folder.id}
+                  onPress={() => setFolderSelection(folder.id)}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
+        </Dialog>
 
-              <TextInput
-                value={urlInput}
-                onChangeText={setUrlInput}
-                placeholder={t.bookmarkUrl}
-                placeholderTextColor={theme.textSecondary}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="url"
-                style={[
-                  styles.dialogInput,
-                  { backgroundColor: theme.surfaceSecondary, color: theme.text },
-                ]}
-              />
-
-              {folders.length > 0 ? (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.folderPickerRow}
-                >
-                  <Pressable
-                    onPress={() => setFolderSelection(null)}
-                    style={[
-                      styles.folderPill,
-                      {
-                        backgroundColor:
-                          folderSelection === null
-                            ? theme.accent
-                            : theme.surfaceSecondary,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.folderPillText,
-                        {
-                          color:
-                            folderSelection === null ? '#FFFFFF' : theme.text,
-                        },
-                      ]}
-                    >
-                      {t.noFolder}
-                    </Text>
-                  </Pressable>
-                  {folders.map((folder) => {
-                    const selected = folderSelection === folder.id;
-                    return (
-                      <Pressable
-                        key={folder.id}
-                        onPress={() => setFolderSelection(folder.id)}
-                        style={[
-                          styles.folderPill,
-                          {
-                            backgroundColor: selected
-                              ? theme.accent
-                              : theme.surfaceSecondary,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.folderPillText,
-                            { color: selected ? '#FFFFFF' : theme.text },
-                          ]}
-                        >
-                          {folder.name}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              ) : null}
-
-              <View style={styles.dialogActions}>
-                <Pressable
-                  onPress={() => setEditorVisible(false)}
-                  style={[
-                    styles.dialogBtn,
-                    { backgroundColor: theme.surfaceSecondary },
-                  ]}
-                >
-                  <Text style={[styles.dialogBtnText, { color: theme.text }]}>
-                    {t.cancel}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={handleSaveBookmark}
-                  style={[styles.dialogBtn, { backgroundColor: theme.accent }]}
-                >
-                  <Text style={[styles.dialogBtnText, { color: '#FFFFFF' }]}>
-                    {t.save}
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </Modal>
-
-        {/* New Folder Modal */}
-        <Modal
+        <Dialog
           visible={folderModalVisible}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setFolderModalVisible(false)}
+          title={t.newFolder}
+          theme={theme}
+          cancelLabel={t.cancel}
+          confirmLabel={t.add}
+          confirmDisabled={!folderNameInput.trim()}
+          onCancel={() => setFolderModalVisible(false)}
+          onConfirm={handleSaveFolder}
         >
-          <View style={styles.dialogBackdrop}>
-            <View
-              style={[
-                styles.dialogCard,
-                { backgroundColor: theme.surface, borderColor: theme.border },
-              ]}
-            >
-              <Text style={[styles.dialogTitle, { color: theme.text }]}>
-                {t.newFolder}
-              </Text>
-              <TextInput
-                value={folderNameInput}
-                onChangeText={setFolderNameInput}
-                placeholder={t.folderName}
-                placeholderTextColor={theme.textSecondary}
-                style={[
-                  styles.dialogInput,
-                  { backgroundColor: theme.surfaceSecondary, color: theme.text },
-                ]}
-              />
-              <View style={styles.dialogActions}>
-                <Pressable
-                  onPress={() => setFolderModalVisible(false)}
-                  style={[
-                    styles.dialogBtn,
-                    { backgroundColor: theme.surfaceSecondary },
-                  ]}
-                >
-                  <Text style={[styles.dialogBtnText, { color: theme.text }]}>
-                    {t.cancel}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={handleSaveFolder}
-                  style={[styles.dialogBtn, { backgroundColor: theme.accent }]}
-                >
-                  <Text style={[styles.dialogBtnText, { color: '#FFFFFF' }]}>
-                    {t.add}
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </Modal>
+          <Field
+            theme={theme}
+            value={folderNameInput}
+            onChangeText={setFolderNameInput}
+            placeholder={t.folderName}
+          />
+        </Dialog>
       </SafeAreaView>
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  header: {
+  container: { flex: 1 },
+  folderBar: { paddingHorizontal: 16, paddingVertical: 8, gap: 8 },
+  folderPicker: { gap: 8 },
+  listContent: { flexGrow: 1, paddingBottom: 24 },
+  row: {
+    minHeight: 62,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    height: 56,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  folderBar: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  folderBarContent: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: 8,
-  },
-  folderPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
+    gap: 14,
+    paddingLeft: 20,
+    paddingRight: 8,
     paddingVertical: 7,
-    borderRadius: 10,
   },
-  folderPillText: {
-    fontSize: 14.5,
-    fontWeight: '600',
-  },
-  listContent: {
-    padding: 14,
-    gap: 10,
-    flexGrow: 1,
-  },
-  itemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 12,
-  },
-  faviconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  favicon: {
-    width: 22,
-    height: 22,
-    borderRadius: 4,
-  },
-  itemMeta: {
-    flex: 1,
-  },
-  itemTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 2,
-  },
-  itemUrl: {
-    fontSize: 13.5,
-  },
-  rowAction: {
-    width: 34,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 80,
-    gap: 12,
-  },
-  emptyText: {
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  dialogBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  dialogCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 20,
-    gap: 12,
-  },
-  dialogTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  dialogInput: {
-    height: 44,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    fontSize: 16,
-  },
-  folderPickerRow: {
-    gap: 8,
-    paddingVertical: 4,
-  },
-  dialogActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 10,
-    marginTop: 6,
-  },
-  dialogBtn: {
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  dialogBtnText: {
-    fontSize: 15.5,
-    fontWeight: '600',
-  },
+  meta: { flex: 1, minWidth: 0 },
+  title: { fontSize: 16, lineHeight: 24 },
+  subtext: { fontSize: 14, lineHeight: 21 },
+  actions: { flexDirection: 'row' },
 });

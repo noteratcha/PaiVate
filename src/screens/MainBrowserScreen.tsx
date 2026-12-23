@@ -600,7 +600,6 @@ export const MainBrowserScreen: React.FC = () => {
         }}
         onGoBack={handleGoBack}
         onGoHome={handleGoHome}
-        onOpenHistory={() => setHistoryVisible(true)}
         onOpenBookmarks={() => setBookmarksVisible(true)}
         onToggleBookmark={handleToggleBookmark}
         onToggleFullscreen={() => {
@@ -669,7 +668,7 @@ export const MainBrowserScreen: React.FC = () => {
         <View
           style={[
             styles.warningBanner,
-            { backgroundColor: theme.dangerSoft, borderBottomColor: theme.danger },
+            { backgroundColor: theme.dangerSoft },
           ]}
         >
           <Pressable
@@ -823,7 +822,6 @@ export const MainBrowserScreen: React.FC = () => {
           setBarsVisible(true);
           setFindVisible(true);
         }}
-        onReload={() => getActiveBrowser()?.reload()}
         onCast={
           isCastSupported
             ? () =>
@@ -934,7 +932,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 10,
   },
   warningBannerMain: {
@@ -945,8 +942,9 @@ const styles = StyleSheet.create({
   },
   warningBannerText: {
     flex: 1,
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 15,
+    lineHeight: 23,
+    fontWeight: '500',
   },
   exitFullscreenPill: {
     position: 'absolute',
@@ -959,12 +957,11 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 999,
     backgroundColor: 'rgba(15, 23, 42, 0.76)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
   },
   exitFullscreenText: {
     color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 15,
+    lineHeight: 23,
+    fontWeight: '600',
   },
 });

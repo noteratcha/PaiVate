@@ -55,11 +55,18 @@ import {
 } from '../src/utils/mapsHelper.ts';
 import {
   isOwnerKey,
+  isOwnerKeyCheckUrl,
   normalizeOwnerKey,
+  parseOwnerKeyReply,
   OWNER_KEY_ENABLED,
   OWNER_KEY_SHA256,
   sha256Hex,
 } from '../src/utils/ownerKey.ts';
+import {
+  DARK_NORMAL_THEME,
+  LIGHT_NORMAL_THEME,
+  PRIVATE_THEME,
+} from '../src/theme/colors.ts';
 import {
   canUseFeature,
   entitlementFromStore,
@@ -1178,6 +1185,33 @@ describe('cast to TV: finding the video on a page', async () => {
   });
 });
 
+describe('Theme contrast', () => {
+  const lum = (hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a, b) => {
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  it('text stays readable (4.5:1) in every theme', () => {
+    for (const theme of [LIGHT_NORMAL_THEME, DARK_NORMAL_THEME, PRIVATE_THEME]) {
+      const pairs = [
+        ['onAccent', 'accent'], ['accent', 'accentSoft'], ['danger', 'dangerSoft'],
+        ...['background', 'surface', 'surfaceSecondary'].flatMap((bg) =>
+          ['text', 'textSecondary', 'accent', 'danger', 'warning'].map((fg) => [fg, bg])),
+      ];
+      for (const [fg, bg] of pairs) {
+        const value = ratio(theme[fg], theme[bg]);
+        assert.ok(value >= 4.5, `${fg} on ${bg} = ${value.toFixed(2)} (dark ${theme.isDark}, private ${theme.isPrivate})`);
+      }
+    }
+  });
+});
+
 describe('Owner key', () => {
   it('sha256Hex matches Node crypto for all padding lengths', () => {
     for (const n of [0, 1, 20, 55, 56, 63, 64, 65, 130]) {
@@ -1195,6 +1229,19 @@ describe('Owner key', () => {
     assert.equal(isOwnerKey('', hash), false);
     assert.equal(normalizeOwnerKey('o-i l'), '011');
     assert.match(OWNER_KEY_SHA256, /^[0-9a-f]{64}$/);
+  });
+
+  it('sheet check: only an explicit ok unlocks, only over HTTPS to Apps Script', () => {
+    assert.equal(parseOwnerKeyReply('{"result":"ok"}'), 'ok');
+    assert.equal(parseOwnerKeyReply('{"result":"wrong"}'), 'wrong');
+    for (const body of ['{"result":"busy"}', '{"result":true}', 'ok', 'null', '', '<html>ok</html>']) {
+      assert.equal(parseOwnerKeyReply(body), 'unavailable');
+    }
+    assert.equal(isOwnerKeyCheckUrl('https://script.google.com/macros/s/AKfy-c_b1/exec'), true);
+    assert.equal(isOwnerKeyCheckUrl('https://script.google.com/a/macros/example.com/s/AKfy/exec'), true);
+    assert.equal(isOwnerKeyCheckUrl('http://script.google.com/macros/s/AKfy/exec'), false);
+    assert.equal(isOwnerKeyCheckUrl('https://example.com/macros/s/AKfy/exec'), false);
+    assert.equal(isOwnerKeyCheckUrl(''), false);
   });
 
   it('owner unlock never expires, but only in builds that opt in', () => {

@@ -1,59 +1,62 @@
-import { ThemeMode, ThemePalette } from '../types';
+import type { ThemeMode, ThemePalette } from '../types';
 
+/**
+ * Design C (owner, 2026-12-24): neutral page, one blue accent used only for
+ * the current selection, switches and primary buttons. Private mode is the
+ * only violet surface in the app, so it cannot be mistaken for normal mode.
+ * Text pairs keep at least 4.5:1 contrast.
+ */
 export const LIGHT_NORMAL_THEME: ThemePalette = {
   isDark: false,
   isPrivate: false,
-  // 60% clean neutral background
-  background: '#F8FAFC',
-  // 30% elevated white/slate surfaces
+  background: '#FFFFFF',
   surface: '#FFFFFF',
-  surfaceSecondary: '#F1F5F9',
-  // 10% vibrant green accent
-  accent: '#22C55E',
-  accentSoft: 'rgba(34, 197, 94, 0.14)',
-  text: '#0F172A',
-  textSecondary: '#64748B',
-  border: '#E2E8F0',
-  danger: '#EF4444',
-  dangerSoft: 'rgba(239, 68, 68, 0.12)',
+  surfaceSecondary: '#F0F3F7',
+  accent: '#0F6B8F',
+  accentSoft: '#D3EAF4',
+  onAccent: '#FFFFFF',
+  text: '#171C22',
+  textSecondary: '#58636F',
+  border: '#DFE5EB',
+  danger: '#B92B2B',
+  dangerSoft: '#FBE4E3',
+  warning: '#9A5B00',
   statusBarStyle: 'dark',
 };
 
 export const DARK_NORMAL_THEME: ThemePalette = {
   isDark: true,
   isPrivate: false,
-  // 60% deep obsidian background
-  background: '#09090B',
-  // 30% dark zinc surfaces
-  surface: '#18181B',
-  surfaceSecondary: '#27272A',
-  // 10% vibrant green accent
-  accent: '#22C55E',
-  accentSoft: 'rgba(34, 197, 94, 0.18)',
-  text: '#F8FAFC',
-  textSecondary: '#A1A1AA',
-  border: '#27272A',
-  danger: '#F87171',
-  dangerSoft: 'rgba(248, 113, 113, 0.16)',
+  background: '#0F1317',
+  surface: '#171D23',
+  surfaceSecondary: '#252D35',
+  accent: '#7CC7E6',
+  accentSoft: '#1D3F4E',
+  onAccent: '#06283A',
+  text: '#EEF2F5',
+  textSecondary: '#A9B4BE',
+  border: '#2F3942',
+  danger: '#FF9A93',
+  dangerSoft: '#4A2523',
+  warning: '#F2B95C',
   statusBarStyle: 'light',
 };
 
 export const PRIVATE_THEME: ThemePalette = {
   isDark: true,
   isPrivate: true,
-  // 60% deep slate background
-  background: '#0F172A',
-  // 30% slate-indigo surfaces
-  surface: '#1E293B',
-  surfaceSecondary: '#312E81',
-  // 10% violet accent
-  accent: '#8B5CF6',
-  accentSoft: 'rgba(139, 92, 246, 0.22)',
-  text: '#F8FAFC',
-  textSecondary: '#CBD5E1',
-  border: '#334155',
-  danger: '#FB7185',
-  dangerSoft: 'rgba(251, 113, 133, 0.18)',
+  background: '#17132A',
+  surface: '#1F1A36',
+  surfaceSecondary: '#2C2549',
+  accent: '#B7A4FF',
+  accentSoft: '#3E3468',
+  onAccent: '#1B1340',
+  text: '#F3F0FF',
+  textSecondary: '#B9B1D9',
+  border: '#3F3664',
+  danger: '#FF9CA8',
+  dangerSoft: '#4F2540',
+  warning: '#F2B95C',
   statusBarStyle: 'light',
 };
 

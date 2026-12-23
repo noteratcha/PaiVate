@@ -9,7 +9,14 @@ import {
   VipEntitlement,
   VipPlanCatalogItem,
 } from '../utils/premium';
-import { isOwnerKey, OWNER_KEY_ENABLED } from '../utils/ownerKey';
+import {
+  isOwnerKey,
+  isOwnerKeyCheckUrl,
+  OWNER_KEY_CHECK_URL,
+  OWNER_KEY_ENABLED,
+  OwnerKeyResult,
+  parseOwnerKeyReply,
+} from '../utils/ownerKey';
 import { fetchServerClockMs } from '../utils/secureStorageAdapter';
 import {
   fetchStoreEntitlement,
@@ -33,17 +40,48 @@ export function getVipCatalog(): readonly VipPlanCatalogItem[] {
   return VIP_PLAN_CATALOG;
 }
 
-/** Unlocks unlimited use with the owner key. Returns false for a wrong key. */
-export function unlockWithOwnerKey(input: string): boolean {
-  if (!OWNER_KEY_ENABLED || !isOwnerKey(input)) return false;
-  useSubscriptionStore.getState().applyEntitlement({
-    plan: 'lifetime',
-    status: 'active',
-    source: 'owner',
-    expiresAt: null,
-    lastVerifiedAt: Date.now(),
-  });
-  return true;
+const OWNER_KEY_TIMEOUT_MS = 15000;
+
+/** Asks the owner's sheet over HTTPS. The key is not stored or logged. */
+async function checkOwnerKeyOnline(key: string): Promise<OwnerKeyResult> {
+  if (!isOwnerKeyCheckUrl(OWNER_KEY_CHECK_URL)) return 'wrong';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), OWNER_KEY_TIMEOUT_MS);
+  try {
+    const response = await fetch(OWNER_KEY_CHECK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ key }),
+      credentials: 'omit',
+      signal: controller.signal,
+    });
+    return response.ok
+      ? parseOwnerKeyReply(await response.text())
+      : 'unavailable';
+  } catch {
+    return 'unavailable';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Unlocks unlimited use with the owner key (spare key first, then the sheet). */
+export async function unlockWithOwnerKey(
+  input: string
+): Promise<OwnerKeyResult> {
+  const key = input.trim();
+  if (!OWNER_KEY_ENABLED || !key) return 'wrong';
+  const result = isOwnerKey(key) ? 'ok' : await checkOwnerKeyOnline(key);
+  if (result === 'ok') {
+    useSubscriptionStore.getState().applyEntitlement({
+      plan: 'lifetime',
+      status: 'active',
+      source: 'owner',
+      expiresAt: null,
+      lastVerifiedAt: Date.now(),
+    });
+  }
+  return result;
 }
 
 function isOwnerUnlocked(): boolean {

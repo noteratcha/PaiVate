@@ -16,7 +16,6 @@ import {
   AlertTriangle,
   Check,
   Clock,
-  Crown,
   RotateCcw,
   Settings,
   X,
@@ -37,6 +36,7 @@ import {
 import APP_LOGO from '../../assets/splash-icon.png';
 import { getVipPlanColors } from '../theme/vipPlanColors';
 import { PaidVipPlan, VipPlanCatalogItem } from '../utils/premium';
+import { IconButton } from './ui';
 
 interface PaywallModalProps {
   visible: boolean;
@@ -180,56 +180,33 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: theme.background }]}
       >
-        {/* Top bar */}
-        <View
-          style={[
-            styles.header,
-            { backgroundColor: theme.surface, borderBottomColor: theme.border },
-          ]}
-        >
-          <View style={styles.headerBrand}>
-            <View
-              style={[styles.crownBadge, { backgroundColor: theme.accentSoft }]}
-            >
-              <Crown size={18} color={theme.accent} />
-            </View>
-            <Text style={[styles.headerTitle, { color: theme.text }]}>
-              {t.appName} {t.vipBadge}
-            </Text>
-          </View>
-
-          <View style={styles.headerActions}>
-            {isQuotaLocked ? (
-              <Pressable
-                onPress={onOpenSettings}
-                style={[
-                  styles.settingsChip,
-                  {
-                    backgroundColor: theme.surfaceSecondary,
-                    borderColor: theme.border,
-                  },
-                ]}
-                accessibilityLabel={t.vipOpenSettings}
-              >
-                <Settings size={15} color={theme.text} />
-                <Text style={[styles.settingsChipText, { color: theme.text }]}>
-                  {t.vipOpenSettings}
-                </Text>
-              </Pressable>
-            ) : (
-              <Pressable
-                onPress={onClose}
-                hitSlop={10}
-                accessibilityLabel={t.close}
-                style={[
-                  styles.closeBtn,
-                  { backgroundColor: theme.surfaceSecondary },
-                ]}
-              >
-                <X size={20} color={theme.textSecondary} />
-              </Pressable>
-            )}
-          </View>
+        <View style={styles.header}>
+          {isQuotaLocked ? (
+            <View style={styles.headerInset} />
+          ) : (
+            <IconButton
+              icon={X}
+              label={t.close}
+              theme={theme}
+              size={23}
+              onPress={onClose}
+            />
+          )}
+          <Text
+            numberOfLines={1}
+            accessibilityRole="header"
+            style={[styles.headerTitle, { color: theme.text }]}
+          >
+            {t.appName} {t.vipBadge}
+          </Text>
+          {isQuotaLocked ? (
+            <IconButton
+              icon={Settings}
+              label={t.vipOpenSettings}
+              theme={theme}
+              onPress={onOpenSettings}
+            />
+          ) : null}
         </View>
 
         <ScrollView
@@ -246,8 +223,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               style={[
                 styles.lockCard,
                 {
-                  backgroundColor: theme.dangerSoft,
-                  borderColor: theme.danger,
+                  backgroundColor: theme.surfaceSecondary,
                 },
               ]}
             >
@@ -274,7 +250,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 >
                   {t.dailyQuotaResetCountdown}
                 </Text>
-                <Text style={[styles.countdownValue, { color: theme.accent }]}>
+                <Text style={[styles.countdownValue, { color: theme.text }]}>
                   {countdownText}
                 </Text>
               </View>
@@ -307,21 +283,11 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
           {/* Benefits */}
           <View
-            style={[
-              styles.benefitsCard,
-              { backgroundColor: theme.surface, borderColor: theme.border },
-            ]}
+            style={styles.benefits}
           >
             {benefits.map((line) => (
               <View key={line} style={styles.benefitRow}>
-                <View
-                  style={[
-                    styles.checkCircle,
-                    { backgroundColor: theme.accentSoft },
-                  ]}
-                >
-                  <Check size={14} color={theme.accent} strokeWidth={3} />
-                </View>
+                <Check size={22} color={theme.accent} strokeWidth={2.5} />
                 <Text style={[styles.benefitText, { color: theme.text }]}>
                   {line}
                 </Text>
@@ -329,7 +295,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
             ))}
           </View>
 
-          {/* 4-Tier Plan Grid (2x2) */}
+          {/* Plans */}
           <View style={styles.planGrid}>
             {catalog.map((item) => {
               const selected = item.plan === selectedPlan;
@@ -349,8 +315,8 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                     catalog.length === 1 && styles.planCardSingle,
                     {
                       backgroundColor: selected ? tone.soft : theme.surface,
-                      borderColor: selected ? tone.solid : tone.faint,
-                      borderWidth: selected ? 2 : 1,
+                      borderColor: selected ? tone.solid : theme.border,
+                      borderWidth: 2,
                     },
                   ]}
                 >
@@ -456,7 +422,6 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
                 styles.ctaButton,
                 {
                   backgroundColor: selectedColors.solid,
-                  shadowColor: selectedColors.solid,
                   opacity: pressed || isSyncing ? 0.85 : 1,
                 },
               ]}
@@ -500,51 +465,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    height: 56,
-    paddingHorizontal: 16,
+    height: 60,
+    paddingHorizontal: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 4,
   },
-  headerBrand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  crownBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  headerInset: { width: 8 },
   headerTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  closeBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  settingsChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  settingsChipText: {
-    fontSize: 14.5,
+    flex: 1,
+    fontSize: 21,
+    lineHeight: 32,
     fontWeight: '600',
   },
   scrollContent: {
@@ -558,8 +489,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   lockCard: {
-    borderRadius: 18,
-    borderWidth: 1.5,
+    borderRadius: 16,
     padding: 16,
     gap: 10,
   },
@@ -571,11 +501,11 @@ const styles = StyleSheet.create({
   lockTitle: {
     flex: 1,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   lockDesc: {
-    fontSize: 14.5,
-    lineHeight: 19,
+    fontSize: 16,
+    lineHeight: 25,
   },
   countdownPill: {
     borderRadius: 12,
@@ -586,12 +516,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   countdownLabel: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '600',
   },
   countdownValue: {
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
   tamperRow: {
@@ -601,7 +531,7 @@ const styles = StyleSheet.create({
   },
   tamperText: {
     flex: 1,
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '600',
   },
   hero: {
@@ -617,38 +547,25 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     fontSize: 22,
-    fontWeight: '800',
+    lineHeight: 34,
+    fontWeight: '600',
     textAlign: 'center',
   },
   heroSubtitle: {
     fontSize: 16,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 25,
   },
-  benefitsCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    gap: 14,
-  },
+  benefits: { gap: 12, paddingHorizontal: 4, paddingVertical: 8 },
   benefitRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
-  checkCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   benefitText: {
     flex: 1,
     fontSize: 16,
-    fontWeight: '600',
-    lineHeight: 21,
+    lineHeight: 25,
   },
   planGrid: {
     flexDirection: 'row',
@@ -677,44 +594,41 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   planBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
+    fontSize: 13,
+    lineHeight: 20,
+    fontWeight: '600',
   },
   planBadgeSpacer: {
-    height: 22,
+    height: 30,
   },
   planName: {
-    fontSize: 15.5,
+    fontSize: 16,
     fontWeight: '700',
   },
   planPrice: {
     fontSize: 24,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.5,
   },
   planPeriod: {
-    fontSize: 13.5,
+    fontSize: 14,
     fontWeight: '500',
   },
   planHint: {
-    fontSize: 12.5,
+    fontSize: 14,
     fontWeight: '700',
     marginTop: 2,
   },
   ctaButton: {
-    height: 52,
-    borderRadius: 16,
+    height: 54,
+    borderRadius: 27,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOpacity: 0.28,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
   },
   ctaText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   stickyFooter: {
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -744,7 +658,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   restoreText: {
-    fontSize: 15.5,
+    fontSize: 16,
     fontWeight: '700',
   },
   legalLinksRow: {
@@ -753,16 +667,16 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   legalLink: {
-    fontSize: 13.5,
+    fontSize: 14,
     textDecorationLine: 'underline',
   },
   legalDot: {
-    fontSize: 13.5,
+    fontSize: 14,
   },
   legalNotice: {
-    fontSize: 11.5,
+    fontSize: 13,
     textAlign: 'center',
-    lineHeight: 15,
+    lineHeight: 20,
     paddingHorizontal: 4,
     paddingTop: 6,
   },

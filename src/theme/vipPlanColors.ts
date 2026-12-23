@@ -35,7 +35,7 @@ const PLAN_TONES: Record<PaidVipPlan, PlanTone> = {
     textDark: '#38BDF8',
   },
   monthly: {
-    solid: '#8B5CF6',
+    solid: '#7C3AED',
     onSolid: '#FFFFFF',
     rgb: '139, 92, 246',
     textLight: '#6D28D9',

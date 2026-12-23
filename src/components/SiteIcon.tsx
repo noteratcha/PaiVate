@@ -8,6 +8,8 @@ interface SiteIconProps {
   url: string;
   title?: string;
   size?: number;
+  /** Circle instead of a rounded square. */
+  round?: boolean;
   isPrivate?: boolean;
   privateAccentColor?: string;
   privateBackgroundColor?: string;
@@ -23,12 +25,13 @@ export const SiteIcon: React.FC<SiteIconProps> = ({
   url,
   title,
   size = 24,
+  round = false,
   isPrivate = false,
   privateAccentColor = '#8B5CF6',
   privateBackgroundColor = 'rgba(139, 92, 246, 0.18)',
   emptyIconColor = '#64748B',
 }) => {
-  const radius = Math.max(4, Math.round(size * 0.24));
+  const radius = round ? size / 2 : Math.max(4, Math.round(size * 0.24));
 
   if (isPrivate) {
     return (

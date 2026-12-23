@@ -82,10 +82,13 @@ export interface ThemePalette {
   surfaceSecondary: string;
   accent: string;
   accentSoft: string;
+  /** Text / icon colour on top of `accent`. */
+  onAccent: string;
   text: string;
   textSecondary: string;
   border: string;
   danger: string;
   dangerSoft: string;
+  warning: string;
   statusBarStyle: 'light' | 'dark';
 }
