@@ -102,37 +102,9 @@ function ensureOptionalFeatures(manifest) {
   }
 }
 
-function ensureDistractionOptimizedMeta(mainActivity, isStoreBuild) {
-  const list = Array.isArray(mainActivity['meta-data'])
-    ? mainActivity['meta-data']
-    : [];
-
-  const filtered = list.filter(
-    (item) => item?.$?.['android:name'] !== 'distractionOptimized'
-  );
-
-  if (!isStoreBuild) {
-    filtered.push({
-      $: {
-        'android:name': 'distractionOptimized',
-        'android:value': 'true',
-      },
-    });
-  }
-
-  if (filtered.length > 0) {
-    mainActivity['meta-data'] = filtered;
-  } else {
-    delete mainActivity['meta-data'];
-  }
-}
-
-function applyAndroidCompatibility(manifest, options = {}) {
-  const isStoreBuild =
-    typeof options.isStoreBuild === 'boolean'
-      ? options.isStoreBuild
-      : process.env.EXPO_PUBLIC_PAIVATE_STORE_BUILD === '1';
-
+// Never declare `distractionOptimized`: PaiVate plays video, so it must not tell
+// the car it is safe to use while driving (removed by owner decision 2026-12-23).
+function applyAndroidCompatibility(manifest) {
   ensureQueryIntents(manifest);
   ensureOptionalFeatures(manifest);
 
@@ -174,7 +146,6 @@ function applyAndroidCompatibility(manifest, options = {}) {
         }
       }
       mainActivity.$['android:configChanges'] = existingChanges.join('|');
-      ensureDistractionOptimizedMeta(mainActivity, isStoreBuild);
     }
   }
 

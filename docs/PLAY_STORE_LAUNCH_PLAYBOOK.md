@@ -79,7 +79,7 @@
 - **สิทธิ์ Android (`AndroidManifest.xml`):**
   - ต้องมี `com.android.vending.BILLING` (มาพร้อม `react-native-purchases`)
   - ตัดสิทธิ์ที่ไม่จำเป็นออกทั้งหมด (เช่น Location ถ้าไม่ได้ใช้)
-  - ตัดค่าเฉพาะ Sideload ออก (เช่น `distractionOptimized="true"` สำหรับจอรถ ให้ใส่เฉพาะ `.apk` Sideload โดยใช้ตัวแปร `EXPO_PUBLIC_PAIVATE_STORE_BUILD=1` แยกตอน build `.aab`)
+  - ตัดค่าเฉพาะ Sideload ออก (ใช้ตัวแปร `EXPO_PUBLIC_PAIVATE_STORE_BUILD=1` แยกตอน build `.aab`) · แอปที่เล่นวิดีโอห้ามใส่ `distractionOptimized` ใน build ใดเลย
 - **ตรวจสอบไฟล์ `.aab` ก่อนอัปโหลดเสมอ:**
   - มีลายเซ็น `META-INF/*.RSA` (ไม่ใช่ debug keystore)
   - มี `BILLING` permission

@@ -14,7 +14,7 @@
    - ไอคอนแอปใหม่ **PV รถยนต์ EV (Concept A)** ครบทั้ง iOS / Android / Splash / Favicon / หน้าเว็บ
    - ไอคอนเวกเตอร์อ้างอิงของจริง 19 เว็บ (ทำงาน 100% Offline) + ภาษาเริ่มต้นอังกฤษ (`en` · สลับ `th` / `zh` ได้)
    - ฟีเจอร์ป้องกันหน้าจอดับ (`Keep Screen Awake` เปิดเป็นค่าเริ่มต้น)
-   - เล่นวิดีโอต่อเนื่องบนจอรถ (`distractionOptimized="true"` **เฉพาะ `.apk` Sideload** · ตัดออกอัตโนมัติใน `.aab` Play Store)
+   - ไม่มี `distractionOptimized` ใน build ใดแล้ว (เอาออกจาก `.apk` Sideload ตั้งแต่ `2026.1223.2121`)
    - **ตัดฟังก์ชันทดสอบ (Sandbox) ออกทั้งหมดแล้ว** (`PAYWALL_ENABLED = true`, โควต้าฟรี 1 ชม./วัน, VIP รายเดือน **`$3` USD** / ตลอดชีพ **`$10` USD**, ใช้ได้ทีละ 1 เครื่อง)
    - แก้บั๊ก QA ครบทั้งหมด (`BUG-037`, `BUG-038`, `BUG-039`, `BUG-040`) · `tsc --noEmit` 0 errors · `npm test` 28/28 ผ่าน · Firebase Test Lab `Pixel 5` 0 crashes
 2. **Upload Keystore & GitHub Secrets (ครบ 5/5 ตัวแล้ว ✅):**
