@@ -17,6 +17,8 @@ interface BottomToolbarProps {
   tabCount: number;
   isPrivate: boolean;
   isCarLayout?: boolean;
+  /** Slides out below the page when false. Floats over the page, so showing
+   *  it never moves the content under the user's finger. */
   visible: boolean;
   theme: ThemePalette;
   t: TranslationStrings;
@@ -42,7 +44,9 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
     : BOTTOM_TOOLBAR_HEIGHT;
 
   const animatedStyle = useAnimatedStyle(() => ({
-    height: withTiming(visible ? toolbarHeight : 0, { duration: 220 }),
+    transform: [
+      { translateY: withTiming(visible ? 0 : toolbarHeight, { duration: 220 }) },
+    ],
     opacity: withTiming(visible ? 1 : 0, { duration: 180 }),
   }));
 
@@ -70,9 +74,13 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
 
   return (
     <Animated.View
+      pointerEvents={visible ? 'auto' : 'none'}
+      accessibilityElementsHidden={!visible}
+      importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
       style={[
         styles.container,
         {
+          height: toolbarHeight,
           backgroundColor: theme.surface,
           borderTopColor: theme.border,
         },
@@ -136,6 +144,10 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
 
 const styles = StyleSheet.create({
   container: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
     overflow: 'hidden',
     borderTopWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',

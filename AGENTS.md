@@ -112,7 +112,7 @@ PaiVate/
 3. **Design System (60-30-10 Rule):**
    - **Normal Light/Dark:** Clean neutral backgrounds, elevated surfaces, vibrant green accent `#22C55E`.
    - **Private Mode:** Deep slate `#0F172A` / `#1E293B` surfaces with violet accent `#8B5CF6`.
-   - Preserve scroll auto-hide behavior on `AddressBar`. `BottomToolbar` is **always visible** (owner request 2026-11-29) — do not re-add auto-hide.
+   - Preserve scroll auto-hide behavior on `AddressBar`. `BottomToolbar` **hides 3 s after the last touch and returns on any touch** (owner request 2026-12-24, replaces "always visible" of 2026-11-29); it floats over the page so nothing moves. Home shortcuts are only Chrome and Google Maps by default (owner request 2026-12-24).
 4. **Trilingual i18n (Thai Default + English + Simplified Chinese):**
    - Every user-facing string MUST be added to `TranslationStrings` and all three dictionaries (`th`, `en`, and `zh`) in `src/i18n/translations.ts`. Do not hardcode UI labels in components.
 5. **Storage & Branding Consistency:**

@@ -3,10 +3,10 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { AppCategory, Bookmark, BookmarkFolder, SpeedDialItem } from '../types';
 import {
-  addMapsShortcut,
   DEFAULT_CATEGORIZED_SPEED_DIAL,
   inferAppCategory,
   resolveItemCategory,
+  simplifySpeedDial,
   upgradeSpeedDialToCategorized,
 } from '../utils/appCategories';
 import { generateId, getDisplayHost } from '../utils/urlHelper';
@@ -234,9 +234,9 @@ export const useBookmarksStore = create<BookmarksState>()(
         if (version < 7) {
           nextSpeedDial = upgradeSpeedDialToCategorized(nextSpeedDial);
         }
-        // v8 (2026-12-24): add the Google Maps shortcut once.
+        // v8 (owner decision 2026-12-24): only Chrome and Google Maps by default.
         if (version < 8 && Array.isArray(nextSpeedDial)) {
-          nextSpeedDial = addMapsShortcut(nextSpeedDial);
+          nextSpeedDial = simplifySpeedDial(nextSpeedDial);
         }
         return {
           ...state,

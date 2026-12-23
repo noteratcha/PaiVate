@@ -578,7 +578,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: 20,
     paddingTop: 28,
-    paddingBottom: 40,
+    paddingBottom: 96, // clears the floating bottom toolbar
   },
   contentCar: {
     maxWidth: 960,

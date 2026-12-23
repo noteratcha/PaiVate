@@ -93,10 +93,10 @@ import {
 import withAndroidAuto from '../plugins/withAndroidAuto.js';
 import { getSiteIconMeta } from '../src/utils/siteIcon.ts';
 import {
-  addMapsShortcut,
   DEFAULT_CATEGORIZED_SPEED_DIAL,
   inferAppCategory,
   partitionSpeedDialSections,
+  simplifySpeedDial,
   upgradeSpeedDialToCategorized,
 } from '../src/utils/appCategories.ts';
 import { getTranslations } from '../src/i18n/translations.ts';
@@ -721,16 +721,13 @@ describe('appCategories (home page = video apps only)', () => {
     assert.equal(inferAppCategory('https://my-custom-intranet.local'), 'other');
   });
 
-  it('ships 2-zone shortcuts (General + Video & Music; real-reference vector icons, no Netflix)', () => {
+  it('ships only Chrome and Google Maps as home shortcuts', () => {
     const { general, media } = partitionSpeedDialSections(DEFAULT_CATEGORIZED_SPEED_DIAL);
     assert.deepEqual(
       general.map((item) => item.title),
-      ['Google', 'Bing', 'Google Maps', 'Chrome']
+      ['Chrome', 'Google Maps']
     );
-    assert.deepEqual(
-      media.map((item) => item.title),
-      ['YouTube', 'TrueID', 'CH3 Plus', 'WeTV', 'iQIYI', 'Viu', 'TikTok', 'Twitch']
-    );
+    assert.deepEqual(media, []);
     for (const preset of DEFAULT_CATEGORIZED_SPEED_DIAL) {
       const meta = getSiteIconMeta(preset.url, preset.title);
       assert.ok(
@@ -745,22 +742,23 @@ describe('appCategories (home page = video apps only)', () => {
     assert.ok(!DEFAULT_CATEGORIZED_SPEED_DIAL.some((i) => /netflix|gac|waze/i.test(i.url)));
   });
 
-  it('adds the Maps shortcut once, next to the search shortcuts', () => {
-    const old = [
+  it('v8 keeps only Chrome, Google Maps and what the user added', () => {
+    const own = { id: 'sd_1_abc', title: 'My YouTube', url: 'https://m.youtube.com' };
+    const edited = { id: 'sd_viu', title: 'Work', url: 'https://example.com' };
+    const next = simplifySpeedDial([
       { id: 'sd_google', title: 'Google', url: 'https://www.google.com' },
-      { id: 'mine', title: 'Mine', url: 'https://example.com' },
-    ];
-    const next = addMapsShortcut(old);
-    assert.deepEqual(next.map((i) => i.id), ['sd_google', 'sd_maps', 'mine']);
-    assert.deepEqual(addMapsShortcut(next), next);
-    assert.deepEqual(addMapsShortcut([old[1]]).map((i) => i.id), ['sd_maps', 'mine']);
-    const own = [{ id: 'x', title: 'M', url: 'https://maps.google.com/' }];
-    assert.deepEqual(addMapsShortcut(own), own);
+      own,
+      { id: 'sd_youtube', title: 'YouTube', url: 'https://m.youtube.com' },
+      { id: 'sd_chrome', title: 'Chrome', url: 'paivate://open-chrome' },
+      edited,
+    ]);
+    assert.deepEqual(next.map((i) => i.id), ['sd_chrome', 'sd_maps', own.id, edited.id]);
+    assert.deepEqual(simplifySpeedDial(next), next);
     const icon = (url) => getSiteIconMeta(url, 'G').svgXml;
     assert.notEqual(icon('https://www.google.com/maps'), icon('https://www.google.com'));
   });
 
-  it('legacy upgrade keeps custom items and adds only the video presets', () => {
+  it('legacy upgrade keeps custom items and adds the current defaults', () => {
     const upgraded = upgradeSpeedDialToCategorized([
       { id: 'u1', title: 'My Company', url: 'https://company.example.com' },
       { id: 'sd_youtube', title: 'YouTube Custom', url: 'https://m.youtube.com' },
@@ -768,7 +766,7 @@ describe('appCategories (home page = video apps only)', () => {
     assert.equal(upgraded[0].id, 'u1');
     assert.equal(upgraded[1].title, 'YouTube Custom');
     assert.equal(upgraded.filter((i) => i.url.includes('m.youtube.com')).length, 1);
-    assert.ok(upgraded.some((i) => i.url.includes('wetv.vip')));
+    assert.ok(upgraded.some((i) => i.id === 'sd_maps'));
     assert.ok(!upgraded.some((i) => i.url.includes('netflix.com')));
     assert.ok(!upgraded.some((i) => i.url.includes('waze.com')));
   });

@@ -35,6 +35,7 @@ import { SpeedDial } from '../components/SpeedDial';
 import { TabSwitcherModal } from '../components/TabSwitcherModal';
 import { useCarPlaySync } from '../hooks/useCarPlaySync';
 import { useCast } from '../hooks/useCast';
+import { useIdleHide } from '../hooks/useIdleHide';
 import { useDailyQuotaTimer } from '../hooks/useDailyQuotaTimer';
 import { getTranslations } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
@@ -110,6 +111,8 @@ export const MainBrowserScreen: React.FC = () => {
 
   // Local UI state
   const [barsVisible, setBarsVisible] = useState(true);
+  // Bottom toolbar: shown by any touch, hidden when idle (owner 2026-12-24).
+  const toolbarIdle = useIdleHide();
   const [carFullscreen, setCarFullscreen] = useState(false);
   const [tabsModalVisible, setTabsModalVisible] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
@@ -642,7 +645,7 @@ export const MainBrowserScreen: React.FC = () => {
       tabCount={currentModeTabCount}
       isPrivate={activeTab.isPrivate}
       isCarLayout={isCarLayout}
-      visible
+      visible={toolbarIdle.visible}
       theme={theme}
       t={t}
       onGoHome={handleGoHome}
@@ -655,6 +658,9 @@ export const MainBrowserScreen: React.FC = () => {
     <SafeAreaView
       // left/right: keep the notch / Dynamic Island off the panes in landscape.
       edges={['top', 'bottom', 'left', 'right']}
+      onTouchStart={toolbarIdle.onTouchStart}
+      onTouchEnd={toolbarIdle.onTouchEnd}
+      onTouchCancel={toolbarIdle.onTouchEnd}
       style={[styles.safeArea, { backgroundColor: theme.surface }]}
     >
       <StatusBar style={theme.statusBarStyle} />
@@ -768,6 +774,7 @@ export const MainBrowserScreen: React.FC = () => {
             <Text style={styles.exitFullscreenText}>{t.carFullscreenExit}</Text>
           </Pressable>
         ) : null}
+        {isCarLandscape ? null : bottomToolbar}
       </View>
 
       {castSession ? (
@@ -778,8 +785,6 @@ export const MainBrowserScreen: React.FC = () => {
           onCommand={sendCastCommand}
         />
       ) : null}
-
-      {isCarLandscape ? null : bottomToolbar}
 
       <TabSwitcherModal
         visible={tabsModalVisible}
@@ -908,6 +913,8 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+    // Clips the bottom toolbar while it is slid out.
+    overflow: 'hidden',
   },
   mountedPaneActive: {
     flex: 1,

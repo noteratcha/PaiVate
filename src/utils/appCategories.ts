@@ -105,29 +105,29 @@ export function partitionSpeedDialSections<
 }
 
 /**
- * Default home page shortcuts arranged into two zones (General + Video & Music).
- * Netflix is excluded because it does not play inside a WebView; icons remain
- * neutral monograms for App Store / Google Play IP compliance.
+ * Default home page shortcuts (owner decision 2026-12-24): only Chrome and
+ * Google Maps. Users add the rest themselves with the "add shortcut" tile.
  */
 export const DEFAULT_CATEGORIZED_SPEED_DIAL: SpeedDialItem[] = [
-  // Zone 1: General & Search
-  { id: 'sd_google', title: 'Google', url: 'https://www.google.com', category: 'social' },
-  { id: 'sd_bing', title: 'Bing', url: 'https://www.bing.com', category: 'social' },
-  // Web page only: PaiVate has no location access (owner request 2026-12-24).
-  { id: 'sd_maps', title: 'Google Maps', url: 'https://www.google.com/maps', category: 'maps' },
   // Opens the Chrome app (owner request 2026-12-03), not a web page.
   { id: 'sd_chrome', title: 'Chrome', url: 'paivate://open-chrome', category: 'other' },
-
-  // Zone 2: Video & Music ("วิดีโอและเพลง")
-  { id: 'sd_youtube', title: 'YouTube', url: 'https://m.youtube.com', category: 'video' },
-  { id: 'sd_trueid', title: 'TrueID', url: 'https://www.trueid.net', category: 'streaming' },
-  { id: 'sd_ch3plus', title: 'CH3 Plus', url: 'https://ch3plus.com', category: 'streaming' },
-  { id: 'sd_wetv', title: 'WeTV', url: 'https://wetv.vip', category: 'streaming' },
-  { id: 'sd_iqiyi', title: 'iQIYI', url: 'https://www.iq.com', category: 'streaming' },
-  { id: 'sd_viu', title: 'Viu', url: 'https://www.viu.com', category: 'streaming' },
-  { id: 'sd_tiktok', title: 'TikTok', url: 'https://www.tiktok.com', category: 'video' },
-  { id: 'sd_twitch', title: 'Twitch', url: 'https://www.twitch.tv', category: 'video' },
+  // Web page only: PaiVate has no location access.
+  { id: 'sd_maps', title: 'Google Maps', url: 'https://www.google.com/maps', category: 'maps' },
 ];
+
+/** Defaults shipped before persist v8; removed from the home page once. */
+const RETIRED_DEFAULT_SHORTCUTS: Readonly<Record<string, string>> = {
+  sd_google: 'https://www.google.com',
+  sd_bing: 'https://www.bing.com',
+  sd_youtube: 'https://m.youtube.com',
+  sd_trueid: 'https://www.trueid.net',
+  sd_ch3plus: 'https://ch3plus.com',
+  sd_wetv: 'https://wetv.vip',
+  sd_iqiyi: 'https://www.iq.com',
+  sd_viu: 'https://www.viu.com',
+  sd_tiktok: 'https://www.tiktok.com',
+  sd_twitch: 'https://www.twitch.tv',
+};
 
 function normalizeShortcutKey(url: string): string {
   const trimmed = url.trim().toLowerCase();
@@ -176,14 +176,16 @@ export function upgradeSpeedDialToCategorized(
   return upgraded;
 }
 
-/** Adds the Google Maps shortcut after Bing / Google, unless one exists. */
-export function addMapsShortcut(items: readonly SpeedDialItem[]): SpeedDialItem[] {
-  const maps = DEFAULT_CATEGORIZED_SPEED_DIAL.find((item) => item.id === 'sd_maps');
-  if (!maps || items.some((item) => normalizeShortcutKey(item.url) === 'google-maps')) {
-    return [...items];
-  }
-  const before = items.findLastIndex(
-    (item) => item.id === 'sd_google' || item.id === 'sd_bing'
+/**
+ * Persist v8: Chrome and Google Maps first, retired defaults removed.
+ * Shortcuts the user added or pointed at another address stay.
+ */
+export function simplifySpeedDial(items: readonly SpeedDialItem[]): SpeedDialItem[] {
+  const defaultKeys = DEFAULT_CATEGORIZED_SPEED_DIAL.map((d) => normalizeShortcutKey(d.url));
+  const own = items.filter(
+    (item) =>
+      RETIRED_DEFAULT_SHORTCUTS[item.id] !== item.url &&
+      !defaultKeys.includes(normalizeShortcutKey(item.url))
   );
-  return [...items.slice(0, before + 1), { ...maps }, ...items.slice(before + 1)];
+  return [...DEFAULT_CATEGORIZED_SPEED_DIAL.map((item) => ({ ...item })), ...own];
 }
