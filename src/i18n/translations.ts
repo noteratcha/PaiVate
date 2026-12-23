@@ -177,6 +177,21 @@ export interface TranslationStrings {
   nowPlayingLabel: string;
   nowPlayingPaused: string;
   nowPlayingOpenTab: string;
+  castToTv: string;
+  castConnecting: string;
+  castPlay: string;
+  castPause: string;
+  castBack10: string;
+  castForward10: string;
+  castStop: string;
+  castNoVideo: string;
+  castEmbedded: string;
+  castProtected: string;
+  castUnsupported: string;
+  castYouTube: string;
+  castLoadFailed: string;
+  castConnectFailed: string;
+  castUnavailable: string;
   mediaPlay: string;
   mediaPause: string;
   mediaNext: string;
@@ -350,6 +365,21 @@ const th: TranslationStrings = {
   nowPlayingLabel: 'กำลังเล่น',
   nowPlayingPaused: 'หยุดชั่วคราว',
   nowPlayingOpenTab: 'เปิดแท็บที่กำลังเล่น',
+  castToTv: 'ส่งวิดีโอขึ้นทีวี',
+  castConnecting: 'กำลังเชื่อมต่อทีวี…',
+  castPlay: 'เล่นบนทีวี',
+  castPause: 'หยุดบนทีวีชั่วคราว',
+  castBack10: 'ถอยหลัง 10 วินาที',
+  castForward10: 'ไปข้างหน้า 10 วินาที',
+  castStop: 'หยุดส่งขึ้นทีวี',
+  castNoVideo: 'ไม่พบวิดีโอในหน้านี้ ลองกดเล่นวิดีโอก่อน แล้วส่งขึ้นทีวีอีกครั้ง',
+  castEmbedded: 'วิดีโอนี้ฝังมาจากเว็บอื่น จึงส่งจากหน้านี้ไม่ได้ ลองเปิดเว็บต้นทางของวิดีโอโดยตรง',
+  castProtected: 'วิดีโอนี้มีการป้องกันลิขสิทธิ์ จึงส่งขึ้นทีวีไม่ได้ ใช้แอปของผู้ให้บริการบนทีวีแทน',
+  castUnsupported: 'เว็บนี้ไม่มีที่อยู่วิดีโอที่ทีวีเปิดเองได้ จึงส่งขึ้นทีวีไม่ได้',
+  castYouTube: 'YouTube ส่งขึ้นทีวีได้จากแอป YouTube เปิดวิดีโอนี้ในแอป YouTube ไหม',
+  castLoadFailed: 'ทีวีเปิดวิดีโอนี้ไม่ได้ เว็บอาจอนุญาตให้ดูเฉพาะในเบราว์เซอร์',
+  castConnectFailed: 'เชื่อมต่อทีวีไม่ได้ ตรวจว่ามือถือกับทีวีใช้ Wi-Fi เดียวกัน',
+  castUnavailable: 'เครื่องนี้ใช้การส่งขึ้นทีวีไม่ได้ เพราะไม่มีบริการ Google Play',
   mediaPlay: 'เล่น',
   mediaPause: 'หยุดชั่วคราว',
   mediaNext: 'ถัดไป',
@@ -523,6 +553,21 @@ const en: TranslationStrings = {
   nowPlayingLabel: 'Now playing',
   nowPlayingPaused: 'Paused',
   nowPlayingOpenTab: 'Open the playing tab',
+  castToTv: 'Cast video to TV',
+  castConnecting: 'Connecting to TV…',
+  castPlay: 'Play on TV',
+  castPause: 'Pause on TV',
+  castBack10: 'Back 10 seconds',
+  castForward10: 'Forward 10 seconds',
+  castStop: 'Stop casting',
+  castNoVideo: 'No video found on this page. Start the video first, then cast again.',
+  castEmbedded: 'This video is embedded from another site, so it cannot be cast from here. Open the original site instead.',
+  castProtected: 'This video is copy-protected and cannot be cast. Use the service’s own app on your TV.',
+  castUnsupported: 'This site does not offer a video address a TV can open, so it cannot be cast.',
+  castYouTube: 'YouTube videos can be cast from the YouTube app. Open this video in the YouTube app?',
+  castLoadFailed: 'The TV could not open this video. The site may only allow it in a browser.',
+  castConnectFailed: 'Could not connect to the TV. Check that the phone and TV are on the same Wi-Fi.',
+  castUnavailable: 'Casting is not available because this device has no Google Play services.',
   mediaPlay: 'Play',
   mediaPause: 'Pause',
   mediaNext: 'Next',
@@ -696,6 +741,21 @@ const zh: TranslationStrings = {
   nowPlayingLabel: '正在播放',
   nowPlayingPaused: '已暂停',
   nowPlayingOpenTab: '打开正在播放的标签页',
+  castToTv: '投屏到电视',
+  castConnecting: '正在连接电视…',
+  castPlay: '在电视上播放',
+  castPause: '在电视上暂停',
+  castBack10: '后退 10 秒',
+  castForward10: '前进 10 秒',
+  castStop: '停止投屏',
+  castNoVideo: '此页面没有找到视频。请先播放视频，然后再投屏。',
+  castEmbedded: '此视频来自其他网站的嵌入内容，无法从这里投屏。请直接打开原网站。',
+  castProtected: '此视频受版权保护，无法投屏。请使用电视上的官方应用。',
+  castUnsupported: '此网站没有提供电视可以打开的视频地址，因此无法投屏。',
+  castYouTube: 'YouTube 视频可以通过 YouTube 应用投屏。要在 YouTube 应用中打开此视频吗？',
+  castLoadFailed: '电视无法打开此视频。该网站可能只允许在浏览器中观看。',
+  castConnectFailed: '无法连接电视。请确认手机和电视使用同一 Wi-Fi。',
+  castUnavailable: '此设备没有 Google Play 服务，无法使用投屏。',
   mediaPlay: '播放',
   mediaPause: '暂停',
   mediaNext: '下一首',

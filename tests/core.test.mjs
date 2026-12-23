@@ -1053,3 +1053,95 @@ describe('Android media session (car plan phase 4)', () => {
     assert.equal(on['uses-permission'].length, 2);
   });
 });
+
+describe('cast to TV: finding the video on a page', async () => {
+  const { buildFindCastVideoJS, castContentType, forPrivateTab, parseCastVideoMessage } =
+    await import('../src/core/media/castVideo.ts');
+
+  const video = (props = {}) => ({
+    currentSrc: '',
+    src: '',
+    paused: true,
+    currentTime: 0,
+    duration: 100,
+    poster: '',
+    getBoundingClientRect: () => ({ width: 640, height: 360 }),
+    querySelectorAll: () => [],
+    ...props,
+  });
+
+  function find({ videos = [], iframes = [], resources = [] }) {
+    const sent = [];
+    const window = { ReactNativeWebView: { postMessage: (m) => sent.push(JSON.parse(m)) } };
+    const document = {
+      title: ' My  film ',
+      querySelectorAll: (q) => (q === 'video' ? videos : q === 'iframe' ? iframes : []),
+    };
+    const performance = { getEntriesByType: () => resources.map((name) => ({ name })) };
+    new Function('window', 'document', 'performance', buildFindCastVideoJS('c1'))(
+      window, document, performance
+    );
+    assert.equal(sent.length, 1);
+    return parseCastVideoMessage(sent[0], 'c1');
+  }
+
+  it('sends a direct file with its position, preferring the playing video', () => {
+    const result = find({
+      videos: [
+        video({ currentSrc: 'https://a.com/big.mp4', getBoundingClientRect: () => ({ width: 1200, height: 700 }) }),
+        video({ currentSrc: 'https://a.com/now.webm?x=1', paused: false, currentTime: 42, poster: 'https://a.com/p.jpg' }),
+      ],
+    });
+    assert.deepEqual(result, {
+      ok: true,
+      video: {
+        url: 'https://a.com/now.webm?x=1',
+        contentType: 'video/webm',
+        title: 'My film',
+        artworkUrl: 'https://a.com/p.jpg',
+        positionSec: 42,
+        isLive: false,
+      },
+    });
+  });
+
+  it('uses the playlist of a streaming player, master playlist first', () => {
+    const resources = ['https://a.com/v1/720.m3u8?t=1', 'https://a.com/v1/master.m3u8?t=1', 'https://a.com/x.ts'];
+    const result = find({ videos: [video({ currentSrc: 'blob:https://a.com/1', duration: Infinity })], resources });
+    assert.equal(result.video.url, 'https://a.com/v1/master.m3u8?t=1');
+    assert.equal(result.video.contentType, 'application/x-mpegURL');
+    assert.equal(result.video.isLive, true);
+  });
+
+  it('explains why a page cannot be cast', () => {
+    const frame = { getBoundingClientRect: () => ({ width: 640, height: 360 }) };
+    assert.deepEqual(find({}), { ok: false, reason: 'none' });
+    assert.deepEqual(find({ iframes: [frame] }), { ok: false, reason: 'iframe' });
+    assert.deepEqual(find({ videos: [video({ currentSrc: 'blob:x' })] }), { ok: false, reason: 'unsupported' });
+    assert.deepEqual(
+      find({ videos: [video({ currentSrc: 'https://a.com/a.mp4', mediaKeys: {} })] }),
+      { ok: false, reason: 'drm' }
+    );
+  });
+
+  it('ignores videos a page sends by itself and unsafe addresses', () => {
+    const message = { type: 'PV_CAST_VIDEO', token: 'other', url: 'https://a.com/a.mp4' };
+    assert.equal(parseCastVideoMessage(message, 'c1'), null);
+    assert.equal(parseCastVideoMessage(message, null), null);
+    for (const url of ['file:///etc/hosts', 'javascript:1', 'blob:x', '']) {
+      assert.deepEqual(parseCastVideoMessage({ ...message, token: 'c1', url }, 'c1'), {
+        ok: false,
+        reason: 'unsupported',
+      });
+    }
+    assert.throws(() => buildFindCastVideoJS("x'); alert(1); ('"));
+  });
+
+  it('guesses the type and strips private details', () => {
+    assert.equal(castContentType('https://a.com/v?id=1', ''), 'video/mp4');
+    assert.equal(castContentType('https://a.com/v', 'video/webm; codecs="vp9"'), 'video/webm');
+    assert.equal(castContentType('https://a.com/v', 'text/html'), 'video/mp4');
+    const kept = forPrivateTab({ url: 'https://a.com/a.mp4', contentType: 'video/mp4', title: 'T', artworkUrl: 'https://a.com/p.jpg', positionSec: 1, isLive: false });
+    assert.equal(kept.title + kept.artworkUrl, '');
+  });
+});

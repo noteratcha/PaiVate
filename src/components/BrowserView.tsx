@@ -70,6 +70,11 @@ import {
   MediaStatePayload,
   parseMediaStateMessage,
 } from '../core/media/nowPlaying';
+import {
+  buildFindCastVideoJS,
+  CastLookup,
+  parseCastVideoMessage,
+} from '../core/media/castVideo';
 import { webViewNativeId } from '../core/media/mediaSession';
 import { runInPage } from '../services/mediaSessionBridge';
 import { getUserAgent } from '../utils/userAgents';
@@ -87,6 +92,8 @@ export interface BrowserViewHandle {
   exitFullscreen: () => void;
   triggerVideoMode: () => void;
   sendMediaCommand: (command: MediaCommand) => void;
+  /** Looks for a video a TV can play. Do not call on YouTube pages. */
+  findCastVideo: () => Promise<CastLookup>;
 }
 
 interface BrowserViewProps {
@@ -152,6 +159,8 @@ interface FindInPagePayload {
   total: number;
 }
 
+const CAST_LOOKUP_TIMEOUT_MS = 2500;
+
 function isFindInPageMessage(data: unknown): data is FindInPagePayload {
   if (typeof data !== 'object' || data === null) return false;
   const candidate = data as Record<string, unknown>;
@@ -213,6 +222,10 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
   ) => {
     const webViewRef = useRef<WebView<object> | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
+    const castRequestRef = useRef<{
+      token: string;
+      resolve: (result: CastLookup) => void;
+    } | null>(null);
 
     useImperativeHandle(ref, () => ({
       goBack: () => webViewRef.current?.goBack(),
@@ -253,6 +266,22 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
         const js = buildMediaCommandJS(command);
         runInPage(tab.id, js, () => webViewRef.current?.injectJavaScript(js));
       },
+      findCastVideo: () =>
+        new Promise<CastLookup>((resolve) => {
+          const token = `c${Date.now()}_${Math.random().toString(36).slice(2)}`;
+          const finish = (result: CastLookup) => {
+            if (castRequestRef.current?.token === token) {
+              castRequestRef.current = null;
+            }
+            resolve(result);
+          };
+          castRequestRef.current = { token, resolve: finish };
+          webViewRef.current?.injectJavaScript(buildFindCastVideoJS(token));
+          setTimeout(
+            () => finish({ ok: false, reason: 'none' }),
+            CAST_LOOKUP_TIMEOUT_MS
+          );
+        }),
     }));
 
     // The WebView `source` must only change when the user explicitly requests a
@@ -482,6 +511,12 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
         } else if (isScrollMessage(parsed)) {
           onScrollDirection(parsed.direction);
         } else {
+          const castRequest = castRequestRef.current;
+          const cast = parseCastVideoMessage(parsed, castRequest?.token ?? null);
+          if (cast) {
+            castRequest?.resolve(cast);
+            return;
+          }
           const media = parseMediaStateMessage(parsed);
           if (media) {
             onMediaState?.(

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Bookmark,
   BookmarkCheck,
+  Cast,
   ChevronRight,
   Clock,
   Monitor,
@@ -31,6 +32,8 @@ interface PageMenuModalProps {
   onToggleDesktopMode: () => void;
   onFindInPage: () => void;
   onReload: () => void;
+  /** Left out where casting is not available (iOS, Expo Go). */
+  onCast?: () => void;
   onChangeTextZoom?: (delta: -1 | 1) => void;
   onResetTextZoom?: () => void;
   onOpenBookmarks: () => void;
@@ -54,6 +57,7 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
   onToggleDesktopMode,
   onFindInPage,
   onReload,
+  onCast,
   onChangeTextZoom,
   onResetTextZoom,
   onOpenBookmarks,
@@ -217,6 +221,17 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
               {renderTile('reload', RotateCw, t.reload, false, t.reload, () => {
                 onReload();
                 onClose();
+              })}
+            </View>
+          ) : null}
+
+          {hasUrl && onCast ? (
+            <View
+              style={[styles.group, { backgroundColor: theme.surfaceSecondary }]}
+            >
+              {renderRow(Cast, t.castToTv, () => {
+                onClose();
+                onCast();
               })}
             </View>
           ) : null}

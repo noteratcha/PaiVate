@@ -26,6 +26,7 @@ import {
   BrowserView,
   BrowserViewHandle,
 } from '../components/BrowserView';
+import { CastBar } from '../components/CastBar';
 import { FindInPageBar } from '../components/FindInPageBar';
 import { PageMenuModal } from '../components/PageMenuModal';
 import { PaywallModal } from '../components/PaywallModal';
@@ -33,6 +34,7 @@ import { SiteInfoModal } from '../components/SiteInfoModal';
 import { SpeedDial } from '../components/SpeedDial';
 import { TabSwitcherModal } from '../components/TabSwitcherModal';
 import { useCarPlaySync } from '../hooks/useCarPlaySync';
+import { useCast } from '../hooks/useCast';
 import { useDailyQuotaTimer } from '../hooks/useDailyQuotaTimer';
 import { getTranslations } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
@@ -51,6 +53,7 @@ import {
   toMediaPageKey,
 } from '../core/media/nowPlaying';
 import { useMediaSessionSync } from '../hooks/useMediaSessionSync';
+import { isCastSupported, sendCastCommand } from '../services/castBridge';
 import { openAndPlay } from '../services/mediaSessionBridge';
 import { resolveTheme } from '../theme/colors';
 import { DEFAULT_PAGE_TEXT_ZOOM, stepPageTextZoom } from '../utils/pageHelper';
@@ -289,6 +292,7 @@ export const MainBrowserScreen: React.FC = () => {
   );
 
   const t = useMemo(() => getTranslations(language), [language]);
+  const { session: castSession, castPage, stopPrivateCast } = useCast(t);
 
   useEffect(() => {
     setFindVisible(false);
@@ -558,12 +562,13 @@ export const MainBrowserScreen: React.FC = () => {
     }
     quickBurnPrivateTabs();
     clearPrivateNowPlaying();
+    stopPrivateCast();
     setFindVisible(false);
     setFindQuery('');
     setFindMatch({ current: 0, total: 0 });
     setSiteInfoVisible(false);
     setBarsVisible(true);
-  }, [clearPrivateNowPlaying, quickBurnPrivateTabs]);
+  }, [clearPrivateNowPlaying, quickBurnPrivateTabs, stopPrivateCast]);
 
   const addressBar = (
     <>
@@ -765,6 +770,15 @@ export const MainBrowserScreen: React.FC = () => {
         ) : null}
       </View>
 
+      {castSession ? (
+        <CastBar
+          session={castSession}
+          theme={theme}
+          t={t}
+          onCommand={sendCastCommand}
+        />
+      ) : null}
+
       {isCarLandscape ? null : bottomToolbar}
 
       <TabSwitcherModal
@@ -805,6 +819,16 @@ export const MainBrowserScreen: React.FC = () => {
           setFindVisible(true);
         }}
         onReload={() => getActiveBrowser()?.reload()}
+        onCast={
+          isCastSupported
+            ? () =>
+                void castPage({
+                  url: activeTab.url,
+                  isPrivate: activeTab.isPrivate,
+                  browser: getActiveBrowser(),
+                })
+            : undefined
+        }
         onChangeTextZoom={(delta) => {
           void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           setPageTextZoom(stepPageTextZoom(pageTextZoom, delta));
