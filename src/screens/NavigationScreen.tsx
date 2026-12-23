@@ -46,7 +46,7 @@ type Stage = 'intro' | 'preparing' | 'pick' | 'starting' | 'guiding' | 'failed';
 
 const DESTINATION_MARKER = 'destination';
 const FIRST_FIX_TIMEOUT_MS = 20000;
-/** With a wrong key the SDK never answers, so say so instead of spinning forever. */
+/** The SDK's first start can be slow, so say what to check instead of only spinning. */
 const SLOW_START_MS = 15000;
 
 const NavigationContent: React.FC<NavigationScreenProps> = ({
