@@ -118,6 +118,19 @@ export function parseAndroidIntentUrl(url: string): ParsedAndroidIntent | null {
   };
 }
 
+/** The web page inside a Google Maps "open in app" link, or null. */
+export function getMapsAppLinkTarget(url: string): string | null {
+  if (!/^https?:\/\/maps\.app\.goo\.gl\/?\?/i.test(url)) return null;
+  const value = /[?&]link=([^&#]+)/.exec(url)?.[1];
+  if (!value) return null;
+  try {
+    const target = decodeURIComponent(value);
+    return isGoogleMapsUrl(target) ? target : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Decides how a Split Screen Maps pane should handle a navigation request:
  * - Normal web URLs: `'allow'`
@@ -176,6 +189,19 @@ export function classifyMapsNavigation(
       externalUrl: trimmed,
       fallbackUrl: null,
     };
+  }
+
+  // `maps.app.goo.gl/?link=...` opens the Maps app. Its `link` is the normal web
+  // page: show that one, unless it asks for voice guidance.
+  const appLinkTarget = getMapsAppLinkTarget(trimmed);
+  if (appLinkTarget) {
+    // Start and Directions both point at a /maps/dir/ page; only Google's own
+    // campaign name (ml-nav… / ml-adir…) tells them apart.
+    const isStart =
+      isExplicitMapsHandoffUrl(appLinkTarget) || /[?&](?:utm_campaign|pcampaignid)=ml-nav/i.test(trimmed);
+    return isStart
+      ? { action: 'prompt_external', externalUrl: appLinkTarget, fallbackUrl: null }
+      : { action: 'load_fallback', url: appLinkTarget };
   }
 
   // 3. Explicit HTTPS hand-off URLs ("Start" button / App Store / Play Store)
@@ -270,6 +296,21 @@ export const MAPS_DISMISS_APP_PROMPT_JS = `(function () {
           el.__pvHiddenOpenApp = true;
           el.style.setProperty('display', 'none', 'important');
         }
+      }
+    } catch (e) {}
+  }
+
+  // Google's "Open app" strip above the map. Without its button only a dark
+  // empty bar is left, so remove it and give the space back to the map.
+  function hidePromoStrip() {
+    try {
+      var strip = document.querySelector('.ml-persistent-promo-banner');
+      if (!strip || strip.offsetHeight > 90) { return; }
+      var app = document.querySelector('.ml-app-container');
+      strip.style.setProperty('display', 'none', 'important');
+      if (app && parseFloat(app.style.top) > 0) {
+        app.style.setProperty('top', '0px', 'important');
+        window.dispatchEvent(new Event('resize'));
       }
     } catch (e) {}
   }
@@ -372,6 +413,7 @@ export const MAPS_DISMISS_APP_PROMPT_JS = `(function () {
 
   function scan() {
     hideTopOpenAppButton();
+    hidePromoStrip();
     if (Date.now() - lastClickAt < 1500) { return; }
     var body = document.body;
     if (!body) { return; }
