@@ -12,6 +12,7 @@ import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
@@ -98,8 +99,22 @@ class PaiVateMediaService : MediaLibraryService() {
     ): MediaSession.ConnectionResult =
       // The service has to be exported for Android Auto; other apps must not
       // be able to read page titles from it.
-      if (isAllowed(controller)) super.onConnect(session, controller)
-      else MediaSession.ConnectionResult.reject()
+      if (isAllowed(controller)) {
+        // Explicit full commands: Media3's default gives Android Auto
+        // read-only access, so its buttons would do nothing (BUG-044).
+        MediaSession.ConnectionResult.AcceptedResultBuilder()
+          .setAvailableSessionCommands(
+            // No search command: otherwise the car shows a search button.
+            MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+              .remove(SessionCommand(SessionCommand.COMMAND_CODE_LIBRARY_SEARCH))
+              .remove(SessionCommand(SessionCommand.COMMAND_CODE_LIBRARY_GET_SEARCH_RESULT))
+              .build()
+          )
+          .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
+          .build()
+      } else {
+        MediaSession.ConnectionResult.reject()
+      }
 
     override fun onGetLibraryRoot(
       session: MediaLibrarySession,

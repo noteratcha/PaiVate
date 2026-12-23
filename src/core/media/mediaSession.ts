@@ -43,6 +43,11 @@ export function mediaItemId(item: { title: string; pageUrl: string }): string {
   return `m${a.toString(36)}${b.toString(36)}`;
 }
 
+/** `recent` holds one entry per page, so its id does not depend on the title. */
+export function recentItemId(item: { pageUrl: string }): string {
+  return mediaItemId({ title: '', pageUrl: item.pageUrl });
+}
+
 export function buildSessionSnapshot(
   current: NowPlayingInfo | null,
   recent: readonly RecentMediaItem[],
@@ -65,7 +70,7 @@ export function buildSessionSnapshot(
           }
         : null,
     recent: recent.map((item) => ({
-      id: mediaItemId(item),
+      id: recentItemId(item),
       title: item.title,
       artist: item.artist,
     })),
@@ -76,7 +81,7 @@ export function findRecentById(
   recent: readonly RecentMediaItem[],
   id: string
 ): RecentMediaItem | null {
-  return recent.find((item) => mediaItemId(item) === id) ?? null;
+  return recent.find((item) => recentItemId(item) === id) ?? null;
 }
 
 /** React Native `nativeID` of a tab's WebView, so native code can find it. */

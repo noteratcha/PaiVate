@@ -4,7 +4,7 @@
 
 ## Current Snapshot
 
-- **App Name:** PaiVate (`v2026.1223.0626` · Android `versionCode 43` · iOS `buildNumber 43`)
+- **App Name:** PaiVate (`v2026.1223.0722` · Android `versionCode 44` · iOS `buildNumber 44`)
 - **Workspace:** `e:\My Drive\ส่วน ทข.ปข.10\เว็บ\PaiVate`
 - **Local Build Cache:** `%LOCALAPPDATA%\PaiVate\build`
 - **Last Updated:** 2026-12-23

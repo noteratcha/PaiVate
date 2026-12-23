@@ -80,6 +80,7 @@ import {
   findRecentById,
   mediaItemId,
   PLAY_WHEN_READY_JS,
+  recentItemId,
 } from '../src/core/media/mediaSession.ts';
 import withAndroidAuto from '../plugins/withAndroidAuto.js';
 import { getSiteIconMeta } from '../src/utils/siteIcon.ts';
@@ -836,6 +837,9 @@ describe('now playing media layer (car plan phase 2)', () => {
     r = addRecentMedia(r, info('B', 'https://b.com'), 3);
     r = addRecentMedia(r, info('A', 'https://a.com/x'), 4);
     assert.deepEqual(r.map((i) => i.title), ['A', 'B']);
+    // Next song on the same page: one entry, latest title.
+    r = addRecentMedia(r, info('A2', 'https://a.com/x'), 5);
+    assert.deepEqual(r.map((i) => i.title), ['A2', 'B']);
     for (let i = 0; i < 40; i++) r = addRecentMedia(r, info(`T${i}`, `https://c.com/${i}`), i);
     assert.equal(r.length, MAX_RECENT_MEDIA);
   });
@@ -1006,12 +1010,12 @@ describe('Android media session (car plan phase 4)', () => {
     assert.deepEqual(buildSessionSnapshot(playing(), [recentItem('B', 'https://b.test')], false), { track: null, recent: [] });
   });
 
-  it('ids are stable, unique per title/page and resolve back', () => {
-    const items = [recentItem('One', 'https://a.test/x'), recentItem('Two', 'https://a.test/x'), recentItem('One', 'https://b.test/')];
-    const ids = items.map(mediaItemId);
-    assert.equal(new Set(ids).size, 3);
-    assert.equal(mediaItemId({ title: 'One', pageUrl: 'https://b.test#frag' }), ids[2]);
-    assert.equal(findRecentById(items, ids[1]), items[1]);
+  it('track ids are per title, recent ids per page and resolve back', () => {
+    const items = [recentItem('One', 'https://a.test/x'), recentItem('One', 'https://b.test/')];
+    assert.notEqual(mediaItemId(items[0]), mediaItemId({ ...items[0], title: 'Two' }));
+    assert.equal(recentItemId(items[0]), recentItemId({ pageUrl: 'https://a.test/x/#frag' }));
+    assert.notEqual(recentItemId(items[0]), recentItemId(items[1]));
+    assert.equal(findRecentById(items, recentItemId(items[1])), items[1]);
     assert.equal(findRecentById(items, 'nope'), null);
   });
 

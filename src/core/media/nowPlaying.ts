@@ -120,11 +120,11 @@ export function toMediaPageKey(url: string): string {
   return url.split('#')[0].replace(/\/+$/, '');
 }
 
-function recentKey(item: { title: string; pageUrl: string }): string {
-  return `${toMediaPageKey(item.pageUrl)}|${item.title}`;
-}
-
-/** Moves the item to the top of `recent` (deduplicated, capped). */
+/**
+ * Moves the page to the top of `recent` (capped). One entry per page, with
+ * the latest title: picking an entry can only reopen the page, not a given
+ * song of a playlist that lives on one address.
+ */
 export function addRecentMedia(
   recent: RecentMediaItem[],
   info: NowPlayingInfo,
@@ -132,8 +132,16 @@ export function addRecentMedia(
   max: number = MAX_RECENT_MEDIA
 ): RecentMediaItem[] {
   if (info.isPrivate || !info.title || !info.pageUrl) return recent;
-  const key = recentKey(info);
-  if (recent.length > 0 && recentKey(recent[0]) === key) return recent;
+  const key = toMediaPageKey(info.pageUrl);
+  const top = recent[0];
+  if (
+    top &&
+    toMediaPageKey(top.pageUrl) === key &&
+    top.title === info.title &&
+    top.artist === info.artist
+  ) {
+    return recent;
+  }
   const item: RecentMediaItem = {
     title: info.title,
     artist: info.artist,
@@ -141,7 +149,7 @@ export function addRecentMedia(
     pageUrl: info.pageUrl,
     playedAt: now,
   };
-  return [item, ...recent.filter((r) => recentKey(r) !== key)].slice(0, max);
+  return [item, ...recent.filter((r) => toMediaPageKey(r.pageUrl) !== key)].slice(0, max);
 }
 
 /**

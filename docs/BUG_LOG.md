@@ -487,3 +487,12 @@
 - **อาการ & สาเหตุ:** กดหยุดแล้วปุ่มเปลี่ยนเป็น ▶ ถูกต้อง แต่ป้ายยังเป็น `Now playing · plyr.io` เพราะใช้ `nowPlayingLabel` ค่าเดียวทุกสถานะ
 - **วิธีที่แก้ไขไปแล้ว:** เพิ่ม `nowPlayingPaused` (หยุดชั่วคราว / Paused / 已暂停) แสดงเมื่อไม่ได้เล่นอยู่
 - **ผลลัพธ์:** `tsc` 0 errors · `npm test` 39/39 · ทดสอบบน TCL 60R 5G ผ่าน 2026-12-22 ด้วยหน้าตัวอย่าง Media Session ของ Google (ชื่อเพลงขึ้น, ถัดไปเปลี่ยนเพลงจริง, ป้าย Paused)
+
+### BUG-044 — [Android Auto] แตะปุ่มเล่น/ถัดไปบนจอรถแล้วไม่มีผล (ปุ่มพวงมาลัย / แถบแจ้งเตือนใช้ได้)
+- **วันที่ / AI:** 2026-12-23 · Claude Code (Opus 5.6) — ทดสอบด้วย DHU 2.0 + TCL 60R 5G (`2026.1223.0626`, Build `#43`)
+- **ไฟล์ที่เกี่ยวข้อง:** `modules/paivate-media-session/.../PaiVateMediaService.kt` (`onConnect`)
+- **สถานะ:** `Needs Retest 🔄` (แก้ใน `2026.1223.0722`, Build `#44`)
+- **อาการ & สาเหตุ:** logcat: `MediaSessionLegacyStub: Calling play() omitted due to COMMAND_PLAY_PAUSE not being available` · Media3 1.11 ค่าเริ่มต้นของ `onConnect` ให้ผู้เชื่อมต่อที่ `isTrusted == false` (รวมถึง Android Auto บนเครื่องนี้) อ่านได้อย่างเดียว
+- **วิธีที่แก้ไขไปแล้ว:** ผู้เชื่อมต่อที่ผ่าน `isAllowed()` ได้ `DEFAULT_PLAYER_COMMANDS` + `DEFAULT_SESSION_AND_LIBRARY_COMMANDS` (ตัดคำสั่งค้นหาออก เพราะไม่ได้ทำระบบค้นหา) · รายชื่ออื่นยังถูกปฏิเสธ
+- **หมายเหตุ QA:** คำสั่ง `tap` ของ DHU สั้นเกินไปสำหรับปุ่มสื่อ → ใช้ `adb shell input -d <displayId ของ GhFacetBar/Dashboard> swipe x y x y 120` · อย่าใช้ `controller = true` ร่วมกับ `touch = false` นาน ๆ (DHU ค้าง)
+
