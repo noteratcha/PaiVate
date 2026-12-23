@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 
 import {
   buildSearchUrl,
@@ -52,6 +53,13 @@ import {
   MAPS_DISMISS_APP_PROMPT_JS,
   parseAndroidIntentUrl,
 } from '../src/utils/mapsHelper.ts';
+import {
+  isOwnerKey,
+  normalizeOwnerKey,
+  OWNER_KEY_ENABLED,
+  OWNER_KEY_SHA256,
+  sha256Hex,
+} from '../src/utils/ownerKey.ts';
 import {
   canUseFeature,
   entitlementFromStore,
@@ -1143,5 +1151,48 @@ describe('cast to TV: finding the video on a page', async () => {
     assert.equal(castContentType('https://a.com/v', 'text/html'), 'video/mp4');
     const kept = forPrivateTab({ url: 'https://a.com/a.mp4', contentType: 'video/mp4', title: 'T', artworkUrl: 'https://a.com/p.jpg', positionSec: 1, isLive: false });
     assert.equal(kept.title + kept.artworkUrl, '');
+  });
+});
+
+describe('Owner key', () => {
+  it('sha256Hex matches Node crypto for all padding lengths', () => {
+    for (const n of [0, 1, 20, 55, 56, 63, 64, 65, 130]) {
+      const text = 'aZ9'.repeat(50).slice(0, n);
+      assert.equal(sha256Hex(text), createHash('sha256').update(text).digest('hex'));
+    }
+  });
+
+  it('accepts the right key however it is typed and rejects others', () => {
+    const hash = createHash('sha256').update('ABCDE01234FGHJK56789').digest('hex');
+    assert.equal(isOwnerKey('ABCDE-01234-FGHJK-56789', hash), true);
+    assert.equal(isOwnerKey(' abcde oi234 fghjk 56789 ', hash), true);
+    assert.equal(isOwnerKey('ABCDE-01234-FGHJK-5678', hash), false);
+    assert.equal(isOwnerKey('ABCDE-01234-FGHJK-56780', hash), false);
+    assert.equal(isOwnerKey('', hash), false);
+    assert.equal(normalizeOwnerKey('o-i l'), '011');
+    assert.match(OWNER_KEY_SHA256, /^[0-9a-f]{64}$/);
+  });
+
+  it('owner unlock never expires, but only in builds that opt in', () => {
+    const owner = { plan: 'lifetime', status: 'active', source: 'owner', expiresAt: null, lastVerifiedAt: 0 };
+    const now = Date.now();
+    assert.equal(isEntitlementActive(owner, now, true, true), true);
+    assert.equal(isEntitlementActive(owner, now, true, false), false);
+    assert.equal(isEntitlementActive(owner, now), false);
+    assert.equal(needsEntitlementRefresh(owner, now), false);
+    assert.equal(OWNER_KEY_ENABLED, false);
+  });
+
+  it('only the sideload workflows enable the owner key', async (t) => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const root = path.resolve(import.meta.dirname, '..');
+    const dir = path.join(root, '.github', 'workflows');
+    // The local build cache does not contain the workflows.
+    if (!fs.existsSync(dir)) return t.skip('no workflows here');
+    const read = (name) => fs.readFileSync(path.join(dir, name), 'utf8');
+    assert.match(read('build-android-apk.yml'), /EXPO_PUBLIC_PAIVATE_OWNER_KEY: '1'/);
+    assert.match(read('build-ios-ipa.yml'), /EXPO_PUBLIC_PAIVATE_OWNER_KEY: '1'/);
+    assert.doesNotMatch(read('build-android-aab.yml'), /OWNER_KEY/);
   });
 });

@@ -27,6 +27,8 @@ jobs:
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
       CI: 'true'
+      # Offer the owner-key field in Settings (sideload builds only, never in store builds).
+      EXPO_PUBLIC_PAIVATE_OWNER_KEY: '1'
 
     steps:
       - name: Checkout repository

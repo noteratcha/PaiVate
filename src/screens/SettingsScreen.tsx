@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Alert,
   Modal,
@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,6 +21,7 @@ import {
   EyeOff,
   Globe,
   Headphones,
+  KeyRound,
   Lock,
   Palette,
   RotateCcw,
@@ -33,6 +35,7 @@ import {
   openLegalDocument,
   openManageSubscriptions,
   restoreVipPurchases,
+  unlockWithOwnerKey,
 } from '../services/billingService';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useSubscriptionStore } from '../store/useSubscriptionStore';
@@ -43,6 +46,7 @@ import {
   formatRemainingQuotaWithPrefix,
   getRemainingSeconds,
 } from '../utils/dailyQuota';
+import { OWNER_KEY_ENABLED } from '../utils/ownerKey';
 import { isPaywallActive } from '../utils/premium';
 
 interface SettingsScreenProps {
@@ -94,6 +98,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const vipPlan = useSubscriptionStore((s) => s.plan);
   const isPremium = useSubscriptionStore((s) => s.isPremium);
   const vipExpiresAt = useSubscriptionStore((s) => s.expiresAt);
+  const isOwner = useSubscriptionStore((s) => s.source === 'owner' && s.isPremium);
+  const resetToFree = useSubscriptionStore((s) => s.resetToFree);
+  const [ownerKeyInput, setOwnerKeyInput] = useState('');
 
   const quotaState = useUsageQuotaStore();
   const remainingSeconds = getRemainingSeconds(quotaState, isPremium);
@@ -123,6 +130,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           ? t.vipPurchaseFailed
           : t.vipRestoreEmpty
     );
+  };
+
+  const handleOwnerUnlock = () => {
+    if (unlockWithOwnerKey(ownerKeyInput)) {
+      setOwnerKeyInput('');
+      return;
+    }
+    Alert.alert(t.ownerKeyLabel, t.ownerKeyWrong);
   };
 
   const handleToggleAppLock = async (nextValue: boolean) => {
@@ -208,7 +223,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </Pressable>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets
+        >
           {/* PaiVate VIP Membership & Daily Quota Section */}
           <Text style={[styles.sectionTitle, { color: theme.textSecondary }]}>
             {t.vipSection}
@@ -234,7 +253,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 </View>
                 <View style={styles.switchTextWrap}>
                   <Text style={[styles.rowTitle, { color: theme.text }]}>
-                    {isPremium
+                    {isOwner
+                      ? t.ownerStatus
+                      : isPremium
                       ? vipPlan === 'lifetime'
                         ? t.vipStatusLifetime
                         : t.vipStatusActive
@@ -272,6 +293,23 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 </View>
               ) : null}
 
+              {isOwner ? (
+                <Pressable
+                  onPress={resetToFree}
+                  accessibilityRole="button"
+                  style={[
+                    styles.ownerRemoveBtn,
+                    {
+                      backgroundColor: theme.surfaceSecondary,
+                      borderColor: theme.border,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.vipBtnText, { color: theme.text }]}>
+                    {t.ownerKeyRemove}
+                  </Text>
+                </Pressable>
+              ) : (
               <View style={styles.vipActionsRow}>
                 {isPremium ? (
                   <Pressable
@@ -325,6 +363,51 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   </Text>
                 </Pressable>
               </View>
+              )}
+
+              {OWNER_KEY_ENABLED && !isPremium ? (
+                <View style={styles.vipActionsRow}>
+                  <TextInput
+                    value={ownerKeyInput}
+                    onChangeText={setOwnerKeyInput}
+                    onSubmitEditing={handleOwnerUnlock}
+                    placeholder={t.ownerKeyLabel}
+                    placeholderTextColor={theme.textSecondary}
+                    accessibilityLabel={t.ownerKeyLabel}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    autoComplete="off"
+                    spellCheck={false}
+                    returnKeyType="done"
+                    style={[
+                      styles.ownerKeyInput,
+                      {
+                        backgroundColor: theme.surfaceSecondary,
+                        borderColor: theme.border,
+                        color: theme.text,
+                      },
+                    ]}
+                  />
+                  <Pressable
+                    onPress={handleOwnerUnlock}
+                    disabled={!ownerKeyInput.trim()}
+                    accessibilityRole="button"
+                    style={[
+                      styles.ownerKeyBtn,
+                      {
+                        backgroundColor: theme.surfaceSecondary,
+                        borderColor: theme.border,
+                        opacity: ownerKeyInput.trim() ? 1 : 0.5,
+                      },
+                    ]}
+                  >
+                    <KeyRound size={15} color={theme.text} />
+                    <Text style={[styles.vipBtnText, { color: theme.text }]}>
+                      {t.ownerKeyUnlock}
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
           </View>
 
@@ -813,6 +896,32 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingHorizontal: 8,
+  },
+  ownerRemoveBtn: {
+    height: 40,
+    borderRadius: 11,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ownerKeyInput: {
+    flex: 1,
+    height: 44,
+    borderRadius: 11,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 12,
+    paddingVertical: 0,
+    fontSize: 14.5,
+  },
+  ownerKeyBtn: {
+    height: 44,
+    borderRadius: 11,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
   },
   vipBtnText: {
     fontSize: 13.5,

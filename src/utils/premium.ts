@@ -13,6 +13,9 @@
  * in Settings to test the 1-hour limit, 5-minute warning, and the Paywall live.
  */
 
+/** Same switch as OWNER_KEY_ENABLED in ownerKey.ts (kept local: this module has no imports). */
+const OWNER_BUILD: boolean = process.env.EXPO_PUBLIC_PAIVATE_OWNER_KEY === '1';
+
 export type PremiumFeature = 'unlimitedDailyUsage';
 
 export type VipPlan = 'free' | 'weekly' | 'monthly' | 'yearly' | 'lifetime';
@@ -30,7 +33,9 @@ export type BillingSource =
   | 'none'
   | 'google_play'
   | 'app_store'
-  | 'sandbox';
+  | 'sandbox'
+  /** Unlocked with the owner key (sideload builds only). */
+  | 'owner';
 
 export interface VipEntitlement {
   plan: VipPlan;
@@ -140,9 +145,14 @@ export function isPremiumFeature(feature: PremiumFeature): boolean {
 export function isEntitlementActive(
   entitlement: VipEntitlement,
   nowMs: number = Date.now(),
-  storeBuild: boolean = PAYWALL_ENABLED
+  storeBuild: boolean = PAYWALL_ENABLED,
+  ownerBuild: boolean = OWNER_BUILD
 ): boolean {
   if (entitlement.plan === 'free') return false;
+  // Owner key: no store to re-check with, but only in builds that allow it.
+  if (entitlement.source === 'owner') {
+    return ownerBuild && entitlement.status === 'active';
+  }
   // Sandbox (Phase 1 preview) "purchases" are free and stored on-device:
   // they must never unlock VIP once real billing is live (BUG-029).
   if (storeBuild && entitlement.source === 'sandbox') return false;
@@ -180,7 +190,11 @@ export function needsEntitlementRefresh(
   entitlement: VipEntitlement,
   nowMs: number = Date.now()
 ): boolean {
-  if (entitlement.plan === 'free' || entitlement.source === 'sandbox') {
+  if (
+    entitlement.plan === 'free' ||
+    entitlement.source === 'sandbox' ||
+    entitlement.source === 'owner'
+  ) {
     return false;
   }
   if (entitlement.lastVerifiedAt === null) return true;

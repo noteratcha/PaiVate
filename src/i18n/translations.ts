@@ -117,6 +117,11 @@ export interface TranslationStrings {
   vipRestorePurchases: string;
   vipRestoreSuccess: string;
   vipRestoreEmpty: string;
+  ownerStatus: string;
+  ownerKeyLabel: string;
+  ownerKeyUnlock: string;
+  ownerKeyWrong: string;
+  ownerKeyRemove: string;
   vipPurchaseSuccessTitle: string;
   vipPurchaseFailed: string;
   vipPurchaseSuccessStore: string;
@@ -308,6 +313,11 @@ const th: TranslationStrings = {
   vipRestorePurchases: 'กู้คืนการซื้อ',
   vipRestoreSuccess: 'กู้คืนสิทธิ์ PaiVate VIP เรียบร้อยแล้ว',
   vipRestoreEmpty: 'ไม่พบประวัติการสมัคร VIP ที่ยังใช้งานอยู่ในบัญชีนี้',
+  ownerStatus: 'โหมดเจ้าของ · ใช้ได้ไม่จำกัด',
+  ownerKeyLabel: 'คีย์เจ้าของ',
+  ownerKeyUnlock: 'ปลดล็อก',
+  ownerKeyWrong: 'คีย์ไม่ถูกต้อง ตรวจตัวอักษรแล้วลองอีกครั้ง',
+  ownerKeyRemove: 'เอาคีย์ออก',
   vipPurchaseSuccessTitle: 'ปลดล็อก PaiVate VIP สำเร็จ!',
   vipPurchaseFailed: 'ทำรายการไม่สำเร็จ กรุณาตรวจการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่อีกครั้ง',
   vipPurchaseSuccessStore: 'ขอบคุณที่สนับสนุน PaiVate สิทธิ์ VIP ของคุณเปิดใช้งานแล้ว',
@@ -496,6 +506,11 @@ const en: TranslationStrings = {
   vipRestorePurchases: 'Restore Purchases',
   vipRestoreSuccess: 'Your PaiVate VIP membership has been restored.',
   vipRestoreEmpty: 'No active VIP purchase was found for this account.',
+  ownerStatus: 'Owner mode · unlimited use',
+  ownerKeyLabel: 'Owner key',
+  ownerKeyUnlock: 'Unlock',
+  ownerKeyWrong: 'That key is not correct. Check it and try again.',
+  ownerKeyRemove: 'Remove key',
   vipPurchaseSuccessTitle: 'PaiVate VIP Unlocked!',
   vipPurchaseFailed: 'Could not complete. Check your internet connection and try again.',
   vipPurchaseSuccessStore: 'Thank you for upgrading! Your PaiVate VIP access is active.',
@@ -684,6 +699,11 @@ const zh: TranslationStrings = {
   vipRestorePurchases: '恢复购买',
   vipRestoreSuccess: '已成功恢复您的 PaiVate VIP 会员权益。',
   vipRestoreEmpty: '当前账号未找到生效中的 VIP 购买记录。',
+  ownerStatus: '所有者模式 · 无限使用',
+  ownerKeyLabel: '所有者密钥',
+  ownerKeyUnlock: '解锁',
+  ownerKeyWrong: '密钥不正确，请检查后重试。',
+  ownerKeyRemove: '移除密钥',
   vipPurchaseSuccessTitle: 'PaiVate VIP 解锁成功！',
   vipPurchaseFailed: '操作未完成，请检查网络连接后重试。',
   vipPurchaseSuccessStore: '感谢您的支持！您的 PaiVate VIP 权益已立即生效。',

@@ -9,6 +9,7 @@ import {
   VipEntitlement,
   VipPlanCatalogItem,
 } from '../utils/premium';
+import { isOwnerKey, OWNER_KEY_ENABLED } from '../utils/ownerKey';
 import { fetchServerClockMs } from '../utils/secureStorageAdapter';
 import {
   fetchStoreEntitlement,
@@ -32,9 +33,28 @@ export function getVipCatalog(): readonly VipPlanCatalogItem[] {
   return VIP_PLAN_CATALOG;
 }
 
+/** Unlocks unlimited use with the owner key. Returns false for a wrong key. */
+export function unlockWithOwnerKey(input: string): boolean {
+  if (!OWNER_KEY_ENABLED || !isOwnerKey(input)) return false;
+  useSubscriptionStore.getState().applyEntitlement({
+    plan: 'lifetime',
+    status: 'active',
+    source: 'owner',
+    expiresAt: null,
+    lastVerifiedAt: Date.now(),
+  });
+  return true;
+}
+
+function isOwnerUnlocked(): boolean {
+  const { source, isPremium } = useSubscriptionStore.getState();
+  return source === 'owner' && isPremium;
+}
+
 async function syncWithStore(): Promise<void> {
   const entitlement = await fetchStoreEntitlement();
-  if (entitlement) {
+  // The store knows nothing about the owner key: do not let it reset it.
+  if (entitlement && !isOwnerUnlocked()) {
     useSubscriptionStore.getState().applyEntitlement(entitlement);
   }
 }
