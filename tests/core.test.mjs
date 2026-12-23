@@ -1196,3 +1196,15 @@ describe('Owner key', () => {
     assert.doesNotMatch(read('build-android-aab.yml'), /OWNER_KEY/);
   });
 });
+
+describe('RevenueCat versions', () => {
+  it('pins react-native-purchases to the version the iOS pods were chosen for', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const root = path.resolve(import.meta.dirname, '..');
+    const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+    // A range lets CI install a newer one that needs other pods (BUG-046).
+    // When changing it, update the tags in plugins/withRevenueCatPods.js too.
+    assert.equal(pkg.dependencies['react-native-purchases'], '12.1.0');
+  });
+});
