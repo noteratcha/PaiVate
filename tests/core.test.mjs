@@ -75,6 +75,13 @@ import {
   isDailyQuotaExceeded,
   shouldTriggerFiveMinWarning,
 } from '../src/utils/dailyQuota.ts';
+import {
+  buildSessionSnapshot,
+  findRecentById,
+  mediaItemId,
+  PLAY_WHEN_READY_JS,
+} from '../src/core/media/mediaSession.ts';
+import withAndroidAuto from '../plugins/withAndroidAuto.js';
 import { getSiteIconMeta } from '../src/utils/siteIcon.ts';
 import {
   DEFAULT_CATEGORIZED_SPEED_DIAL,
@@ -95,6 +102,8 @@ import {
   pruneNowPlayingTabs,
   reduceMediaState,
 } from '../src/core/media/nowPlaying.ts';
+
+const { applyAndroidAuto, isAndroidAutoEnabled } = withAndroidAuto;
 
 describe('urlHelper', () => {
   it('resolves full URLs, bare domains, IPs, and search queries', () => {
@@ -974,5 +983,63 @@ describe('now playing media layer (car plan phase 2)', () => {
     const b = runBridge('m.youtube.com');
     assert.equal(b.window.__pvMediaCommand, undefined);
     assert.equal(Object.keys(b.listeners).length, 0);
+  });
+});
+
+describe('Android media session (car plan phase 4)', () => {
+  const recentItem = (title, pageUrl) => ({ title, artist: 'A', artworkUrl: '', pageUrl, playedAt: 1 });
+  const playing = (extra = {}) => ({
+    hasMedia: true, isPlaying: true, title: 'Song', artist: 'A', album: '', artworkUrl: '',
+    durationSec: 100, positionSec: 5, canNext: true, canPrevious: false,
+    tabId: 't1', isPrivate: false, pageUrl: 'https://a.test/x', updatedAt: 1, ...extra,
+  });
+
+  it('never exports a Private player or page addresses', () => {
+    const snap = buildSessionSnapshot(playing({ isPrivate: true }), [recentItem('B', 'https://secret.test/b')], true);
+    assert.equal(snap.track, null);
+    assert.equal(snap.recent.length, 1);
+    assert.ok(!JSON.stringify(snap).includes('secret.test'));
+    assert.ok(!JSON.stringify(buildSessionSnapshot(playing(), [], true)).includes('a.test'));
+  });
+
+  it('exports nothing when background audio is off', () => {
+    assert.deepEqual(buildSessionSnapshot(playing(), [recentItem('B', 'https://b.test')], false), { track: null, recent: [] });
+  });
+
+  it('ids are stable, unique per title/page and resolve back', () => {
+    const items = [recentItem('One', 'https://a.test/x'), recentItem('Two', 'https://a.test/x'), recentItem('One', 'https://b.test/')];
+    const ids = items.map(mediaItemId);
+    assert.equal(new Set(ids).size, 3);
+    assert.equal(mediaItemId({ title: 'One', pageUrl: 'https://b.test#frag' }), ids[2]);
+    assert.equal(findRecentById(items, ids[1]), items[1]);
+    assert.equal(findRecentById(items, 'nope'), null);
+  });
+
+  it('PLAY_WHEN_READY_JS waits for the new page, then starts it once', () => {
+    const run = (window, els, readyState = 'complete') =>
+      new Function('window', 'document', `return ${PLAY_WHEN_READY_JS};`)(window, { readyState, querySelectorAll: () => els });
+    const el = { paused: true };
+    const window = { __pvMediaCommand: () => { el.paused = false; } };
+    assert.equal(run({ ...window, __pvLeaving: true }, [el]), false);
+    assert.equal(run(window, [el], 'loading'), false);
+    assert.equal(run(window, []), false);
+    assert.equal(run({}, [el]), false);
+    assert.equal(el.paused, true);
+    assert.equal(run(window, [el]), false);
+    assert.equal(el.paused, false);
+    assert.equal(run(window, [el]), true);
+  });
+
+  it('manifest: added for sideload, left out of store builds unless opted in', () => {
+    assert.equal(isAndroidAutoEnabled({}), true);
+    assert.equal(isAndroidAutoEnabled({ EXPO_PUBLIC_PAIVATE_STORE_BUILD: '1' }), false);
+    assert.equal(isAndroidAutoEnabled({ EXPO_PUBLIC_PAIVATE_STORE_BUILD: '1', PAIVATE_ANDROID_AUTO: '1' }), true);
+    const off = applyAndroidAuto({ application: [{}] }, false);
+    assert.deepEqual(off, { application: [{}] });
+    const on = applyAndroidAuto(applyAndroidAuto({ application: [{}] }, true), true);
+    assert.equal(on.application[0].service.length, 1);
+    assert.equal(on.application[0].service[0].$['android:foregroundServiceType'], 'mediaPlayback');
+    assert.equal(on.application[0]['meta-data'].length, 2);
+    assert.equal(on['uses-permission'].length, 2);
   });
 });

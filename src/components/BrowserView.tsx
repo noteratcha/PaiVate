@@ -70,6 +70,8 @@ import {
   MediaStatePayload,
   parseMediaStateMessage,
 } from '../core/media/nowPlaying';
+import { webViewNativeId } from '../core/media/mediaSession';
+import { runInPage } from '../services/mediaSessionBridge';
 import { getUserAgent } from '../utils/userAgents';
 
 export interface BrowserViewHandle {
@@ -246,7 +248,10 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
         webViewRef.current?.injectJavaScript(TRIGGER_VIDEO_FOCUS_JS);
       },
       sendMediaCommand: (command: MediaCommand) => {
-        webViewRef.current?.injectJavaScript(buildMediaCommandJS(command));
+        // Direct path first: React Native holds back injectJavaScript while
+        // the app is in the background (car, lock screen, headset).
+        const js = buildMediaCommandJS(command);
+        runInPage(tab.id, js, () => webViewRef.current?.injectJavaScript(js));
       },
     }));
 
@@ -562,6 +567,7 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
         <WebView<object>
           key={webViewKey}
           ref={webViewRef}
+          nativeID={webViewNativeId(tab.id)}
           source={{ uri: source.uri }}
           userAgent={getUserAgent(
             tab.isDesktopMode,

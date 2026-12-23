@@ -4,13 +4,13 @@
 
 ## Current Snapshot
 
-- **App Name:** PaiVate (`v2026.1222.2319` · Android `versionCode 42` · iOS `buildNumber 42`)
+- **App Name:** PaiVate (`v2026.1223.0626` · Android `versionCode 43` · iOS `buildNumber 43`)
 - **Workspace:** `e:\My Drive\ส่วน ทข.ปข.10\เว็บ\PaiVate`
 - **Local Build Cache:** `%LOCALAPPDATA%\PaiVate\build`
-- **Last Updated:** 2026-12-22
+- **Last Updated:** 2026-12-23
 - **Last AI:** Claude Code (Opus 5.6)
 - **TypeScript Status:** `tsc --noEmit` passing (`0 errors`)
-- **Unit Test Status:** `npm test` passing (`39/39 tests` via Node 24 native test runner)
+- **Unit Test Status:** `npm test` passing (`44/44 tests` via Node 24 native test runner)
 - **Google Play Policy Status:** `play-policy-insights` **🟢 Compliant** (`0 Critical`, `0 Important`, `0 Suggestion`)
 - **Expo Doctor Status:** `20/20 checks passed` (after adding `react-native-worklets`)
 - **Git Status:** Synced on `origin/main` (`https://github.com/noteratcha/PaiVate`)
@@ -74,7 +74,7 @@ See [docs/CAR_PLATFORM_PLAN.md](CAR_PLATFORM_PLAN.md) (option A: phone app stays
 - [ ] Phase 1 — Make existing CarPlay UI rule-compliant (remove Speed Dial / bookmark items that open web pages on iPhone; keep Now Playing + Recently Played)
 - [x] Phase 2 — Shared "now playing" logic layer (`src/core/media/`, WebView Media Session bridge, play/pause/next commands) — code done 2026-12-22, awaiting device test
 - [ ] Phase 3 — iOS `MPNowPlayingInfoCenter` / `MPRemoteCommandCenter` + CarPlay Audio entitlement *(after Apple Developer Program)*
-- [ ] Phase 4 — Android Auto Media (`MediaLibraryService` + `MediaSession`, test with DHU)
+- [ ] Phase 4 — Android Auto Media (`MediaLibraryService` + `MediaSession`, test with DHU) — **code done 2026-12-23**, awaiting APK + device/DHU test
 - [ ] Phase 5 — Store review (Play Console car opt-in, App Store)
 
 ### P2 — Browser Experience Enhancements
@@ -173,3 +173,4 @@ See [docs/CAR_PLATFORM_PLAN.md](CAR_PLATFORM_PLAN.md) (option A: phone app stays
 | 2026-12-22 23:20 | Claude Code (Opus 5.6) | **QA of now-playing layer on TCL 60R 5G** (`2026.1222.1917`, Build #41, GitHub Actions run 51088460644). The Play Store copy had to be uninstalled first (signature mismatch; owner approved, app data lost). ✅ card appears in a new tab while plyr.io plays in the background; ✅ pause (audio stops, video frame frozen) / resume; ✅ tap opens the playing tab; ✅ private media shows only in Private mode. Found BUG-041 (no `navigator.mediaSession` in Android WebView → next never shows), BUG-042 (detached audio elements, from code reading), BUG-043 (label stays "Now playing" when paused). Docs only, no version bump. | Live ADB QA | Fix BUG-041/042/043, rebuild, retest; then Phase 4 |
 | 2026-12-22 23:30 | Claude Code (Opus 5.6) | **Fixed BUG-041/042/043** in the now-playing layer: Media Session stand-in for Android WebView (track info + next/previous), players created outside the page are tracked via `play()`, card says "Paused" when paused. YouTube still untouched. 3 new tests. Version `2026.1222.2319`. | `sync-build -Check` 0 errors · `npm test` 39/39 | Install Build #42 on TCL and retest the three bugs, then Phase 4 |
 | 2026-12-22 23:40 | Claude Code (Opus 5.6) | **Retest of `2026.1222.2319` (Build #42) on TCL 60R 5G**: ✅ BUG-041 (track name "Snow Fight", Next → "Prelude"), ✅ BUG-042 (player outside the page is detected), ✅ BUG-043 ("Paused" label), ✅ plyr.io card still works, ✅ YouTube page opens and plays (muted autoplay is YouTube's own), 0 errors in logcat. Installed over Build #41, data kept. Docs only, no version bump. | Live ADB QA | Not tested: real music sites, car landscape layout. Then Phase 4 (Android Auto Media) |
+| 2026-12-23 | Claude Code (Opus 5.6) | **Car plan Phase 4 — Android Auto (Media), code**: new native module `modules/paivate-media-session` (Media3 1.11.2 `MediaLibraryService`; the player state comes from the web page, commands go back to it), `plugins/withAndroidAuto.js` (service, 2 foreground-service permissions, car meta-data; **left out of Play Store builds** unless `PAIVATE_ANDROID_AUTO=1`), `src/core/media/mediaSession.ts`, `src/services/mediaSessionBridge.ts`, `src/hooks/useMediaSessionSync.ts`. Car shows "Recently played" + the car's own now-playing screen; the same session gives lock screen / notification / Bluetooth buttons. Private tabs never exported; only the car, the system and Assistant may connect. Commands reach the WebView natively because React Native holds `injectJavaScript` back while the app is in the background. YouTube still untouched, so it does not appear in the car. Version `2026.1223.0626`. | `sync-build -Check` 0 errors · `npm test` 44/44 · Kotlin compiled locally (`:paivate-media-session:compileReleaseKotlin`) · **not run on a device yet** | Build APK → test on TCL (background audio, lock-screen buttons, picking a recent item) and with DHU 2.0; APKs from outside Play need "Unknown sources" in Android Auto developer settings |

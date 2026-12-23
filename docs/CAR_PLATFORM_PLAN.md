@@ -68,6 +68,12 @@
 - สร้าง provisioning profile ที่มี CarPlay → build `.ipa` แบบลงชื่อบน GitHub Actions → ทดสอบในรถจริง
 
 ### เฟส 4 — Android Auto: Media (กลาง–ใหญ่ · ทดสอบฟรีด้วย DHU)
+> ทำจริง (2026-12-23): `modules/paivate-media-session` (Media3 `MediaLibraryService` + `SimpleBasePlayer` ที่สั่งงานหน้าเว็บ), `plugins/withAndroidAuto.js`, `src/core/media/mediaSession.ts`, `src/services/mediaSessionBridge.ts`, `src/hooks/useMediaSessionSync.ts`
+> - จอรถมี 1 รายการ "เล่นล่าสุด" + หน้ากำลังเล่นของระบบรถ · ได้ปุ่มบนจอล็อก / แถบแจ้งเตือน / หูฟังบลูทูธด้วย
+> - แท็บส่วนตัวไม่ถูกส่งออก · รายการไม่มี URL · service รับเฉพาะ Android Auto / ระบบ / Assistant แอปอื่นอ่านไม่ได้
+> - คำสั่งไป WebView ผ่าน native ตรง เพราะ React Native พัก `injectJavaScript` ไว้ตอนแอปอยู่เบื้องหลัง
+> - **ปิดใน build ขึ้น Play Store** (`EXPO_PUBLIC_PAIVATE_STORE_BUILD=1`) จนกว่าจะเริ่มเฟส 5 — เปิดด้วย `PAIVATE_ANDROID_AUTO=1` · ตอนเปิดต้องกรอกแบบฟอร์ม foreground service (mediaPlayback) ใน Play Console
+> - ข้อจำกัด: ต้องเปิดแอปบนมือถือก่อน (รายการล่าสุดอยู่ในหน่วยความจำเท่านั้น) · YouTube ไม่ขึ้นจอรถ (ไม่ฉีดสคริปต์ตามกฎเดิม) · APK นอก Play ต้องเปิด "แหล่งที่ไม่รู้จัก" ในโหมดนักพัฒนาของ Android Auto
 - Expo native module ใหม่ (แบบเดียวกับ `modules/paivate-split-launcher`): `MediaLibraryService` + `MediaSession` (Media3)
 - browse tree: "กำลังเล่น", "เล่นล่าสุด" — ระบบรถวาดเป็นรายการ/ตารางเอง
 - คำสั่งจาก Android Auto → JS → WebView (ชั้นเดียวกับเฟส 2)

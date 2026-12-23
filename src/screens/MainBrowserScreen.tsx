@@ -44,7 +44,14 @@ import {
   dispatchMediaCommand,
   setMediaCommandHandler,
 } from '../core/media/mediaCommandBus';
-import type { MediaCommand, MediaStatePayload } from '../core/media/nowPlaying';
+import {
+  MediaCommand,
+  MediaStatePayload,
+  RecentMediaItem,
+  toMediaPageKey,
+} from '../core/media/nowPlaying';
+import { useMediaSessionSync } from '../hooks/useMediaSessionSync';
+import { openAndPlay } from '../services/mediaSessionBridge';
 import { resolveTheme } from '../theme/colors';
 import { DEFAULT_PAGE_TEXT_ZOOM, stepPageTextZoom } from '../utils/pageHelper';
 import { updateMountedTabPool } from '../utils/tabPool';
@@ -198,7 +205,8 @@ export const MainBrowserScreen: React.FC = () => {
   );
 
   // Single entry point for play / pause / next / previous — the phone UI now,
-  // CarPlay and Android Auto later (see src/core/media/mediaCommandBus.ts).
+  // the Android media session (Android Auto), CarPlay later
+  // (see src/core/media/mediaCommandBus.ts).
   useEffect(
     () =>
       setMediaCommandHandler((command: MediaCommand) => {
@@ -211,6 +219,41 @@ export const MainBrowserScreen: React.FC = () => {
       }),
     []
   );
+
+  // "Recently played" picked on the car screen. Runs while the app may be in
+  // the background, where React cannot mount a new WebView, so it reuses a
+  // mounted Normal tab: the one already on that page, else the last player.
+  const handlePlayRecent = useCallback((item: RecentMediaItem) => {
+    const { tabs: allTabs, createTab: openTab } = useTabsStore.getState();
+    const current = useNowPlayingStore.getState().current;
+    const mounted = allTabs.filter(
+      (tab) => !tab.isPrivate && tab.url && browserRefs.current.has(tab.id)
+    );
+    const pageKey = toMediaPageKey(item.pageUrl);
+    const samePage = mounted.find((tab) => toMediaPageKey(tab.url) === pageKey);
+    const target =
+      samePage ??
+      mounted.find((tab) => tab.id === current?.tabId) ??
+      mounted[mounted.length - 1];
+    if (current && current.tabId !== target?.id) {
+      browserRefs.current.get(current.tabId)?.sendMediaCommand('pause');
+    }
+    if (!target) {
+      openTab(false, item.pageUrl);
+      return;
+    }
+    if (samePage) {
+      // Already open: continue where it stopped instead of reloading.
+      browserRefs.current.get(samePage.id)?.sendMediaCommand('play');
+      return;
+    }
+    void openAndPlay(target.id, item.pageUrl);
+  }, []);
+
+  useMediaSessionSync({
+    enabled: backgroundAudioEnabled,
+    onPlayRecent: handlePlayRecent,
+  });
 
   const getActiveBrowser = useCallback(
     () => browserRefs.current.get(activeTab.id),
