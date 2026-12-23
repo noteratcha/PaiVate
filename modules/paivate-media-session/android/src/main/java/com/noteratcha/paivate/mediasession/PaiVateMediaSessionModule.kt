@@ -16,6 +16,7 @@ import expo.modules.kotlin.records.Record
 
 class TrackRecord : Record {
   @Field val id: String = ""
+  @Field val pageId: String = ""
   @Field val title: String = ""
   @Field val artist: String = ""
   @Field val artworkUrl: String = ""
@@ -27,6 +28,7 @@ class TrackRecord : Record {
 
   fun toTrack() = Track(
     id = id,
+    pageId = pageId,
     title = title,
     artist = artist,
     artworkUrl = artworkUrl,

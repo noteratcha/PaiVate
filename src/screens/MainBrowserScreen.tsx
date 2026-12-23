@@ -230,9 +230,14 @@ export const MainBrowserScreen: React.FC = () => {
       (tab) => !tab.isPrivate && tab.url && browserRefs.current.has(tab.id)
     );
     const pageKey = toMediaPageKey(item.pageUrl);
-    const samePage = mounted.find((tab) => toMediaPageKey(tab.url) === pageKey);
+    // tab.url is stale after a page change in the background (BUG-045); the
+    // player's own report is not.
     const target =
-      samePage ??
+      mounted.find(
+        (tab) =>
+          toMediaPageKey(tab.id === current?.tabId ? current.pageUrl : tab.url) ===
+          pageKey
+      ) ??
       mounted.find((tab) => tab.id === current?.tabId) ??
       mounted[mounted.length - 1];
     if (current && current.tabId !== target?.id) {
@@ -240,11 +245,6 @@ export const MainBrowserScreen: React.FC = () => {
     }
     if (!target) {
       openTab(false, item.pageUrl);
-      return;
-    }
-    if (samePage) {
-      // Already open: continue where it stopped instead of reloading.
-      browserRefs.current.get(samePage.id)?.sendMediaCommand('play');
       return;
     }
     void openAndPlay(target.id, item.pageUrl);

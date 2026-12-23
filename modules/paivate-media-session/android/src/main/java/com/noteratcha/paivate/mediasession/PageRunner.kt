@@ -16,6 +16,8 @@ import com.facebook.react.uimanager.util.ReactFindViewUtil
 object PageRunner {
   private const val POLL_MS = 1_000L
   private const val MAX_POLLS = 22
+  private const val RESUME_JS =
+    "window.__pvMediaCommand && window.__pvMediaCommand('play'); true;"
 
   private val handler = Handler(Looper.getMainLooper())
   private var generation = 0
@@ -27,10 +29,17 @@ object PageRunner {
     return true
   }
 
-  /** Loads [url] and runs [playJs] every second until it returns true. */
+  /**
+   * Loads [url] and runs [playJs] every second until it returns true. If the
+   * WebView already shows [url], continues its player instead of reloading.
+   */
   fun openAndPlay(activity: Activity?, nativeId: String, url: String, playJs: String): Boolean {
     val run = ++generation
     val webView = find(activity, nativeId) ?: return false
+    if (pageKey(webView.url) == pageKey(url)) {
+      webView.evaluateJavascript(RESUME_JS, null)
+      return true
+    }
     // Marks the old document, so playJs only acts on the new one.
     webView.evaluateJavascript("window.__pvLeaving = true;") {
       if (run == generation) {
@@ -51,6 +60,9 @@ object PageRunner {
       }
     }, POLL_MS)
   }
+
+  /** Same rule as toMediaPageKey in src/core/media/nowPlaying.ts. */
+  private fun pageKey(url: String?): String? = url?.substringBefore('#')?.trimEnd('/')
 
   private fun find(activity: Activity?, nativeId: String): WebView? {
     val root = activity?.window?.decorView ?: return null

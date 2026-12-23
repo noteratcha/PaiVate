@@ -998,6 +998,21 @@ describe('Android media session (car plan phase 4)', () => {
     tabId: 't1', isPrivate: false, pageUrl: 'https://a.test/x', updatedAt: 1, ...extra,
   });
 
+  it('uses the address the page reports, not the stale tab address (BUG-045)', () => {
+    const payload = parseMediaStateMessage({
+      type: 'PV_MEDIA_STATE', hasMedia: true, isPlaying: true, title: 'New', pageUrl: 'https://new.test/p',
+    });
+    const s = reduceMediaState(EMPTY_NOW_PLAYING, { tabId: 't1', isPrivate: false }, payload, 'https://old.test/', 1);
+    assert.equal(s.current.pageUrl, 'https://new.test/p');
+    assert.equal(s.recent[0].pageUrl, 'https://new.test/p');
+    const snap = buildSessionSnapshot(s.current, s.recent, true);
+    assert.equal(snap.track.pageId, snap.recent[0].id);
+    const bad = parseMediaStateMessage({
+      type: 'PV_MEDIA_STATE', hasMedia: true, isPlaying: true, title: 'X', pageUrl: 'javascript:1',
+    });
+    assert.equal(bad.pageUrl, '');
+  });
+
   it('never exports a Private player or page addresses', () => {
     const snap = buildSessionSnapshot(playing({ isPrivate: true }), [recentItem('B', 'https://secret.test/b')], true);
     assert.equal(snap.track, null);

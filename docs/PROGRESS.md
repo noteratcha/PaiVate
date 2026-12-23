@@ -4,13 +4,13 @@
 
 ## Current Snapshot
 
-- **App Name:** PaiVate (`v2026.1223.0722` · Android `versionCode 44` · iOS `buildNumber 44`)
+- **App Name:** PaiVate (`v2026.1223.0742` · Android `versionCode 45` · iOS `buildNumber 45`)
 - **Workspace:** `e:\My Drive\ส่วน ทข.ปข.10\เว็บ\PaiVate`
 - **Local Build Cache:** `%LOCALAPPDATA%\PaiVate\build`
 - **Last Updated:** 2026-12-23
 - **Last AI:** Claude Code (Opus 5.6)
 - **TypeScript Status:** `tsc --noEmit` passing (`0 errors`)
-- **Unit Test Status:** `npm test` passing (`44/44 tests` via Node 24 native test runner)
+- **Unit Test Status:** `npm test` passing (`45/45 tests` via Node 24 native test runner)
 - **Google Play Policy Status:** `play-policy-insights` **🟢 Compliant** (`0 Critical`, `0 Important`, `0 Suggestion`)
 - **Expo Doctor Status:** `20/20 checks passed` (after adding `react-native-worklets`)
 - **Git Status:** Synced on `origin/main` (`https://github.com/noteratcha/PaiVate`)

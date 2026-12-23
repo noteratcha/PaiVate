@@ -9,6 +9,8 @@ import type { NowPlayingInfo, RecentMediaItem } from './nowPlaying';
  */
 export interface SessionTrack {
   id: string;
+  /** Same id as this page's entry in `recent`. */
+  pageId: string;
   title: string;
   artist: string;
   artworkUrl: string;
@@ -59,6 +61,7 @@ export function buildSessionSnapshot(
       current && !current.isPrivate
         ? {
             id: mediaItemId(current),
+            pageId: recentItemId(current),
             title: current.title,
             artist: current.artist,
             artworkUrl: current.artworkUrl,

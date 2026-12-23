@@ -66,7 +66,10 @@ export function runInPage(
   );
 }
 
-/** Opens a page in an existing tab and starts its player. */
+/**
+ * Starts a page's player in an existing tab. Loads the page first unless the
+ * WebView is really showing it (tab.url can be stale in the background).
+ */
 export async function openAndPlay(tabId: string, url: string): Promise<boolean> {
   if (!native) return false;
   try {

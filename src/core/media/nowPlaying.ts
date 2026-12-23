@@ -40,6 +40,11 @@ export interface MediaStatePayload {
   positionSec: number;
   canNext: boolean;
   canPrevious: boolean;
+  /**
+   * The page's own address. The tab's address is stale while the app is in
+   * the background (React Native holds back navigation events, BUG-045).
+   */
+  pageUrl: string;
 }
 
 /** Identity of the tab whose WebView reported the state (see BUG-014). */
@@ -51,7 +56,6 @@ export interface MediaSource {
 export interface NowPlayingInfo extends MediaStatePayload {
   tabId: string;
   isPrivate: boolean;
-  pageUrl: string;
   /** Epoch ms of the last report. */
   updatedAt: number;
 }
@@ -85,8 +89,8 @@ function cleanSeconds(value: unknown): number {
   return Math.round(value);
 }
 
-/** Only plain http(s) artwork; data: / blob: / javascript: are dropped. */
-function cleanArtworkUrl(value: unknown): string {
+/** Only plain http(s) addresses; data: / blob: / javascript: are dropped. */
+function cleanHttpUrl(value: unknown): string {
   if (typeof value !== 'string') return '';
   const url = value.trim();
   if (url.length > MAX_URL_LENGTH) return '';
@@ -107,11 +111,12 @@ export function parseMediaStateMessage(data: unknown): MediaStatePayload | null 
     title: cleanText(c.title),
     artist: cleanText(c.artist),
     album: cleanText(c.album),
-    artworkUrl: cleanArtworkUrl(c.artwork),
+    artworkUrl: cleanHttpUrl(c.artwork),
     durationSec: cleanSeconds(c.duration),
     positionSec: cleanSeconds(c.position),
     canNext: c.canNext === true,
     canPrevious: c.canPrevious === true,
+    pageUrl: cleanHttpUrl(c.pageUrl),
   };
 }
 
@@ -177,7 +182,7 @@ export function reduceMediaState(
     ...payload,
     tabId: source.tabId,
     isPrivate: source.isPrivate,
-    pageUrl,
+    pageUrl: payload.pageUrl || pageUrl,
     updatedAt: now,
   };
   const recent = payload.isPlaying
@@ -323,9 +328,10 @@ export const MEDIA_SESSION_BRIDGE_JS = `
       duration: el ? num(el.duration) : 0,
       position: el ? num(el.currentTime) : 0,
       canNext: !!handlers.nexttrack,
-      canPrevious: !!handlers.previoustrack
+      canPrevious: !!handlers.previoustrack,
+      pageUrl: String(location.href || '')
     };
-    var key = [state.hasMedia, state.isPlaying, state.title, state.artist,
+    var key = [state.pageUrl, state.hasMedia, state.isPlaying, state.title, state.artist,
       state.album, state.artwork, Math.round(state.duration),
       state.canNext, state.canPrevious].join('|');
     var now = Date.now();

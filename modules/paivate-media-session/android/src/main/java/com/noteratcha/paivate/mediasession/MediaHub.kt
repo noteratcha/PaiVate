@@ -7,6 +7,8 @@ import android.os.SystemClock
 /** What the playing web page reported (Normal tabs only; JS never sends Private ones). */
 data class Track(
   val id: String,
+  /** Id of the page in [MediaHub.recent]. */
+  val pageId: String,
   val title: String,
   val artist: String,
   val artworkUrl: String,
@@ -39,6 +41,8 @@ object MediaHub {
   private val handler = Handler(Looper.getMainLooper())
   private var reported: Track? = null
   private var pickPending = false
+  private var pickedPageId = ""
+  private var pageIdBeforePick: String? = null
 
   var current: Track? = null
     private set
@@ -67,6 +71,8 @@ object MediaHub {
     reported = track
     if (pickPending) {
       if (track?.isPlaying != true) return
+      // The page being left still reports until the new one replaces it.
+      if (track.pageId == pageIdBeforePick && track.pageId != pickedPageId) return
       endPick()
     }
     val shown = current
@@ -114,10 +120,13 @@ object MediaHub {
     if (sendCommand == null) return
     endPick()
     pickPending = true
+    pickedPageId = item.id
+    pageIdBeforePick = reported?.pageId
     handler.postDelayed(pickTimeout, PICK_TIMEOUT_MS)
     show(
       Track(
         id = item.id,
+        pageId = item.id,
         title = item.title,
         artist = item.artist,
         artworkUrl = "",
