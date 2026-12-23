@@ -69,9 +69,6 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
       {({ pressed }) => (
         <>
           <View
-            // New view per state: Android drops the rounded corners when a
-            // background is added to a view that had none.
-            key={active ? 'active' : pressed ? 'pressed' : 'idle'}
             style={[
               styles.pill,
               isCarLayout && styles.pillCar,
@@ -80,7 +77,9 @@ export const BottomToolbar: React.FC<BottomToolbarProps> = ({
                   ? theme.accentSoft
                   : pressed
                     ? theme.surfaceSecondary
-                    : 'transparent',
+                    : // Not 'transparent': Android drops the rounded corners
+                      // when a background is added to a view that had none.
+                      `${theme.surfaceSecondary}01`,
               },
             ]}
           >
