@@ -54,6 +54,10 @@ import {
   parseAndroidIntentUrl,
 } from '../src/utils/mapsHelper.ts';
 import {
+  parseCoordinates,
+  parseMapsDestination,
+} from '../src/core/navigation/destination.ts';
+import {
   isOwnerKey,
   isOwnerKeyCheckUrl,
   normalizeOwnerKey,
@@ -1277,5 +1281,49 @@ describe('RevenueCat versions', () => {
     // A range lets CI install a newer one that needs other pods (BUG-046).
     // When changing it, update the tags in plugins/withRevenueCatPods.js too.
     assert.equal(pkg.dependencies['react-native-purchases'], '12.1.0');
+  });
+});
+
+describe('navigation', () => {
+  it('finds the destination of a Google Maps page, never the map centre', () => {
+    const place =
+      'https://www.google.com/maps/place/Lumphini+Park/@13.70,100.50,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d13.7314029!4d100.5414052!16zL20';
+    assert.deepEqual(parseMapsDestination(place), {
+      lat: 13.7314029,
+      lng: 100.5414052,
+      title: 'Lumphini Park',
+    });
+    assert.equal(
+      parseMapsDestination('https://www.google.com/maps/@13.7563,100.5018,15z'),
+      null
+    );
+    const route = 'https://www.google.com/maps/dir/?api=1&destination=13.5%2C-100.25';
+    assert.equal(parseMapsDestination(route)?.lng, -100.25);
+    const directions = 'https://www.google.com/maps/dir/a/b/data=!3d1.5!4d2.5!3d3.5!4d4.5';
+    assert.equal(parseMapsDestination(directions)?.lat, 3.5);
+    assert.equal(parseMapsDestination(''), null);
+  });
+
+  it('accepts only real coordinates', () => {
+    assert.equal(parseCoordinates('13.7563, 100.5018')?.lat, 13.7563);
+    assert.equal(parseCoordinates('113, 100'), null);
+    assert.equal(parseCoordinates('Bangkok'), null);
+  });
+
+  it('leaves out navigation and location without a Google Maps key', async () => {
+    const { default: build } = await import('../app.config.js');
+    const { readFileSync } = await import('node:fs');
+    const base = JSON.parse(
+      readFileSync(new URL('../app.json', import.meta.url), 'utf8')
+    ).expo;
+    const config = build({ config: base });
+    assert.deepEqual(config.extra.navigation, { android: false, ios: false });
+    assert.deepEqual(config.plugins, base.plugins);
+    assert.ok(
+      config.android.blockedPermissions.includes(
+        'android.permission.ACCESS_FINE_LOCATION'
+      )
+    );
+    assert.equal(config.ios.infoPlist.NSLocationWhenInUseUsageDescription, undefined);
   });
 });

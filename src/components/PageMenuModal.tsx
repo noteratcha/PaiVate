@@ -7,6 +7,7 @@ import {
   Clock,
   Minus,
   Monitor,
+  Navigation,
   Plus,
   Search,
   Settings,
@@ -32,6 +33,8 @@ interface PageMenuModalProps {
   onFindInPage: () => void;
   /** Left out where casting is not available (iOS, Expo Go). */
   onCast?: () => void;
+  /** Left out in builds without a Google Maps key and in Private mode. */
+  onStartNavigation?: () => void;
   onChangeTextZoom: (delta: -1 | 1) => void;
   onResetTextZoom: () => void;
   onOpenBookmarks: () => void;
@@ -53,6 +56,7 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
   onToggleDesktopMode,
   onFindInPage,
   onCast,
+  onStartNavigation,
   onChangeTextZoom,
   onResetTextZoom,
   onOpenBookmarks,
@@ -83,6 +87,14 @@ export const PageMenuModal: React.FC<PageMenuModalProps> = ({
         theme={theme}
         onPress={closeThen(onOpenHistory)}
       />
+      {onStartNavigation ? (
+        <Row
+          icon={Navigation}
+          title={t.navigate}
+          theme={theme}
+          onPress={closeThen(onStartNavigation)}
+        />
+      ) : null}
       <Row
         icon={Settings}
         title={t.settings}

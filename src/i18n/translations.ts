@@ -178,6 +178,26 @@ export interface TranslationStrings {
   nowPlayingLabel: string;
   nowPlayingPaused: string;
   nowPlayingOpenTab: string;
+  navigate: string;
+  navDisclosure: string;
+  navContinue: string;
+  navTermsTitle: string;
+  navSearchPlaceholder: string;
+  navPickHint: string;
+  navPickedPoint: string;
+  navStart: string;
+  navStarting: string;
+  navStop: string;
+  navVoiceOn: string;
+  navVoiceOff: string;
+  navArrived: string;
+  navPlaceNotFound: string;
+  navNoRoute: string;
+  navNoLocation: string;
+  navNoNetwork: string;
+  navLocationDenied: string;
+  navKeyRejected: string;
+  navFailed: string;
   castToTv: string;
   castConnecting: string;
   castPlay: string;
@@ -367,6 +387,26 @@ const th: TranslationStrings = {
   nowPlayingLabel: 'กำลังเล่น',
   nowPlayingPaused: 'หยุดชั่วคราว',
   nowPlayingOpenTab: 'เปิดแท็บที่กำลังเล่น',
+  navigate: 'นำทาง',
+  navDisclosure: 'PaiVate จะใช้ตำแหน่งของคุณเพื่อคำนวณเส้นทางและบอกทางด้วยเสียง ตำแหน่งจะถูกส่งให้ Google Maps ขณะเปิดหน้านี้หรือกำลังนำทางเท่านั้น และ PaiVate ไม่เก็บตำแหน่งของคุณ',
+  navContinue: 'ดำเนินการต่อ',
+  navTermsTitle: 'ข้อกำหนดการนำทาง',
+  navSearchPlaceholder: 'ค้นหาสถานที่หรือพิกัด',
+  navPickHint: 'ค้นหา หรือแตะแผนที่เพื่อเลือกปลายทาง',
+  navPickedPoint: 'จุดที่เลือกบนแผนที่',
+  navStart: 'เริ่ม',
+  navStarting: 'กำลังหาเส้นทาง…',
+  navStop: 'หยุด',
+  navVoiceOn: 'เปิดเสียงนำทาง',
+  navVoiceOff: 'ปิดเสียงนำทาง',
+  navArrived: 'ถึงปลายทางแล้ว',
+  navPlaceNotFound: 'ไม่พบสถานที่นี้ ลองพิมพ์ชื่อให้ละเอียดขึ้นหรือแตะบนแผนที่',
+  navNoRoute: 'ไม่พบเส้นทางไปยังที่นี่',
+  navNoLocation: 'ยังไม่พบตำแหน่งของคุณ เปิดตำแหน่งในเครื่องแล้วลองอีกครั้ง',
+  navNoNetwork: 'เชื่อมต่อ Google Maps ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง',
+  navLocationDenied: 'ต้องอนุญาตให้ใช้ตำแหน่งจึงจะนำทางได้',
+  navKeyRejected: 'Google Maps ไม่รับคีย์ของแอปนี้ หรือใช้ครบโควต้าแล้ว',
+  navFailed: 'เริ่มการนำทางไม่ได้ ลองอีกครั้ง',
   castToTv: 'ส่งวิดีโอขึ้นทีวี',
   castConnecting: 'กำลังเชื่อมต่อทีวี…',
   castPlay: 'เล่นบนทีวี',
@@ -556,6 +596,26 @@ const en: TranslationStrings = {
   nowPlayingLabel: 'Now playing',
   nowPlayingPaused: 'Paused',
   nowPlayingOpenTab: 'Open the playing tab',
+  navigate: 'Navigate',
+  navDisclosure: 'PaiVate uses your location to find the route and guide you by voice. Your location is sent to Google Maps only while this page is open or you are navigating. PaiVate does not keep it.',
+  navContinue: 'Continue',
+  navTermsTitle: 'Navigation terms',
+  navSearchPlaceholder: 'Search a place or coordinates',
+  navPickHint: 'Search, or tap the map to choose a destination',
+  navPickedPoint: 'Point on the map',
+  navStart: 'Start',
+  navStarting: 'Finding route…',
+  navStop: 'Stop',
+  navVoiceOn: 'Turn voice on',
+  navVoiceOff: 'Turn voice off',
+  navArrived: 'You have arrived',
+  navPlaceNotFound: 'Place not found. Try a more exact name, or tap the map.',
+  navNoRoute: 'No route to this place',
+  navNoLocation: 'Your location is not available yet. Turn on location and try again.',
+  navNoNetwork: 'Cannot reach Google Maps. Check the internet and try again.',
+  navLocationDenied: 'Navigation needs permission to use your location.',
+  navKeyRejected: 'Google Maps did not accept this app’s key, or the quota is used up.',
+  navFailed: 'Navigation could not start. Try again.',
   castToTv: 'Cast video to TV',
   castConnecting: 'Connecting to TV…',
   castPlay: 'Play on TV',
@@ -745,6 +805,26 @@ const zh: TranslationStrings = {
   nowPlayingLabel: '正在播放',
   nowPlayingPaused: '已暂停',
   nowPlayingOpenTab: '打开正在播放的标签页',
+  navigate: '导航',
+  navDisclosure: 'PaiVate 会使用您的位置来计算路线并进行语音导航。仅在打开此页面或导航期间，位置才会发送给 Google 地图。PaiVate 不会保存您的位置。',
+  navContinue: '继续',
+  navTermsTitle: '导航条款',
+  navSearchPlaceholder: '搜索地点或坐标',
+  navPickHint: '搜索或点击地图选择目的地',
+  navPickedPoint: '地图上的位置',
+  navStart: '开始',
+  navStarting: '正在规划路线…',
+  navStop: '停止',
+  navVoiceOn: '打开语音',
+  navVoiceOff: '关闭语音',
+  navArrived: '已到达目的地',
+  navPlaceNotFound: '未找到该地点。请输入更准确的名称，或点击地图。',
+  navNoRoute: '找不到前往此处的路线',
+  navNoLocation: '尚未获取您的位置。请打开定位后重试。',
+  navNoNetwork: '无法连接 Google 地图。请检查网络后重试。',
+  navLocationDenied: '导航需要位置权限。',
+  navKeyRejected: 'Google 地图未接受此应用的密钥，或配额已用完。',
+  navFailed: '无法开始导航，请重试。',
   castToTv: '投屏到电视',
   castConnecting: '正在连接电视…',
   castPlay: '在电视上播放',

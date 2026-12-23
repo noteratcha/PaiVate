@@ -35,6 +35,7 @@ $RootFiles = @(
   "app.json",
   "app.config.js",
   "app.config.ts",
+  "react-native.config.js",
   "eas.json",
   "package.json",
   "tsconfig.json",

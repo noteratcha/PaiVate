@@ -37,6 +37,8 @@ import { useCarPlaySync } from '../hooks/useCarPlaySync';
 import { useCast } from '../hooks/useCast';
 import { useIdleHide } from '../hooks/useIdleHide';
 import { useDailyQuotaTimer } from '../hooks/useDailyQuotaTimer';
+import { isNavigationSupported } from '../core/navigation/availability';
+import { parseMapsDestination } from '../core/navigation/destination';
 import { getTranslations } from '../i18n/translations';
 import { useBookmarksStore } from '../store/useBookmarksStore';
 import { useHistoryStore } from '../store/useHistoryStore';
@@ -115,6 +117,7 @@ export const MainBrowserScreen: React.FC = () => {
   const toolbarIdle = useIdleHide();
   const [carFullscreen, setCarFullscreen] = useState(false);
   const [tabsModalVisible, setTabsModalVisible] = useState(false);
+  const [navigationVisible, setNavigationVisible] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [siteInfoVisible, setSiteInfoVisible] = useState(false);
   const [bookmarksVisible, setBookmarksVisible] = useState(false);
@@ -125,8 +128,11 @@ export const MainBrowserScreen: React.FC = () => {
   const quota = useDailyQuotaTimer({
     paused: paywallOpen || settingsVisible,
   });
+  // The daily limit never covers the route while someone is being guided.
   const effectivePaywallVisible =
-    (paywallOpen || quota.isQuotaLocked) && !settingsVisible;
+    (paywallOpen || quota.isQuotaLocked) &&
+    !settingsVisible &&
+    !navigationVisible;
   // Find-in-Page state
   const [findVisible, setFindVisible] = useState(false);
   const [findQuery, setFindQuery] = useState('');
@@ -157,7 +163,7 @@ export const MainBrowserScreen: React.FC = () => {
   // Keep the display awake while viewing a web page/video when enabled.
   const shouldKeepAwake =
     keepScreenAwakeEnabled &&
-    Boolean(activeTab.url) &&
+    (Boolean(activeTab.url) || navigationVisible) &&
     !effectivePaywallVisible;
 
   useEffect(() => {
@@ -556,6 +562,8 @@ export const MainBrowserScreen: React.FC = () => {
     updateTab,
   ]);
 
+  const closeNavigation = useCallback(() => setNavigationVisible(false), []);
+
   const handleQuickBurn = useCallback(() => {
     const currentTabs = useTabsStore.getState().tabs;
     for (const tab of currentTabs) {
@@ -785,6 +793,15 @@ export const MainBrowserScreen: React.FC = () => {
         />
       ) : null}
 
+      {NavigationScreen && navigationVisible ? (
+        <NavigationScreen
+          initialDestination={parseMapsDestination(activeTab.url)}
+          theme={theme}
+          t={t}
+          onClose={closeNavigation}
+        />
+      ) : null}
+
       <TabSwitcherModal
         visible={tabsModalVisible}
         tabs={tabs}
@@ -830,6 +847,11 @@ export const MainBrowserScreen: React.FC = () => {
                   isPrivate: activeTab.isPrivate,
                   browser: getActiveBrowser(),
                 })
+            : undefined
+        }
+        onStartNavigation={
+          NavigationScreen && !activeTab.isPrivate
+            ? () => setNavigationVisible(true)
             : undefined
         }
         onChangeTextZoom={(delta) => {
@@ -902,6 +924,12 @@ export const MainBrowserScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
+
+// Loaded only when the build has the Navigation SDK: importing it elsewhere fails.
+const NavigationScreen = isNavigationSupported
+  ? (require('./NavigationScreen') as typeof import('./NavigationScreen'))
+      .NavigationScreen
+  : null;
 
 const NOOP_SCROLL = () => undefined;
 

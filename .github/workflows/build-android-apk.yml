@@ -12,6 +12,11 @@ on:
         type: boolean
         required: false
         default: false
+      navigation_test:
+        description: 'Include navigation with a placeholder key when the Google Maps key secret is not set (checks the build only)'
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   build-android-apk:
@@ -24,6 +29,8 @@ jobs:
       # Offer the owner-key field in Settings (sideload builds only, never in store builds).
       EXPO_PUBLIC_PAIVATE_OWNER_KEY: '1'
       EXPO_PUBLIC_PAIVATE_OWNER_KEY_URL: ${{ vars.PAIVATE_OWNER_KEY_URL }}
+      # Turn-by-turn navigation is included only when this secret exists (docs/NAVIGATION_SETUP.md).
+      PAIVATE_MAPS_ANDROID_KEY: ${{ secrets.PAIVATE_MAPS_ANDROID_KEY || (inputs.navigation_test && 'placeholder-key-build-check-only') || '' }}
 
     steps:
       - name: Checkout repository
