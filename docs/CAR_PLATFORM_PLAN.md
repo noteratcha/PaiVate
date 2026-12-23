@@ -117,7 +117,9 @@
 
 **สิ่งที่รู้แล้ว**
 - Apple ไม่มีหมวดเบราว์เซอร์ใน CarPlay · หมวดวิดีโอต้องเป็นแอปที่ทำมาเพื่อเล่นวิดีโอเป็นหลัก ใช้ AirPlay video และขอ entitlement (คู่มือ ต.ค. 2026) → PaiVate แบบเบราว์เซอร์ไม่น่าเข้าเกณฑ์
-- วิธีที่ CBrowser ใช้ยังไม่ทราบ · แอปแนวเดียวกัน (APTV) มีข่าวว่าใช้ไม่ได้หลัง iOS 27.2
+- CBrowser `com.happyadvert.cbrowser` 1.0.0 (8) — อ่านจากข้อมูลที่แอปแจ้ง iOS (2026-12-23 ไม่ได้แกะโค้ด): มี entitlement `com.apple.developer.carplay-maps` + `carplay-video`, ประกาศ `CPTemplateApplicationScene`, `UIBackgroundModes: audio`, `NSAllowsArbitraryLoads`, มีคำขอติดตามโฆษณา (`NSUserTrackingUsageDescription`)
+  - **ข้อสันนิษฐาน:** สิทธิ์ `carplay-maps` ให้แอปนำทางวาดหน้าจอเองบนจอรถได้ จึงน่าจะเอาหน้าเว็บไปวางแทนแผนที่ · ผิดจุดประสงค์ของหมวดนำทาง เสี่ยงโดนถอนสิทธิ์ → **PaiVate จะไม่ทำตาม**
+- แอปแนวเดียวกัน (APTV) มีข่าวว่าใช้ไม่ได้หลัง iOS 27.2
 - PaiVate บน iPhone (SideStore) ขึ้น CarPlay ไม่ได้ เพราะไม่มี entitlement
 - ขอบเขต: ศึกษาจากการใช้งาน ไม่ถอดรหัสแอป ไม่ใช้โค้ด/โลโก้ของเขา และไม่ทำให้วิดีโอเล่นตอนรถวิ่ง
 
