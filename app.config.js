@@ -1,9 +1,6 @@
 // Turn-by-turn navigation (Google Navigation SDK) is added only when a Google
 // Maps key is given at build time. Without a key the app has no Navigation SDK
 // and no location permission. Keys never go into the repository.
-const androidKey = process.env.PAIVATE_MAPS_ANDROID_KEY || '';
-const iosKey = process.env.PAIVATE_MAPS_IOS_KEY || '';
-
 const LOCATION_PERMISSIONS = [
   'android.permission.ACCESS_FINE_LOCATION',
   'android.permission.ACCESS_COARSE_LOCATION',
@@ -12,6 +9,8 @@ const LOCATION_REASON =
   'PaiVate uses your location to show the way while you navigate.';
 
 module.exports = ({ config }) => {
+  const androidKey = process.env.PAIVATE_MAPS_ANDROID_KEY || '';
+  const iosKey = process.env.PAIVATE_MAPS_IOS_KEY || '';
   const next = {
     ...config,
     extra: {

@@ -1312,11 +1312,26 @@ describe('navigation', () => {
 
   it('leaves out navigation and location without a Google Maps key', async () => {
     const { default: build } = await import('../app.config.js');
+    const names = ['PAIVATE_MAPS_ANDROID_KEY', 'PAIVATE_MAPS_IOS_KEY'];
+    const saved = names.map((name) => process.env[name]);
+    names.forEach((name) => delete process.env[name]);
     const { readFileSync } = await import('node:fs');
     const base = JSON.parse(
       readFileSync(new URL('../app.json', import.meta.url), 'utf8')
     ).expo;
     const config = build({ config: base });
+    process.env.PAIVATE_MAPS_ANDROID_KEY = 'test';
+    const withKey = build({ config: base });
+    names.forEach((name, i) => {
+      if (saved[i] === undefined) delete process.env[name];
+      else process.env[name] = saved[i];
+    });
+    assert.deepEqual(withKey.extra.navigation, { android: true, ios: false });
+    assert.ok(
+      !withKey.android.blockedPermissions.includes(
+        'android.permission.ACCESS_FINE_LOCATION'
+      )
+    );
     assert.deepEqual(config.extra.navigation, { android: false, ios: false });
     assert.deepEqual(config.plugins, base.plugins);
     assert.ok(
