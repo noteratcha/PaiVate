@@ -4,7 +4,7 @@
 
 ## Current Snapshot
 
-- **App Name:** PaiVate (`v2026.1223.0745` · Android `versionCode 46` · iOS `buildNumber 46`)
+- **App Name:** PaiVate (`v2026.1223.2121` · Android `versionCode 47` · iOS `buildNumber 47`)
 - **Workspace:** `e:\My Drive\ส่วน ทข.ปข.10\เว็บ\PaiVate`
 - **Local Build Cache:** `%LOCALAPPDATA%\PaiVate\build`
 - **Last Updated:** 2026-12-23
@@ -14,7 +14,7 @@
 - **Google Play Policy Status:** `play-policy-insights` **🟢 Compliant** (`0 Critical`, `0 Important`, `0 Suggestion`)
 - **Expo Doctor Status:** `20/20 checks passed` (after adding `react-native-worklets`)
 - **Git Status:** Synced on `origin/main` (`https://github.com/noteratcha/PaiVate`)
-- **Download Portal (iOS + Android):** Live at `https://paivate.vercel.app` (`PaiVate-v2026.1223.0745-android.apk` Build #46 46.0 MB + `PaiVate-v2026.1210.0842-unsigned.ipa` Build #40 16.4 MB + new PV Car icon + updated `/privacy`, `/terms` & SideStore `source.json`)
+- **Download Portal (iOS + Android):** Live at `https://paivate.vercel.app` (`PaiVate-v2026.1223.2121-android.apk` Build #47 46.0 MB + `PaiVate-v2026.1210.0842-unsigned.ipa` Build #40 16.4 MB + new PV Car icon + updated `/privacy`, `/terms` & SideStore `source.json`)
 - **Runtime Preview Status:** Installed & verified standalone native apps on **iPhone (`iPhone's Ratchawut`, iOS 27.2.1 via iLoader)** and **Android (`TCL 60R 5G / T519H`, Android 15 via USB ADB — `v2026.1209.2350` Build #37 installed & cold-launched cleanly)**
 
 ---
@@ -178,3 +178,4 @@ See [docs/CAR_PLATFORM_PLAN.md](CAR_PLATFORM_PLAN.md) (option A: phone app stays
 | 2026-12-23 08:10 | Claude Code (Opus 5.6) | **Android Auto tested with DHU 2.0 + TCL 60R 5G** (Builds #43, #44, #46). Fixed BUG-044 (car buttons read-only) and BUG-045 (picking a recent item in the background used a stale tab address; pausing while it loads lost the item). ✅ Now-playing screen, play / pause / next / previous on the car screen, steering-wheel keys, recent list, picking items with the app in the background, Private tab not shown. YouTube does not appear in the car (no scripts on YouTube) and stops when the app is left. Version `2026.1223.0745`. | `sync-build -Check` 0 errors · `npm test` 45/45 · live DHU QA | Owner decides on YouTube title/cover in the car and a Favourites list; test in a real car and on real music sites |
 | 2026-12-23 08:20 | Claude Code (Opus 5.6) | **Owner decision: AION V AI Box is the main car path** (full PaiVate app on the box); Android Auto stays audio-only. Deployed Android `2026.1223.0745` (Build #46) to `https://paivate.vercel.app`; iOS stays at Build #40 (no newer IPA). Docs/portal only. | Live APK downloaded and hash matches the CI build | Owner installs on the AI Box and tests landscape layout, YouTube, sound, Back button |
 | 2026-12-23 21:20 | Claude Code (Opus 5.6) | **CarPlay trial of CBrowser saved as a plan, not started** (owner). Correction to the 08:20 row: the owner does **not** have an AI Box. Compared the Play Store "CBrowser" (AeApps, a different developer from the iPhone app) with PaiVate on TCL + DHU: it has no car icon and stops in the background; PaiVate shows title, artist and cover, and keeps playing. Still open: the sideload APK carries `distractionOptimized=true` (since Build #37); Claude recommended removing it, owner has not answered. Docs only, no version bump. | Live DHU + ADB on `2026.1223.0745` | Wait for the owner: CarPlay trial, choice of features (Cast / PiP / multi-close tabs), `distractionOptimized` |
+| 2026-12-23 21:45 | Claude Code (Opus 5.6) | **Removed `distractionOptimized` from every build** (owner approved): `plugins/withAndroidCompatibility.js` no longer writes it and a test fails if it returns. PaiVate plays video, so it must not tell a car it is safe to use while driving. Do not add it back. Android `2026.1223.2121` (Build #47) installed on TCL and deployed to `https://paivate.vercel.app`; iOS stays at Build #40. | `sync-build -Check` 0 errors · `npm test` 45/45 · flag absent in the built APK manifest · cold launch on TCL without errors · live APK hash matches the CI build | Owner picks the next feature (Cast / PiP / multi-close tabs); CarPlay trial stays parked |
