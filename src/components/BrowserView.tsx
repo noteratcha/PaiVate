@@ -392,11 +392,8 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
       const platform = Platform.OS === 'android' ? 'android' : 'ios';
       const currentUrl = reportedUrlRef.current || tab.url;
 
-      // 0. Split Screen Google Maps handling (symmetric with Screen 1)
-      if (
-        containFullscreen &&
-        (isGoogleMapsUrl(currentUrl) || isGoogleMapsUrl(targetUrl))
-      ) {
+      // 0. Google Maps: stay on the web page, ask before opening the Maps app
+      if (isGoogleMapsUrl(currentUrl) || isGoogleMapsUrl(targetUrl)) {
         const decision = classifyMapsNavigation(targetUrl, platform);
         if (decision.action === 'load_fallback') {
           const now = Date.now();
@@ -417,7 +414,7 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
           if (now - lastMapsNoticeAtRef.current > 3000) {
             lastMapsNoticeAtRef.current = now;
             Alert.alert(t.mapsNavAppOnlyTitle, t.mapsNavAppOnlyDesc, [
-              { text: t.stayInSplitScreen, style: 'cancel' },
+              { text: t.stayOnMapsWeb, style: 'cancel' },
               {
                 text: t.openGoogleMapsApp,
                 onPress: () => {
@@ -621,8 +618,7 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
           mediaPlaybackRequiresUserAction={!backgroundAudioEnabled}
           mixedContentMode="compatibility"
           javaScriptEnabled
-          // No location access: the Maps Split Screen pane that needed it
-          // was removed (2026-12-02).
+          // No location access, also on Google Maps pages (2026-12-02).
           geolocationEnabled={false}
           domStorageEnabled={!tab.isPrivate}
           setSupportMultipleWindows={false}
@@ -644,10 +640,7 @@ export const BrowserView = forwardRef<BrowserViewHandle, BrowserViewProps>(
             // in contained fullscreen (no blind reset that pops the bars back
             // over a playing video).
             syncContainFullscreen();
-            if (
-              containFullscreen &&
-              isGoogleMapsUrl(reportedUrlRef.current || tab.url)
-            ) {
+            if (isGoogleMapsUrl(reportedUrlRef.current || tab.url)) {
               webViewRef.current?.injectJavaScript(MAPS_DISMISS_APP_PROMPT_JS);
             }
             // First load of this WebView (app open / tab switch / remount):

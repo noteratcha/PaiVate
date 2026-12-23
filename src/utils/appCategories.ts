@@ -113,6 +113,8 @@ export const DEFAULT_CATEGORIZED_SPEED_DIAL: SpeedDialItem[] = [
   // Zone 1: General & Search
   { id: 'sd_google', title: 'Google', url: 'https://www.google.com', category: 'social' },
   { id: 'sd_bing', title: 'Bing', url: 'https://www.bing.com', category: 'social' },
+  // Web page only: PaiVate has no location access (owner request 2026-12-24).
+  { id: 'sd_maps', title: 'Google Maps', url: 'https://www.google.com/maps', category: 'maps' },
   // Opens the Chrome app (owner request 2026-12-03), not a web page.
   { id: 'sd_chrome', title: 'Chrome', url: 'paivate://open-chrome', category: 'other' },
 
@@ -172,4 +174,16 @@ export function upgradeSpeedDialToCategorized(
   }
 
   return upgraded;
+}
+
+/** Adds the Google Maps shortcut after Bing / Google, unless one exists. */
+export function addMapsShortcut(items: readonly SpeedDialItem[]): SpeedDialItem[] {
+  const maps = DEFAULT_CATEGORIZED_SPEED_DIAL.find((item) => item.id === 'sd_maps');
+  if (!maps || items.some((item) => normalizeShortcutKey(item.url) === 'google-maps')) {
+    return [...items];
+  }
+  const before = items.findLastIndex(
+    (item) => item.id === 'sd_google' || item.id === 'sd_bing'
+  );
+  return [...items.slice(0, before + 1), { ...maps }, ...items.slice(before + 1)];
 }

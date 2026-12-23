@@ -93,6 +93,7 @@ import {
 import withAndroidAuto from '../plugins/withAndroidAuto.js';
 import { getSiteIconMeta } from '../src/utils/siteIcon.ts';
 import {
+  addMapsShortcut,
   DEFAULT_CATEGORIZED_SPEED_DIAL,
   inferAppCategory,
   partitionSpeedDialSections,
@@ -724,7 +725,7 @@ describe('appCategories (home page = video apps only)', () => {
     const { general, media } = partitionSpeedDialSections(DEFAULT_CATEGORIZED_SPEED_DIAL);
     assert.deepEqual(
       general.map((item) => item.title),
-      ['Google', 'Bing', 'Chrome']
+      ['Google', 'Bing', 'Google Maps', 'Chrome']
     );
     assert.deepEqual(
       media.map((item) => item.title),
@@ -741,7 +742,22 @@ describe('appCategories (home page = video apps only)', () => {
     const customMeta = getSiteIconMeta('https://my-custom-intranet.local', 'Intranet');
     assert.equal(customMeta.svgXml, null);
     assert.equal(customMeta.label, 'I');
-    assert.ok(!DEFAULT_CATEGORIZED_SPEED_DIAL.some((i) => /netflix|maps|gac|waze/i.test(i.url)));
+    assert.ok(!DEFAULT_CATEGORIZED_SPEED_DIAL.some((i) => /netflix|gac|waze/i.test(i.url)));
+  });
+
+  it('adds the Maps shortcut once, next to the search shortcuts', () => {
+    const old = [
+      { id: 'sd_google', title: 'Google', url: 'https://www.google.com' },
+      { id: 'mine', title: 'Mine', url: 'https://example.com' },
+    ];
+    const next = addMapsShortcut(old);
+    assert.deepEqual(next.map((i) => i.id), ['sd_google', 'sd_maps', 'mine']);
+    assert.deepEqual(addMapsShortcut(next), next);
+    assert.deepEqual(addMapsShortcut([old[1]]).map((i) => i.id), ['sd_maps', 'mine']);
+    const own = [{ id: 'x', title: 'M', url: 'https://maps.google.com/' }];
+    assert.deepEqual(addMapsShortcut(own), own);
+    const icon = (url) => getSiteIconMeta(url, 'G').svgXml;
+    assert.notEqual(icon('https://www.google.com/maps'), icon('https://www.google.com'));
   });
 
   it('legacy upgrade keeps custom items and adds only the video presets', () => {

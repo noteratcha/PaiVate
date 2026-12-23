@@ -100,7 +100,7 @@ export interface TranslationStrings {
   keepScreenAwakeDesc: string;
   mapsNavAppOnlyTitle: string;
   mapsNavAppOnlyDesc: string;
-  stayInSplitScreen: string;
+  stayOnMapsWeb: string;
   openGoogleMapsApp: string;
   goBack: string;
   // VIP Billing & Daily 1-Hour Quota
@@ -296,8 +296,8 @@ const th: TranslationStrings = {
   keepScreenAwake: 'ป้องกันหน้าจอดับขณะดูเว็บ',
   keepScreenAwakeDesc: 'เปิดหน้าจอค้างไว้ขณะเปิดหน้าเว็บหรือดูวิดีโอบนมือถือและจอรถ',
   mapsNavAppOnlyTitle: 'นำทางพร้อมเสียงมีเฉพาะในแอป Google Maps',
-  mapsNavAppOnlyDesc: 'ในโหมด 2 จอยังดูเส้นทางและตำแหน่งปัจจุบัน (จุดสีฟ้า) ได้ปกติ หากต้องการเสียงบอกเลี้ยว ให้เปิดแอป Google Maps — บน Android แอปจะเปิดข้าง PaiVate พร้อมเส้นทางเดิม ดู YouTube ต่อได้',
-  stayInSplitScreen: 'อยู่ใน 2 จอต่อ',
+  mapsNavAppOnlyDesc: 'แผนที่ในหน้าเว็บนี้ใช้ค้นหาสถานที่และดูเส้นทางได้ แต่ไม่แสดงตำแหน่งของคุณ หากต้องการเสียงบอกทาง ให้เปิดแอป Google Maps',
+  stayOnMapsWeb: 'ใช้หน้าเว็บต่อ',
   openGoogleMapsApp: 'เปิดแอป Google Maps',
   goBack: 'ย้อนกลับ',
   vipSection: 'สมาชิก PaiVate VIP',
@@ -489,8 +489,8 @@ const en: TranslationStrings = {
   keepScreenAwake: 'Keep Screen Awake',
   keepScreenAwakeDesc: 'Prevent the display from sleeping while watching videos or browsing web pages',
   mapsNavAppOnlyTitle: 'Voice navigation is only in the Google Maps app',
-  mapsNavAppOnlyDesc: 'This pane still shows routes and your blue-dot location in Split Screen. For turn-by-turn voice guidance, open the Google Maps app — on Android it opens next to PaiVate with the same route, so you can keep watching YouTube.',
-  stayInSplitScreen: 'Stay in Split Screen',
+  mapsNavAppOnlyDesc: 'This web map can search places and show routes, but not your location. For turn-by-turn voice guidance, open the Google Maps app.',
+  stayOnMapsWeb: 'Stay on this page',
   openGoogleMapsApp: 'Open Google Maps App',
   goBack: 'Go Back',
   vipSection: 'PaiVate VIP Membership',
@@ -682,8 +682,8 @@ const zh: TranslationStrings = {
   keepScreenAwake: '保持屏幕常亮',
   keepScreenAwakeDesc: '浏览网页或观看视频时防止手机与车机自动息屏',
   mapsNavAppOnlyTitle: '语音导航仅限 Google Maps 应用内使用',
-  mapsNavAppOnlyDesc: '分屏模式中仍可正常查看路线与当前蓝点定位；如需语音播报导航，请打开 Google Maps 应用——在 Android 上会在 PaiVate 旁打开并沿用同一路线，可继续观看 YouTube。',
-  stayInSplitScreen: '继续留在分屏',
+  mapsNavAppOnlyDesc: '网页地图可搜索地点和查看路线，但不显示您的位置。如需语音导航，请打开 Google Maps 应用。',
+  stayOnMapsWeb: '继续使用网页',
   openGoogleMapsApp: '打开 Google Maps 应用',
   goBack: '返回',
   vipSection: 'PaiVate VIP 会员',

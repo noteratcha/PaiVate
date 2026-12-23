@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { AppCategory, Bookmark, BookmarkFolder, SpeedDialItem } from '../types';
 import {
+  addMapsShortcut,
   DEFAULT_CATEGORIZED_SPEED_DIAL,
   inferAppCategory,
   resolveItemCategory,
@@ -196,7 +197,7 @@ export const useBookmarksStore = create<BookmarksState>()(
     {
       name: 'paivate-bookmarks-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 7,
+      version: 8,
       migrate: (persistedState, version) => {
         const state = (persistedState ?? {}) as Partial<BookmarksState>;
         let nextSpeedDial = state.speedDial;
@@ -232,6 +233,10 @@ export const useBookmarksStore = create<BookmarksState>()(
         // non-destructively appending new defaults while keeping user edits intact.
         if (version < 7) {
           nextSpeedDial = upgradeSpeedDialToCategorized(nextSpeedDial);
+        }
+        // v8 (2026-12-24): add the Google Maps shortcut once.
+        if (version < 8 && Array.isArray(nextSpeedDial)) {
+          nextSpeedDial = addMapsShortcut(nextSpeedDial);
         }
         return {
           ...state,

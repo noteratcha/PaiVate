@@ -163,7 +163,25 @@ const DISNEY_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <path d="M29 31h6v18h-6V31zm-6 6h18v6H23v-6z" fill="#FFFFFF"/>
 </svg>`;
 
+/** A plain map with a pin, drawn for PaiVate (not the Google Maps logo). */
+const MAPS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#DCF3E4"/>
+  <path d="M0 44 64 22v11L0 55z" fill="#FFFFFF"/>
+  <path d="M14 0h9l19 64h-9z" fill="#FFFFFF"/>
+  <path d="M44 42c8-1 15 1 20 4v18H50z" fill="#A9D8F5"/>
+  <path d="M32 9c-9 0-16 7-16 16 0 11 16 28 16 28s16-17 16-28c0-9-7-16-16-16z" fill="#E5483B"/>
+  <circle cx="32" cy="25" r="6.5" fill="#FFFFFF"/>
+</svg>`;
+
 const BRAND_PRESETS: readonly BrandPreset[] = [
+  {
+    match: (host, url) =>
+      /^maps\.google\.[a-z.]+$/i.test(host) ||
+      (/(^|\.)google\.[a-z.]+$/i.test(host) && /^https?:\/\/[^/]+\/maps([/?]|$)/i.test(url.trim())),
+    bgColor: '#DCF3E4',
+    textColor: '#1E7F4F',
+    svgXml: MAPS_SVG,
+  },
   {
     match: (_host, url) => url.trim().toLowerCase() === 'paivate://open-chrome',
     bgColor: '#FFFFFF',
