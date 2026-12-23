@@ -42,6 +42,8 @@ object MediaHub {
   private var reported: Track? = null
   private var pickPending = false
   private var pickedPageId = ""
+  /** Picked, then paused before its page had started. */
+  private var pausedPickId: String? = null
   private var pageIdBeforePick: String? = null
 
   var current: Track? = null
@@ -69,7 +71,7 @@ object MediaHub {
       onRecentChanged?.invoke()
     }
     reported = track
-    if (pickPending) {
+    if (pickPending || pausedPickId != null) {
       if (track?.isPlaying != true) return
       // The page being left still reports until the new one replaces it.
       if (track.pageId == pageIdBeforePick && track.pageId != pickedPageId) return
@@ -89,6 +91,10 @@ object MediaHub {
   fun play() {
     val track = current ?: return
     if (track.isLoading) return
+    pausedPickId?.let {
+      playRecent(it)
+      return
+    }
     send("play")
     show(track.copy(isPlaying = true, positionMs = track.positionNow(), reportedAtMs = now()))
   }
@@ -97,8 +103,11 @@ object MediaHub {
     val track = current ?: return
     send("pause")
     if (pickPending) {
+      // Keep the picked item on screen; play() starts it again.
       endPick()
-      show(reported?.copy(isPlaying = false))
+      pausedPickId = track.id
+      PageRunner.cancel()
+      show(track.copy(isPlaying = false, isLoading = false))
       return
     }
     show(
@@ -152,6 +161,7 @@ object MediaHub {
 
   private fun endPick() {
     pickPending = false
+    pausedPickId = null
     handler.removeCallbacks(pickTimeout)
   }
 

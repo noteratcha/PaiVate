@@ -22,6 +22,11 @@ object PageRunner {
   private val handler = Handler(Looper.getMainLooper())
   private var generation = 0
 
+  /** Stops a pending "open and play"; the page itself keeps loading. */
+  fun cancel() {
+    generation++
+  }
+
   fun run(activity: Activity?, nativeId: String, js: String): Boolean {
     generation++ // A newer command replaces a pending "open and play".
     val webView = find(activity, nativeId) ?: return false
