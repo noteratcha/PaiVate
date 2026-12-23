@@ -8,7 +8,7 @@
 
 | ร้าน | หมวดหลัก | หมวดรอง |
 |---|---|---|
-| Google Play | Communication | — (Play มีหมวดเดียว) · Tags: Browser, Privacy |
+| Google Play | Tools (เครื่องมือ) | — (Play มีหมวดเดียว) · Tags: Browser, Privacy |
 | App Store | Utilities | Productivity |
 
 ---

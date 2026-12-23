@@ -1061,10 +1061,10 @@ describe('Android media session (car plan phase 4)', () => {
     assert.equal(on['uses-permission'].length, 2);
   });
 
-  it('manifest: parked app is declared once, and never in store builds', () => {
+  it('manifest: parked app is opt-in and declared once', () => {
     const make = () => ({ application: [{ $: {}, activity: [{ $: { 'android:name': '.MainActivity' } }] }] });
-    assert.equal(isParkedAppEnabled({}), true);
-    assert.equal(isParkedAppEnabled({ EXPO_PUBLIC_PAIVATE_STORE_BUILD: '1', PAIVATE_ANDROID_AUTO: '1' }), false);
+    assert.equal(isParkedAppEnabled({}), false);
+    assert.equal(isParkedAppEnabled({ PAIVATE_PARKED_APP: '1' }), true);
     assert.deepEqual(applyParkedApp(make(), false), make());
     const [app] = applyParkedApp(applyParkedApp(make(), true), true).application;
     assert.equal(app.$['android:appCategory'], 'video');

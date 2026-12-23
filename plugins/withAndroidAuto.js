@@ -73,13 +73,15 @@ function applyAndroidAuto(manifest, enabled = isAndroidAutoEnabled()) {
  * exits it when the car moves; PaiVate must never try to work around that.
  * https://developer.android.com/training/cars/parked/auto
  *
- * Never in Google Play builds: Google has only announced the video category
- * for Android Auto, and declaring it starts a car review.
+ * OFF unless PAIVATE_PARKED_APP=1. Tried 2026-12-24 (Android Auto 18.2, DHU):
+ * it refuses PaiVate ("Not allowed native app 2"), because only games are open
+ * so far or because the APK is not from Google Play. Do not declare "game".
+ * Try again when Google opens the video category on Android Auto.
  */
 const CAR_LAUNCHER = 'android.intent.category.CAR_LAUNCHER';
 
 function isParkedAppEnabled(env = process.env) {
-  return env.EXPO_PUBLIC_PAIVATE_STORE_BUILD !== '1';
+  return env.PAIVATE_PARKED_APP === '1';
 }
 
 function applyParkedApp(manifest, enabled = isParkedAppEnabled()) {

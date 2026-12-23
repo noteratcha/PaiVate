@@ -512,7 +512,7 @@
 ### BUG-046 — [iOS CI] `Install CocoaPods` ล้มเหลว: `PurchasesHybridCommon` 21.3.0 ไม่ตรงกับที่ `react-native-purchases` 12.5.0 ต้องการ (22.2.0)
 - **วันที่ / AI:** 2026-12-23 · Claude Code (Opus 5.6) — GitHub Actions run `51376662871` (ครั้งที่ 2)
 - **ไฟล์ที่เกี่ยวข้อง:** `package.json`, `plugins/withRevenueCatPods.js`, `tests/core.test.mjs`
-- **สถานะ:** `Needs Retest 🔄`
+- **สถานะ:** `Resolved ✅` (iOS run `51381075906` ผ่าน ได้ IPA Build #50)
 - **อาการ & สาเหตุ:** `package.json` เปิดช่วงเวอร์ชันไว้และ repo ไม่มี lockfile → CI ติดตั้ง 12.5.0 แต่ปลั๊กอินล็อก pod ไว้สำหรับ 12.1.0 (BUG-040)
 - **วิธีที่แก้ไขไปแล้ว:** ล็อก `react-native-purchases` เป็น `12.1.0` ตายตัว + เพิ่มข้อทดสอบ · จะอัปเกรดต้องแก้แท็ก pod พร้อมกัน
 - **หมายเหตุ:** run เดียวกันครั้งที่ 1 ล้มเหลวเพราะ GitHub ไม่มีเครื่อง macOS ว่าง (ไม่มี step ใดรัน) กด re-run ได้เลย
