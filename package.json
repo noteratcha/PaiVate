@@ -1,6 +1,6 @@
 {
   "name": "paivate",
-  "version": "2026.1224.0111",
+  "version": "2026.1224.0136",
   "main": "index.ts",
   "dependencies": {
     "@googlemaps/react-native-navigation-sdk": "0.19.2",

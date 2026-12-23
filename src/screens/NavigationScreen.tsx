@@ -46,6 +46,8 @@ type Stage = 'intro' | 'preparing' | 'pick' | 'starting' | 'guiding' | 'failed';
 
 const DESTINATION_MARKER = 'destination';
 const FIRST_FIX_TIMEOUT_MS = 20000;
+/** With a wrong key the SDK never answers, so say so instead of spinning forever. */
+const SLOW_START_MS = 15000;
 
 const NavigationContent: React.FC<NavigationScreenProps> = ({
   initialDestination,
@@ -65,6 +67,7 @@ const NavigationContent: React.FC<NavigationScreenProps> = ({
   const [query, setQuery] = useState('');
   const [destination, setDestination] =
     useState<NavigationDestination | null>(initialDestination);
+  const [slow, setSlow] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
   const [map, setMap] = useState<MapViewController | null>(null);
   const sessionRef = useRef(false);
@@ -94,6 +97,15 @@ const NavigationContent: React.FC<NavigationScreenProps> = ({
     });
     return () => subscription.remove();
   }, [onClose]);
+
+  useEffect(() => {
+    if (stage !== 'preparing') return;
+    const timer = setTimeout(() => setSlow(true), SLOW_START_MS);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [stage]);
 
   const fail = useCallback((text: string, openSettings = false) => {
     if (!mountedRef.current) return;
@@ -288,6 +300,7 @@ const NavigationContent: React.FC<NavigationScreenProps> = ({
 
   return (
     <View
+      accessibilityViewIsModal
       style={[
         styles.root,
         {
@@ -343,7 +356,14 @@ const NavigationContent: React.FC<NavigationScreenProps> = ({
       ) : (
         <View style={[styles.center, { backgroundColor: theme.background }]}>
           {stage === 'preparing' ? (
-            <ActivityIndicator size="large" color={theme.accent} />
+            <>
+              <ActivityIndicator size="large" color={theme.accent} />
+              {slow ? (
+                <Text style={[styles.text, { color: theme.text }]}>
+                  {t.navSlow}
+                </Text>
+              ) : null}
+            </>
           ) : (
             <>
               <Navigation size={44} color={theme.accent} />
@@ -444,7 +464,7 @@ const styles = StyleSheet.create({
     gap: 20,
     padding: 28,
   },
-  text: { fontSize: 16, lineHeight: 26, textAlign: 'center', maxWidth: 480 },
+  text: { fontSize: 16, lineHeight: 26, textAlign: 'center', width: '100%', maxWidth: 480 },
   wide: { alignSelf: 'stretch', maxWidth: 480 },
   footer: {
     flexDirection: 'row',

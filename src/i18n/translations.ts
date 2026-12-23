@@ -196,6 +196,7 @@ export interface TranslationStrings {
   navNoLocation: string;
   navNoNetwork: string;
   navLocationDenied: string;
+  navSlow: string;
   navKeyRejected: string;
   navFailed: string;
   castToTv: string;
@@ -405,6 +406,7 @@ const th: TranslationStrings = {
   navNoLocation: 'ยังไม่พบตำแหน่งของคุณ เปิดตำแหน่งในเครื่องแล้วลองอีกครั้ง',
   navNoNetwork: 'เชื่อมต่อ Google Maps ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง',
   navLocationDenied: 'ต้องอนุญาตให้ใช้ตำแหน่งจึงจะนำทางได้',
+  navSlow: 'Google Maps ยังไม่ตอบ กลับไปแล้วลองอีกครั้ง ถ้ายังไม่ได้ ให้ตรวจอินเทอร์เน็ตและคีย์ Google Maps',
   navKeyRejected: 'Google Maps ไม่รับคีย์ของแอปนี้ หรือใช้ครบโควต้าแล้ว',
   navFailed: 'เริ่มการนำทางไม่ได้ ลองอีกครั้ง',
   castToTv: 'ส่งวิดีโอขึ้นทีวี',
@@ -614,6 +616,7 @@ const en: TranslationStrings = {
   navNoLocation: 'Your location is not available yet. Turn on location and try again.',
   navNoNetwork: 'Cannot reach Google Maps. Check the internet and try again.',
   navLocationDenied: 'Navigation needs permission to use your location.',
+  navSlow: 'Google Maps has not answered. Go back and try again. If it still fails, check the internet and the Google Maps key.',
   navKeyRejected: 'Google Maps did not accept this app’s key, or the quota is used up.',
   navFailed: 'Navigation could not start. Try again.',
   castToTv: 'Cast video to TV',
@@ -823,6 +826,7 @@ const zh: TranslationStrings = {
   navNoLocation: '尚未获取您的位置。请打开定位后重试。',
   navNoNetwork: '无法连接 Google 地图。请检查网络后重试。',
   navLocationDenied: '导航需要位置权限。',
+  navSlow: 'Google 地图没有响应。请返回后重试。如仍不行，请检查网络和 Google 地图密钥。',
   navKeyRejected: 'Google 地图未接受此应用的密钥，或配额已用完。',
   navFailed: '无法开始导航，请重试。',
   castToTv: '投屏到电视',

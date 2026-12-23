@@ -581,6 +581,9 @@ export const MainBrowserScreen: React.FC = () => {
     setBarsVisible(true);
   }, [clearPrivateNowPlaying, quickBurnPrivateTabs, stopPrivateCast]);
 
+  // A screen reader must not reach the page under the navigation screen.
+  const behindNavigation = navigationVisible ? 'no-hide-descendants' : 'auto';
+
   const addressBar = (
     <>
       <AddressBar
@@ -704,9 +707,12 @@ export const MainBrowserScreen: React.FC = () => {
         </View>
       ) : null}
 
-      {addressBar}
+      <View importantForAccessibility={behindNavigation}>{addressBar}</View>
 
-      <View style={[styles.content, { backgroundColor: theme.background }]}>
+      <View
+        importantForAccessibility={behindNavigation}
+        style={[styles.content, { backgroundColor: theme.background }]}
+      >
         {mountedTabs.map((tab) => {
           const isActive = tab.id === activeTab.id && Boolean(activeTab.url);
           return (

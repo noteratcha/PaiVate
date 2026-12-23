@@ -5,6 +5,9 @@ const LOCATION_PERMISSIONS = [
   'android.permission.ACCESS_FINE_LOCATION',
   'android.permission.ACCESS_COARSE_LOCATION',
 ];
+// The Navigation SDK asks for this one, but guidance is started on screen and
+// kept alive by its foreground service, so it is not needed.
+const BACKGROUND_LOCATION = 'android.permission.ACCESS_BACKGROUND_LOCATION';
 const LOCATION_REASON =
   'PaiVate uses your location to show the way while you navigate.';
 
@@ -30,9 +33,12 @@ module.exports = ({ config }) => {
       ...config.android,
       config: { googleMaps: { apiKey: androidKey } },
       permissions: [...(config.android.permissions || []), ...LOCATION_PERMISSIONS],
-      blockedPermissions: config.android.blockedPermissions.filter(
-        (name) => !LOCATION_PERMISSIONS.includes(name)
-      ),
+      blockedPermissions: [
+        ...config.android.blockedPermissions.filter(
+          (name) => !LOCATION_PERMISSIONS.includes(name)
+        ),
+        BACKGROUND_LOCATION,
+      ],
     };
   }
   if (iosKey) {

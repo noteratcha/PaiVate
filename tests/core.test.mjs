@@ -1332,6 +1332,11 @@ describe('navigation', () => {
         'android.permission.ACCESS_FINE_LOCATION'
       )
     );
+    assert.ok(
+      withKey.android.blockedPermissions.includes(
+        'android.permission.ACCESS_BACKGROUND_LOCATION'
+      )
+    );
     assert.deepEqual(config.extra.navigation, { android: false, ios: false });
     assert.deepEqual(config.plugins, base.plugins);
     assert.ok(
@@ -1340,5 +1345,42 @@ describe('navigation', () => {
       )
     );
     assert.equal(config.ios.infoPlist.NSLocationWhenInUseUsageDescription, undefined);
+  });
+});
+
+describe('Google Maps app links', () => {
+  const appLink = (target) =>
+    `https://maps.app.goo.gl/?apn=com.google.android.apps.maps&link=${encodeURIComponent(target)}&afl=x`;
+
+  it('opens directions in the page', () => {
+    const target = 'https://www.google.com/maps/dir//Terminal+21/@13.7,100.5,17z';
+    assert.deepEqual(classifyMapsNavigation(appLink(target), 'android'), {
+      action: 'load_fallback',
+      url: target,
+    });
+  });
+
+  it('tells the Start button from the Directions button', () => {
+    const route = encodeURIComponent('https://www.google.com/maps/dir//Terminal+21/@13.7,100.5,13z');
+    const link = (campaign) =>
+      `https://maps.app.goo.gl/?utm_campaign=${campaign}&apn=com.google.android.apps.maps&link=${route}`;
+    assert.equal(classifyMapsNavigation(link('ml-navnp-dr-aht_2026'), 'android').action, 'prompt_external');
+    assert.equal(classifyMapsNavigation(link('ml-adir-aht_2026'), 'android').action, 'load_fallback');
+  });
+
+  it('asks before leaving for voice guidance, and ignores other links', () => {
+    const start = 'https://www.google.com/maps/dir/?api=1&dir_action=navigate';
+    assert.equal(
+      classifyMapsNavigation(appLink(start), 'android').action,
+      'prompt_external'
+    );
+    assert.equal(
+      classifyMapsNavigation(appLink('https://example.com/'), 'android').action,
+      'allow'
+    );
+    assert.equal(
+      classifyMapsNavigation('https://maps.app.goo.gl/AbCd123', 'android').action,
+      'allow'
+    );
   });
 });
