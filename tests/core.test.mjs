@@ -112,7 +112,7 @@ import {
   reduceMediaState,
 } from '../src/core/media/nowPlaying.ts';
 
-const { applyAndroidAuto, isAndroidAutoEnabled } = withAndroidAuto;
+const { applyAndroidAuto, applyParkedApp, isAndroidAutoEnabled, isParkedAppEnabled } = withAndroidAuto;
 
 describe('urlHelper', () => {
   it('resolves full URLs, bare domains, IPs, and search queries', () => {
@@ -1059,6 +1059,16 @@ describe('Android media session (car plan phase 4)', () => {
     assert.equal(on.application[0].service[0].$['android:foregroundServiceType'], 'mediaPlayback');
     assert.equal(on.application[0]['meta-data'].length, 2);
     assert.equal(on['uses-permission'].length, 2);
+  });
+
+  it('manifest: parked app is declared once, and never in store builds', () => {
+    const make = () => ({ application: [{ $: {}, activity: [{ $: { 'android:name': '.MainActivity' } }] }] });
+    assert.equal(isParkedAppEnabled({}), true);
+    assert.equal(isParkedAppEnabled({ EXPO_PUBLIC_PAIVATE_STORE_BUILD: '1', PAIVATE_ANDROID_AUTO: '1' }), false);
+    assert.deepEqual(applyParkedApp(make(), false), make());
+    const [app] = applyParkedApp(applyParkedApp(make(), true), true).application;
+    assert.equal(app.$['android:appCategory'], 'video');
+    assert.equal(app.activity[0]['intent-filter'].length, 1);
   });
 });
 

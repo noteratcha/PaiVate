@@ -67,14 +67,49 @@ function applyAndroidAuto(manifest, enabled = isAndroidAutoEnabled()) {
   return manifest;
 }
 
+/**
+ * Parked app trial: Android Auto (phone on Android 15+) can run the app itself
+ * on the car display. Android Auto opens it only while the car is parked and
+ * exits it when the car moves; PaiVate must never try to work around that.
+ * https://developer.android.com/training/cars/parked/auto
+ *
+ * Never in Google Play builds: Google has only announced the video category
+ * for Android Auto, and declaring it starts a car review.
+ */
+const CAR_LAUNCHER = 'android.intent.category.CAR_LAUNCHER';
+
+function isParkedAppEnabled(env = process.env) {
+  return env.EXPO_PUBLIC_PAIVATE_STORE_BUILD !== '1';
+}
+
+function applyParkedApp(manifest, enabled = isParkedAppEnabled()) {
+  const application = manifest.application?.[0];
+  const activity = application?.activity?.find((a) => nameOf(a) === '.MainActivity');
+  if (!enabled || !activity) return manifest;
+
+  application.$ = { ...application.$, 'android:appCategory': 'video' };
+  const filters = (activity['intent-filter'] = activity['intent-filter'] || []);
+  const declared = filters.some((f) => f.category?.some((c) => nameOf(c) === CAR_LAUNCHER));
+  if (!declared) {
+    filters.push({
+      action: [{ $: { 'android:name': 'android.intent.action.MAIN' } }],
+      category: [{ $: { 'android:name': CAR_LAUNCHER } }],
+    });
+  }
+  return manifest;
+}
+
 const withAndroidAuto = (config) => {
   const { withAndroidManifest } = require('@expo/config-plugins');
   return withAndroidManifest(config, (mod) => {
     applyAndroidAuto(mod.modResults.manifest);
+    applyParkedApp(mod.modResults.manifest);
     return mod;
   });
 };
 
 withAndroidAuto.applyAndroidAuto = applyAndroidAuto;
 withAndroidAuto.isAndroidAutoEnabled = isAndroidAutoEnabled;
+withAndroidAuto.applyParkedApp = applyParkedApp;
+withAndroidAuto.isParkedAppEnabled = isParkedAppEnabled;
 module.exports = withAndroidAuto;
